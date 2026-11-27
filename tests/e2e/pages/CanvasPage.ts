@@ -147,5 +147,11 @@ export class CanvasPage {
     await this.page.keyboard.down('Control')
     for (let i = 0; i < times; i++) await this.page.mouse.wheel(0, deltaY)
     await this.page.keyboard.up('Control')
+    await this.settled()
+  }
+
+  /** Waits until a mouse wheel's glide (DESIGN_SYSTEM §6) has come to rest. */
+  async settled(): Promise<void> {
+    await expect(this.root).not.toHaveAttribute('data-gliding')
   }
 }

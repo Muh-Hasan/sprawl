@@ -138,6 +138,11 @@ let cameraFrame = 0
 /** Where the running glide ends, so repeated zoom steps build on it rather than lag. */
 let cameraTarget: Viewport | null = null
 
+/** True while a camera move (`animateViewport`) is running. */
+export function cameraGliding(): boolean {
+  return cameraTarget !== null
+}
+
 /** The viewport the view is at, or heading to if it's gliding. */
 export function viewportTarget(): Viewport {
   return cameraTarget ?? useCanvasStore.getState().viewport

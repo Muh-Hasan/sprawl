@@ -1,6 +1,8 @@
 import { useEffect, type RefObject } from 'react'
-import { useCanvasStore } from '@/stores/canvasStore'
+import { cameraGliding, useCanvasStore } from '@/stores/canvasStore'
+import { reducedMotion } from '@/stores/motionStore'
 import { panBy, wheelDeltaPx, wheelZoomFactor, zoomAt, type Viewport } from './Viewport'
+import { addNotch, glideStep, isWheelNotch, type WheelGlide } from './wheelGlide'
 
 /**
  * Pan and zoom input on the canvas element (PRODUCT §3.1, ARCHITECTURE §6). Wheel input works
@@ -10,7 +12,8 @@ import { panBy, wheelDeltaPx, wheelZoomFactor, zoomAt, type Viewport } from './V
  * - a middle-mouse drag pans, and so does a left drag in Hand mode or with space held
  *
  * Input events can arrive faster than the screen refreshes, so they're folded into one
- * viewport update per animation frame.
+ * viewport update per animation frame. A mouse wheel's notches glide over the next few frames
+ * instead of jumping (`wheelGlide.ts`); while one runs the canvas has `data-gliding`.
  */
 /** True if the wheel is over a card editor that can still scroll that way. */
 function scrollsItself(target: EventTarget | null, deltaY: number): boolean {
@@ -27,16 +30,38 @@ export function useViewportGestures(ref: RefObject<HTMLElement | null>): void {
     const store = useCanvasStore
 
     let pending: Viewport | null = null
+    let glide: WheelGlide | null = null
     let frame = 0
+    let lastFrame = 0
+
+    const onFrame = (t: number): void => {
+      frame = 0
+      // A camera move (zoom to fit, a jump to a card) takes over from the wheel.
+      if (glide && !pending && cameraGliding()) glide = null
+      let vp = pending
+      if (glide) {
+        const dt = lastFrame ? Math.min(50, Math.max(1, t - lastFrame)) : 1000 / 60
+        const step = glideStep(vp ?? store.getState().viewport, glide, dt)
+        vp = step.viewport
+        glide = step.rest
+      }
+      pending = null
+      if (vp) store.getState().setViewport(vp)
+      lastFrame = glide ? t : 0
+      if (glide) frame = requestAnimationFrame(onFrame)
+      else delete el.dataset.gliding
+    }
+    const schedule = (): void => {
+      if (!frame) frame = requestAnimationFrame(onFrame)
+    }
     const update = (fn: (vp: Viewport) => Viewport): void => {
       pending = fn(pending ?? store.getState().viewport)
-      if (!frame) {
-        frame = requestAnimationFrame(() => {
-          frame = 0
-          if (pending) store.getState().setViewport(pending)
-          pending = null
-        })
-      }
+      schedule()
+    }
+    const glideBy = (notch: Parameters<typeof addNotch>[1]): void => {
+      glide = addNotch(glide, notch)
+      el.dataset.gliding = 'true'
+      schedule()
     }
 
     const local = (e: { clientX: number; clientY: number }) => {
@@ -52,14 +77,17 @@ export function useViewportGestures(ref: RefObject<HTMLElement | null>): void {
       const page = el.clientHeight
       let dx = wheelDeltaPx(e.deltaX, e.deltaMode, page)
       let dy = wheelDeltaPx(e.deltaY, e.deltaMode, page)
+      const notch = isWheelNotch(e) && !reducedMotion()
       if (e.ctrlKey) {
         const anchor = local(e)
-        update((vp) => zoomAt(vp, anchor, vp.zoom * wheelZoomFactor(dy)))
+        if (notch) glideBy({ zoomLog: Math.log(wheelZoomFactor(dy)), anchor })
+        else update((vp) => zoomAt(vp, anchor, vp.zoom * wheelZoomFactor(dy)))
         return
       }
       // Shift+wheel on a mouse scrolls sideways.
       if (e.shiftKey && dx === 0) [dx, dy] = [dy, 0]
-      update((vp) => panBy(vp, -dx, -dy))
+      if (notch) glideBy({ dx: -dx, dy: -dy })
+      else update((vp) => panBy(vp, -dx, -dy))
     }
 
     let panPointer: number | null = null
@@ -112,7 +140,14 @@ export function useViewportGestures(ref: RefObject<HTMLElement | null>): void {
       el.removeEventListener('pointercancel', endPan)
       el.removeEventListener('mousedown', onMouseDown)
       if (frame) cancelAnimationFrame(frame)
-      if (pending) store.getState().setViewport(pending)
+      // Lands where the glide was heading.
+      let vp = pending
+      while (glide) {
+        const step = glideStep(vp ?? store.getState().viewport, glide, 1000)
+        vp = step.viewport
+        glide = step.rest
+      }
+      if (vp) store.getState().setViewport(vp)
       store.getState().setPanning(false)
     }
   }, [ref])
