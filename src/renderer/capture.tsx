@@ -2,8 +2,9 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './styles/globals.css'
 import { startClock } from './stores/clockStore'
+import { startMotion, useMotionStore } from './stores/motionStore'
 import { CaptureBox } from './views/capture/CaptureBox'
-import { listenForShow } from './views/capture/showStore'
+import { listenForShow, useShowStore } from './views/capture/showStore'
 
 /**
  * The quick-capture window's entry (ARCHITECTURE §2, UI_SPEC §5c). It shares the preload, API
@@ -11,6 +12,9 @@ import { listenForShow } from './views/capture/showStore'
  */
 listenForShow()
 startClock()
+startMotion()
+// The window lives on hidden, so it reads reduce motion again each time it shows.
+useShowStore.subscribe(() => void useMotionStore.getState().load())
 
 const root = document.getElementById('root')
 if (!root) throw new Error('#root is missing from capture.html')

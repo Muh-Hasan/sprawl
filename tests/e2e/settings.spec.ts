@@ -88,8 +88,8 @@ test('rows for features still to come are disabled', async ({ window }) => {
   await expect(settings.section('backup').getByText('Coming soon')).toHaveCount(3)
 
   await settings.menu('appearance').click()
-  await expect(window.getByTestId('settings-reduce-motion')).toBeDisabled()
-  await expect(window.getByTestId('settings-reduce-motion-row')).toContainText('Coming soon')
+  await expect(window.getByTestId('settings-reduce-motion')).toBeEnabled()
+  await expect(settings.section('appearance').getByText('Coming soon')).toHaveCount(0)
 })
 
 test('Appearance collapses the sidebar, in step with its shortcut', async ({ window }) => {

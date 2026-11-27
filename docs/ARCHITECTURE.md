@@ -226,7 +226,7 @@ CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL); -- JSON value
 --       listFilter {tab,colors,sort}, remindersOn, morningSummary {on, time}, notificationsPausedUntil,
 --       morningSummarySentOn (the day it last went out)
 -- machine keys (stored in config.json, not here): captureShortcut, captureDefaultMode, keepInTray, openAtLogin,
---       textSize (small | default | large | larger), sidebarCollapsed (bool)
+--       textSize (small | default | large | larger), sidebarCollapsed (bool), reduceMotion (bool)
 -- The settings service hides the split: settings.get/set route each key to the right store.
 
 -- search -----------------------------------------------------------

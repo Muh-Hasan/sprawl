@@ -4,6 +4,7 @@ import { TooltipProvider } from '@/components/ui/tooltip'
 import { handleBeforeClose } from '@/lib/flushes'
 import { matchesShortcut, TEXT_SIZE_SHORTCUTS } from '@/lib/shortcuts'
 import { startClock } from '@/stores/clockStore'
+import { startMotion } from '@/stores/motionStore'
 import { useSidebarStore } from '@/stores/sidebarStore'
 import { useTextSizeStore } from '@/stores/textSizeStore'
 import { useVaultStore } from '@/stores/vaultStore'
@@ -40,6 +41,7 @@ export function App() {
     return subscribe()
   }, [load, subscribe])
   useEffect(() => startClock(), [])
+  useEffect(() => startMotion(), [])
   useEffect(() => handleBeforeClose(), [])
   useTextSize()
 

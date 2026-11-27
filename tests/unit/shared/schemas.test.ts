@@ -48,6 +48,7 @@ describe('settings schema', () => {
       'captureShortcut',
       'keepInTray',
       'openAtLogin',
+      'reduceMotion',
       'sidebarCollapsed',
       'textSize',
     ])

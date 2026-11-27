@@ -8,6 +8,7 @@ import { clockNow } from './clockStore'
 import { canvasHistory } from './historyStore'
 import { useListStore } from './listStore'
 import { useLogStore } from './logStore'
+import { reducedMotion } from './motionStore'
 
 export type CanvasTool = 'select' | 'hand' | 'note'
 
@@ -154,10 +155,6 @@ export function onHistoryApplied(fn: (items: Items) => void): void {
 const saveViewport = debounce((vp: Viewport) => {
   void window.sprawl.settings.set('viewport', vp)
 }, VIEWPORT_SAVE_MS)
-
-function prefersReducedMotion(): boolean {
-  return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
-}
 
 function easeOut(t: number): number {
   return 1 - Math.pow(1 - t, 3)
@@ -344,7 +341,7 @@ export const useCanvasStore = create<CanvasState>()((set, get) => {
 
     animateViewport: (to, ms) => {
       const { viewport: from, setViewport } = get()
-      if (prefersReducedMotion() || ms <= 0) return setViewport(to)
+      if (reducedMotion() || ms <= 0) return setViewport(to)
       cancelCamera()
       cameraTarget = to
       const start = performance.now()

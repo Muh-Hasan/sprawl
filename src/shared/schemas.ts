@@ -128,6 +128,8 @@ export const SETTINGS = {
   textSize: def('machine', z.enum(TEXT_SIZES), DEFAULT_TEXT_SIZE),
   /** The sidebar is collapsed to its icon rail (Ctrl+\). */
   sidebarCollapsed: def('machine', z.boolean(), false),
+  /** Motion is off whatever Windows says (DESIGN_SYSTEM §6). */
+  reduceMotion: def('machine', z.boolean(), false),
 }
 
 export type SettingKey = keyof typeof SETTINGS
