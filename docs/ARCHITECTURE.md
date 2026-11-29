@@ -113,9 +113,12 @@ Documents\Sprawl\          (user-chosen; default = app.getPath('documents') + '/
 - **Migrations:** `drizzle-kit generate` writes SQL from `db/schema.ts` into `db/migrations/` (the first one is `0000_init.sql`, drizzle-kit's numbering). Each file is imported with Vite's `?raw` in `db/migrations/index.ts`, so the SQL is bundled into main and there's no folder to ship in the asar. `db/client.ts` applies the ones newer than `PRAGMA user_version`, each in a transaction, and refuses a vault from a newer schema. The FTS5 table is hand-written at the end of `0000_init.sql`, since Drizzle can't express virtual tables.
 - **Startup:** `SPRAWL_VAULT` wins (not remembered); otherwise the vault in `config.json` opens. If that folder no longer exists (deleted, unplugged drive), onboarding shows instead of silently recreating an empty vault there.
 - **Changing the vault** (Settings → Change…) opens the chosen folder's vault, or creates an empty one there, after a confirm dialog. The old vault stays where it is; nothing is moved.
-- Attachments are **copied** into the vault on drop or paste, and a SHA-256 hash is stored. When the hash already exists, the existing file is reused.
+- Attachments are **copied** into the vault on drop or paste, and a SHA-256 hash is stored. When the hash already exists, the existing file is reused (and written back to its old place if it went missing from disk). Files are written to a temp file and renamed, and can be up to 100 MB.
+- **Paths:** `attachments/YYYY/MM/<attachmentId>-<slug>.<ext>` by the local month it was added, stored relative to the vault with forward slashes. The slug is the name in lowercase ASCII words joined by dashes, at most 60 characters (`file` when nothing is left).
+- **Only bytes cross IPC:** the renderer sends a pasted or dropped file's bytes (`files.importFromBuffer`), never a path, so main never reads a file just because the renderer named it.
+- **Opening a file:** a file block's Open button `window.open`s its attachment URL, and main's window-open handler opens the vault copy with `shell.openPath`. A runnable type (`.exe`, `.msi`, `.bat`, `.ps1`, `.lnk`…) is shown in Explorer with `shell.showItemInFolder` instead. In E2E mode it's recorded (test hook `openedFiles`), never opened.
 - Files are served to the renderer through a custom protocol, `sprawl-file://`, with two routes:
-  - `sprawl-file://attachment/<attachmentId>`: looks up the path in the DB and streams the file. It only serves files inside the vault.
+  - `sprawl-file://attachment/<attachmentId>`: looks up the path in the DB and streams the file. It only serves files inside the vault's `attachments/` folder: a stored path that is absolute or climbs out with `..` gets a 404, as does a missing file. Anything other than a GET of an attachment id is a 400 or 405. Responses carry the stored type and `X-Content-Type-Options: nosniff`.
   - `sprawl-file://thumb/<drawingId>?v=<updated_at>`: serves the drawing's `thumb_png` blob as `image/png`. The `v` parameter busts the cache after each save.
 - `app.getPath('userData')/config.json` holds the **machine settings**: `{ vaultPath, window: { x, y, width, height, maximized }, settings: { …machine keys } }`. Each field is validated on its own, so a bad field is dropped without losing the rest, and writes are atomic (temp file + rename). The window state is saved debounced while moving or resizing and immediately on close; a saved position is reused only if its title bar is still on a connected display. Everything else lives in the vault's `settings` table.
 
@@ -281,7 +284,7 @@ interface SprawlAPI {
   drawings: { list(): DrawingSummary[]; get(id): Drawing; create(title?): Drawing; duplicate(id): Drawing;
               placeOnCanvas(id, at?: {x,y}): CanvasItem;
               save(id, scene: string, thumb: Uint8Array): void; rename(id, t): void; remove(id): void; restore(id): void };
-  files:    { importFromPaths(paths: string[]): Attachment[]; importFromBuffer(name, mime, data): Attachment;
+  files:    { importFromBuffer(name, mime, data: Uint8Array): Attachment;   // copy in, or reuse by hash
               locate(id): Attachment | null };
   log:      { day(day: string): LogDay; addManual(day, text, at?): LogEntry;
               update(id, patch): LogEntry; remove(id): void; daysWithEntries(month: string): string[];
@@ -409,12 +412,12 @@ src/
 ### Editor notes (BlockNote)
 - Lazy-load the editor with `React.lazy` when the note panel first opens, to protect the 1.5s cold start. The canvas renders previews from `body_text` and doesn't need BlockNote.
 - The schema lives in `shared/blocknoteSchema.ts`, so the renderer editor and main's `@blocknote/server-util` export use the same blocks.
-- Custom schema: the default blocks minus anything not listed in PRODUCT §3.2, plus the inline content `ref` (renders as a pill, click → open) and an image block whose upload handler calls `files.importFromBuffer` and returns `sprawl-file://attachment/<id>`.
+- Custom schema: the default blocks minus anything not listed in PRODUCT §3.2, plus the inline content `ref` (renders as a pill, click → open). The panel editor's `uploadFile` sends the file's bytes to `files.importFromBuffer` and returns `sprawl-file://attachment/<id>`, so pasting, dropping or choosing an image or file goes into the vault (`views/note/uploadFile.ts`, `NoteFilePanel.tsx`). The empty block's file panel is Sprawl's own (a Choose button, no Embed tab). Image sizes come from the file's header in main (`services/imageSize.ts`: PNG, JPEG, GIF and WebP).
 - `[[` triggers a suggestion menu built with BlockNote's `SuggestionMenuController` using `search.query`.
 - Debounce saves by 500ms and flush on blur, on panel close and on `beforeunload`.
 - **As built (phase 4, BlockNote 0.57):**
   - `@blocknote/shadcn` 0.57 renders its menus with its own copies of the shadcn components, built on Base UI (not Radix), so the app's Radix components can't be passed in. They use the same token classes (`bg-popover`, `text-muted-foreground`…), and `globals.css` has an `@source` for `@blocknote/shadcn/dist` so Tailwind generates them from our theme. `views/note/editor.css` maps BlockNote's `--bn-*` variables and block styles onto the tokens.
-  - The schema has the text styles only (no text or background color). The slash menu is an allow-list of PRODUCT §3.2's blocks (image and file join in phase 7), the side menu is the drag handle alone (its menu: Delete), and the formatting toolbar drops text alignment, which isn't part of the note model.
+  - The schema has the text styles only (no text or background color). The slash menu is an allow-list of PRODUCT §3.2's blocks (image and file included since phase 7), the side menu is the drag handle alone (its menu: Delete), and the formatting toolbar drops text alignment, which isn't part of the note model.
   - The panel (and with it the date picker, select, menus and BlockNote) is lazy-loaded the first time a note opens. The renderer's main chunk is 574 kB (490 kB after phase 3; the rest is `react-resizable-panels`, date-fns and the chips).
   - The editor's `onChange` only records a serializer: `JSON.stringify(editor.document)` runs when the save does. A body equal to the last one main confirmed isn't sent.
   - When no menu is open, BlockNote's own Escape handling blurs the editor (and marks the key handled); the panel treats that as its Esc and steps back.
