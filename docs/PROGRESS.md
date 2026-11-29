@@ -25,12 +25,12 @@ A running log of the build, one phase per session (see `PHASES.md`). Read this f
 ### Built
 - **Drawings service** (`services/drawings.ts`): the `drawings` table, `window.sprawl.drawings` (list, get, create, duplicate, placeOnCanvas, save, rename, remove, restore). A canvas `create` op can carry a new drawing, so the Drawing tool makes the drawing and its card in one undoable step. Thumbnails are served from `sprawl-file://thumb/<id>?v=<updated_at>`.
 - **Excalidraw**, lazy-loaded as its own chunk (`DrawingEditor-*.js`, 1,061 kB; the main bundle is 465 kB). Its fonts are served from the app (`excalidraw-assets/`) with the CDN source stripped, so opening a drawing makes no network requests. It's dark, with no color inversion and Sprawl's compact tool bar instead of its own UI.
-- **Drawing on the canvas** (UI_SPEC §4.6):
-  - The Drawing tool (D), a double-click on a card, Ctrl+Shift+D, "New drawing here" and the palette's New drawing open Excalidraw transparent over the whole visible canvas.
-  - The canvas stays in charge of pan and zoom: wheel input is handed to the canvas's own handler, and Excalidraw's view follows the canvas viewport.
+- **The drawing editor** (UI_SPEC §4.6):
+  - The Drawing tool (D), a double-click on a card, Ctrl+Shift+D, "New drawing here", the palette's New drawing and a List tile open Excalidraw at once, on an empty canvas of its own that fills the canvas area.
+  - It's Excalidraw's own UI (tool bar, properties panel, zoom, undo) and hand-drawn look in its dark mode, themed monochrome, with Done in its top-right corner.
+  - Excalidraw is preloaded when the canvas is idle; a new drawing opens in about 150ms.
   - Saves 1s after the last change, with a thumbnail (at most 480px).
-  - Done, Esc or a click outside snaps the card around what was drawn, so the thumbnail lines up 1:1 with the strokes.
-  - Full screen (F) shows the same scene on a plain background.
+  - Done, Esc or a click outside puts it on the board as a card that fits what was drawn. A drawing left empty goes away again.
 - **Drawings in List** (UI_SPEC §7): a Notes / Drawings switch. The Drawings side is a grid of tiles (thumbnail, title, "On canvas · edited 2h ago") with a menu (Rename, Place or Show on canvas, Duplicate, Delete with confirmation and Undo), a dashed New drawing tile, and an empty state.
 - **Tests:**
   - Unit: the drawings service, schemas, canvas ops with drawings, the debounced saver and thumbnail size, scene coordinates and the snap, the drawing store, the tile label and the List's switch.
@@ -42,19 +42,20 @@ A running log of the build, one phase per session (see `PHASES.md`). Read this f
 - ✅ `npm run check` is green: 542 unit tests, 120 e2e tests.
 
 ### "It should" (checked by automation, screenshots and `npm run dev`)
-- ✅ Hit D and sketch right there on the canvas, then click away and see it settle into a card (`drawings.spec.ts`, and by hand in `npm run dev`). You asked for D to open drawing at once rather than first dragging out a space.
+- ✅ Hit D and sketch, then click away and see it settle into a card on the canvas (`drawings.spec.ts`, and by hand in `npm run dev`). D opens the editor at once rather than first dragging out a space, as you asked.
 - ✅ All your drawings are also in List under Drawings (`list-drawings.spec.ts`, and a screenshot of the grid checked against the `List` artboard).
 - ⏳ **`tests/MANUAL.md`, phase 8:** a real mouse, pen and touchpad, and how drawing feels in the built app.
 
 ### Decisions and findings (the docs are updated)
-- **Drawing covers the whole canvas, not a box on the card** (agreed with you while building). The drag-out area is only where the scene starts. The card snaps around the drawing when drawing ends, and drawing cards have no resize handles.
-  - Scene coordinates are measured from the card's thumbnail area, so a moved card carries its drawing.
-  - Snapping a drawing just made with the Drawing tool joins the step that made it, so one Ctrl+Z still takes it away. Snapping an existing drawing is its own undo step.
+- **The editor went through three shapes while building, on your feedback:** a box on the card (the `DrawInPlace` mockup), then a transparent layer over the whole canvas locked to its view, then (final) Excalidraw's own UI on an empty canvas of its own, with no full screen. You found the first two "not as good as Excalidraw" and the see-through layer cluttered.
+  - The Drawing tool opens the editor at once; there's no area to drag out.
+  - A new card stays centered where the drawing started; an existing one keeps its top-left corner and grows from it. Drawing cards have no resize handles.
+  - Fitting a drawing just made joins the step that made it, so one Ctrl+Z still takes it away. Fitting an existing drawing is its own undo step.
+- Drawings use Excalidraw's dark mode (colors inverted on screen, as on excalidraw.com), so drawings made with the earlier white ink show dark until redrawn. Only dev vaults have those.
 - Thumbnails stay at most 480px. A card shows its thumbnail at the size it was drawn: `scale-down` under the cap, `contain` at the cap.
-- The canvas toolbar, zoom control and status pill fade out while drawing; a press on the sidebar, the top bar or a note panel ends it.
+- The canvas toolbar, zoom control and status pill fade out while drawing; a press on the sidebar, the top bar or a note panel ends it. Excalidraw's AI tools, library and main menu are hidden (they reach the web or duplicate Sprawl's own actions).
 - The List's Notes / Drawings pick isn't remembered across launches. Picking a notes tab from elsewhere shows Notes.
 - Ctrl+Shift+D works in every view, but not while a drawing is open.
-- The Drawing tool (D) opens a drawing at once in the middle of the view; there's no area to drag out (your call after trying it). A drawing just made and closed with nothing drawn goes away with its undo step.
 
 ### Open / carried forward
 - The palette doesn't list drawings by title yet: drawing search (titles and text) comes with phase 10's search.
