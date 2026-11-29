@@ -183,14 +183,66 @@ Three fonts, all bundled locally as `.woff2` with `@font-face` in `globals.css` 
 
 ## 6. Motion
 
-- **Durations:** fast 120ms (hover, press, chips), base 180ms (popovers, panel), slow 260ms (view switch fade).
-- **Easing:** `cubic-bezier(0.2, 0.8, 0.2, 1)` (ease-out) for entering, and `cubic-bezier(0.4, 0, 1, 1)` for exiting.
-- **Note panel:** the floating panel slides in 16px from the right and fades over 240ms `--ease-out`; the canvas toolbar and zoom control slide with its edge (240ms).
-- **Card lift:** on hover a card rises 2px with `--shadow-lift` over 180ms ease-out; while dragged it also scales to 1.02. Reduced motion keeps the shadow and drops the movement.
-- **New card:** fades in over 150ms. Opacity only: a scale-in moves the card's hit area while it runs, so a quick grab right after creating a note would miss.
-- **Mark done:** the card fades to 0 and scales to 0.96 over 180ms, then is removed. The log gets a one-time row highlight (a `--muted` background fading out over 600ms).
-- **Canvas:** wheel, pinch and drag pans and zooms are direct (never animated). Commands glide, FigJam-style: zoom steps and reset (Ctrl+= / Ctrl+- / Ctrl+0 and the pill) over 180ms, and "zoom to fit", "jump to note" and bringing a new note into view over 240ms, all ease-out. A repeated zoom step builds on where the glide is heading, so a held Ctrl+= never lags.
-- **Reduced motion:** respect `prefers-reduced-motion` and drop all transforms (keep opacity fades at 80ms).
+Quick, physical and quiet, after FigJam, Miro, Linear and Raycast: things arrive fast and land softly with no wobble, leave faster than they came, and anything that moves under the hand follows it 1:1. Only small things bounce. Nothing that carries text overshoots and creeps back, because text shimmers while it settles. Every motion has a reduced form (below).
+
+### Tokens
+| Token | Value | For |
+|---|---|---|
+| `--duration-fast` | 120ms | hover, press, colors, chips |
+| `--duration-base` | 200ms | fades, exits, view content |
+| `--duration-slow` | 320ms | larger moves |
+| `--duration-glide` | 340ms | a glide's length (most of the move is over in the first third) |
+| `--ease-out` | `cubic-bezier(0.2, 0.8, 0.2, 1)` | entering, colors |
+| `--ease-in` | `cubic-bezier(0.4, 0, 1, 1)` | leaving |
+| `--ease-glide` | `cubic-bezier(0.32, 0.72, 0, 1)`, no overshoot | anything that travels or resizes: panels, menus, dialogs, columns, views, a card settling |
+| `--ease-bounce` | `linear(…)`, a sampled spring, ~12% overshoot | only small things landing: a new card, a knob, a check, a press released |
+
+In React, the **`motion`** library (`motion/react`) runs real springs (`SPRING` in `lib/motion.ts`: `snappy` for sliding highlights, `smooth` for rows and panels, `bouncy` for small arrivals). An interrupted Motion spring keeps its speed, so quick clicking between tools or rows never jerks. Motion is used for layout work: sliding highlights (`layoutId`, scoped to their mount with a `LayoutGroup`, and with their radius in `style` so it stays round as they stretch), rows that join, leave and reorder (`layout` with a `layoutDependency` on the order, `AnimatePresence mode="popLayout"`). Everything else is CSS. The canvas camera is its own rAF code.
+
+### Canvas
+- **Drag-pan** (Hand, space, middle button) follows the pointer 1:1. Let go while still moving and it **coasts** on, easing out over τ = 160ms (`speed × τ` further, capped at 3.5px/ms), like Miro. Let go after holding still (60ms) and it stays put. A press on the board catches a coasting board.
+- **Mouse wheel** notches glide (τ = 40ms, 90% there in ~90ms). Touchpad pans and pinches stay direct. While a glide or a coast runs, the canvas has `data-gliding`.
+- **Commands glide**, FigJam-style: zoom steps and reset over 180ms, and "zoom to fit", "jump to note" and bringing a new note into view over 240ms, all ease-out. A repeated zoom step builds on where the glide is heading.
+- **Card hover:** rises 2px with `--shadow-lift` (180ms ease-out, no bounce, so a pointer crossing cards doesn't jiggle them).
+- **Pick up:** a dragged card lifts 4px, grows to 104% on `--ease-glide` (260ms) and **tilts with the drag**: up to 3°, smoothed so it doesn't shiver with the mouse's speed, leaning the way it's thrown, more the faster it goes (`--drag-tilt`, written by the move gesture). It settles flat 90ms after the pointer stops. **Drop:** it settles flat and full size over 320ms `--ease-glide`, with no wobble; the lift over 180ms ease-out.
+- **New card** (and one Undo brings back) pops in from 90% on `--ease-bounce` (440ms).
+- **Delete:** a still copy of the card (inert, no ids) shrinks to 90% and fades over 180ms `--ease-in`, then goes.
+- **Mark done:** a small pop to 103%, then it shrinks to 92% and fades (300ms, `DONE_EXIT_MS`) and hides. The log gets a one-time row highlight (`--muted` fading out over 600ms).
+- **Selection:** the outline's color fades in over 120ms.
+- **Toolbar:** the active tool's white fill is one highlight that slides from tool to tool (`snappy`). The icons' colors change over 240ms, so mid-slide they're a gray that reads on both the bar and the highlight. Tools press to 94%.
+- **Empty canvas:** the three sticky notes are dealt onto the pile one by one (50ms apart, from 80% and 12px up, `--ease-bounce`); the start tiles rise 10px in after them, 50ms apart (`animate-rise`). Tiles lift 2px on hover with a bounce.
+
+### Note panel
+- **Open:** slides in from 24px right as it fades (340ms `--ease-glide`). The canvas toolbar, the zoom control and the List and log columns move with its edge on the same curve, starting together. The slide waits two frames, so the slow first frame (React building the note and its editor) can't eat its start. The panel and the editor are fetched once the app is idle after starting, so the first note opened arrives with its content like every later one (`preloadable`: a `React.lazy` component would hold an empty fallback for 300ms even when loaded). While the panel is being resized, they follow the edge directly.
+- **Close:** a still copy slides 16px right as it fades (160ms `--ease-in`).
+- **Another note** in the open panel: the old note stays on screen, still and inert, until the new one has loaded, then they cross-fade (160ms), so the panel never blanks.
+- **Side ↔ full page:** the panel grows from where it floats to cover the main area, or shrinks back (340ms `--ease-glide`), like Notion's "open as page". The note's own layout changes at once, so its content is hidden for the first third and fades back in as the panel lands.
+
+### Sidebar and views
+- **Collapse/expand:** the width glides (280ms `--ease-glide`); the other contents are clipped by it, with no fade (a fade reads as a flicker).
+- **Active view** (and Settings): one highlight slides to the row picked. The open note's row in Pinned/Recent has its own.
+- **Pinned / Recent:** rows that join grow in from 96% and fade; rows that leave fade out while the rest slide up; reordered rows slide to their new places.
+- **Switching views:** the new view fades in from 50% (never a blank frame), rising 4px (300ms `--ease-glide`). The canvas only fades: moving the board would move what the pointer is aimed at. Settings sections fade from 0 and rise.
+
+### Lists
+- **List view:** a tab's rows rise 6px in one after another (25ms apart, the first 12) once they arrive. Within a tab, filtering slides rows to their new places, new ones rise in and leaving ones fade while the rest close up. A row ticked done fades (300ms), then the rows below close up. Groups slide and fade the same way. Rows only slide when the order changes: the column narrowing for the panel just moves them.
+- **Daily log:** entries rise in the same way when a day opens, and slide as entries come and go. The week strip's selected day is one highlight that slides.
+- **Segmented controls** (List tabs, settings, capture): the selected fill slides to the new choice.
+
+### Floating UI
+- **Menus, popovers, selects and tooltips:** grow from where they open (Radix's transform origin), 96% and 4px, over 260ms `--ease-glide` (tooltips 200ms from 94%). They leave in 110ms `--ease-in`. Tooltips wait 400ms for the first, then show at once while moving between them.
+- **Dialogs** (shortcuts sheet, confirms): settle in from 96% (340ms `--ease-glide`), the backdrop fades (200ms); they leave in 130ms.
+- **Command palette:** drops in 8px from 96% (360ms `--ease-glide`), leaves in 120ms. The results grow and shrink to fit as you type (260ms `--ease-glide`).
+- **Toasts:** Sonner's own slide and stack.
+- **Quick capture:** pops in from 97% each time it shows (320ms `--ease-glide`), like Spotlight. "Saved" pops its check in on `--ease-bounce`.
+
+### Controls
+- **Press:** buttons sink while held (icon buttons and toggles to 94%, text buttons to 97%, full-width rows to 98.5%) in 80ms, and bounce back on release (`--ease-bounce`). Colors ease over 120ms everywhere.
+- **Switch:** the knob springs across (`--ease-bounce`, 380ms); the track's color eases.
+- **Checkbox:** the check pops in from 40%; the box presses to 90%. In notes, a checklist box fills and its check draws itself in, short stroke then long.
+
+### Reduced motion
+On when Settings → Appearance → Reduce motion is on, or Windows has Animation effects off (`prefers-reduced-motion`). The root then carries `data-reduce-motion`: nothing slides, scales, tilts, coasts or glides (the camera and wheel jump), and fades stay, at 80ms. Motion's `MotionConfig reducedMotion="always"` does the same for its springs. Things that leave just fade.
 
 ---
 

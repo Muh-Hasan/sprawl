@@ -22,6 +22,7 @@ Read `PRODUCT.md` first. This document covers how to build it.
 | Markdown export | **`@blocknote/server-util`** (main process only) | Runs BlockNote's markdown conversion in Node, so export doesn't need the renderer |
 | Drawings | **`@excalidraw/excalidraw`** | Lazy-loaded, only when a drawing opens |
 | Canvas | **Hand-built**: DOM items inside one CSS-transformed layer | No canvas library needed |
+| Motion | **`motion`** (`motion/react`, formerly Framer Motion) + CSS springs in `globals.css` | Interruptible springs for sliding highlights and rows that join, leave and reorder; everything else is CSS, and the canvas camera is its own rAF code (DESIGN_SYSTEM §6) |
 | Icons | **`@tabler/icons-react`** | Large, consistent outline set, tree-shaken. Every icon Sprawl draws comes from Tabler. Stock shadcn files still import `lucide-react` for their few internal glyphs (check marks, chevrons, close X), so `components.json` keeps `iconLibrary: "lucide"`: the CLI only rewrites icons for its newer styles, not new-york, and with `tabler` set it would add files importing `lucide-react` without installing it. |
 | Command palette | **shadcn `Command`** (cmdk) | |
 | Toasts | **shadcn `Sonner`** | |

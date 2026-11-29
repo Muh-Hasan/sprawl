@@ -135,7 +135,7 @@ Colors don't change. The palette in DESIGN_SYSTEM §2 stays, including the stric
 - [x] **R13 · `feat/menus-and-shortcuts-sheet`**: menus, dialogs, toasts and the `?` sheet.
   - `MenusToasts` and `Shortcuts` artboards. Context menu with icons and keys, the confirm dialog, toasts with Undo, tooltips everywhere, empty states with a next step. `?` opens the sheet, and R13 adds the Help and shortcuts row to the bottom of the sidebar (and its collapsed rail), which opens it too.
   - Specs: UI_SPEC §4.10, §11, new §12 (shortcuts sheet). Tests: `shortcuts-sheet.spec.ts`.
-- [ ] **R14 · `feat/motion`**: motion and reduced motion.
+- [x] **R14 · `feat/motion`**: motion and reduced motion.
   - DESIGN_SYSTEM §6 rewritten: durations, easings and what moves (panel slide, menu and popover scale-in, card lift, view cross-fade, toolbar shift). The reduce motion switch and the Windows setting both turn it off.
   - R11 shows the Reduce motion row in Settings → Appearance, disabled with "Coming soon". R14 adds its setting and turns the switch on.
   - Tests: e2e that reduce motion sets the attribute the CSS keys off.
