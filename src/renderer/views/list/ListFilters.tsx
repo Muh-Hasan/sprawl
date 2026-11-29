@@ -64,6 +64,7 @@ export function ListFilters({ counts, onFilterKey }: ListFiltersProps) {
                 aria-pressed={on}
                 aria-label={COLOR_NAMES[color]}
                 data-testid={`list-color-${color}`}
+                data-press
                 onClick={() => list().toggleColor(color)}
                 className={cn(
                   'size-3.5 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring',

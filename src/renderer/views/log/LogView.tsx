@@ -1,8 +1,10 @@
 import { useEffect, useRef } from 'react'
 import { IconNotebook, IconTrash } from '@tabler/icons-react'
+import { AnimatePresence, motion } from 'motion/react'
 import { dayKey } from '@shared/due'
 import type { LogEntry } from '@shared/types'
 import { EmptyState } from '@/components/EmptyState'
+import { RowMotion } from '@/components/RowMotion'
 import { TopBar } from '@/components/TopBar'
 import { showToast } from '@/components/toasts'
 import { LOG_SHORTCUTS, matchesShortcut } from '@/lib/shortcuts'
@@ -60,6 +62,7 @@ export function LogView() {
 
   const entries = data.day === day ? data.entries : []
   const done = entries.filter((e) => e.kind === 'done').length
+  const order = entries.map((e) => e.id).join()
   const streak = data.day === day ? data.streak : null
 
   const composer = useRef<HTMLInputElement>(null)
@@ -80,7 +83,7 @@ export function LogView() {
     <div className="flex h-full flex-col bg-background">
       <TopBar left="Daily log" />
       <div className={cn('relative min-h-0 flex-1', PANEL_INSET)}>
-        <div className="h-full overflow-y-auto">
+        <motion.div layoutScroll className="h-full overflow-y-auto">
           <div
             data-testid="log-page"
             data-day={day}
@@ -116,21 +119,24 @@ export function LogView() {
                 </EmptyState>
               </div>
             ) : (
-              <div data-testid="log-entries" className="mt-7 flex flex-col gap-0.5">
-                {entries.map((entry) => (
-                  <Entry
-                    key={entry.id}
-                    entry={entry}
-                    fresh={data.fresh.has(entry.id)}
-                    {...actions}
-                  />
-                ))}
+              <div
+                key={day}
+                data-testid="log-entries"
+                className="relative mt-7 flex flex-col gap-0.5"
+              >
+                <AnimatePresence mode="popLayout">
+                  {entries.map((entry, i) => (
+                    <RowMotion key={entry.id} order={order} delay={Math.min(i, 8) * 0.025}>
+                      <Entry entry={entry} fresh={data.fresh.has(entry.id)} {...actions} />
+                    </RowMotion>
+                  ))}
+                </AnimatePresence>
               </div>
             )}
             {data.day === day && <CarriedOver notes={data.carried} onOpen={actions.openNote} />}
           </div>
-        </div>
-        <div className="pointer-events-none absolute bottom-0 left-0 right-[var(--canvas-inset-right,0px)] bg-linear-to-b from-transparent to-background to-40% pt-8 pb-5 transition-[right] duration-240 ease-(--ease-out)">
+        </motion.div>
+        <div className="pointer-events-none absolute bottom-0 left-0 right-[var(--canvas-inset-right,0px)] bg-linear-to-b from-transparent to-background to-40% pt-8 pb-5 transition-[right] duration-340 ease-(--ease-glide)">
           <div className="pointer-events-auto mx-auto w-full max-w-[720px] px-10">
             <Composer
               inputRef={composer}

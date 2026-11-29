@@ -156,7 +156,7 @@ export function CommandPalette() {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogPortal>
-        <DialogOverlay className="bg-overlay backdrop-blur-[2px] motion-reduce:animate-none" />
+        <DialogOverlay className="bg-overlay backdrop-blur-[2px]" />
         <DialogPrimitive.Content
           data-testid="palette"
           onOpenAutoFocus={() => {
@@ -169,7 +169,7 @@ export function CommandPalette() {
             ran.current = false
             returnTo.current = null
           }}
-          className="fixed top-[13vh] left-1/2 z-50 w-[640px] max-w-[calc(100%-2rem)] -translate-x-1/2 overflow-hidden rounded-2xl border border-border bg-card shadow-(--shadow-palette) duration-200 ease-(--ease-out) outline-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-98 data-[state=open]:slide-in-from-top-1.5 motion-reduce:animate-none"
+          className="fixed top-[13vh] left-1/2 z-50 w-[640px] max-w-[calc(100%-2rem)] -translate-x-1/2 overflow-hidden rounded-2xl border border-border bg-card shadow-(--shadow-palette) outline-none data-[state=closed]:animate-out data-[state=closed]:animation-duration-[120ms] data-[state=closed]:ease-(--ease-in) data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-98 data-[state=open]:animate-in data-[state=open]:animation-duration-[360ms] data-[state=open]:ease-(--ease-glide) data-[state=open]:fade-in-0 data-[state=open]:zoom-in-96 data-[state=open]:slide-in-from-top-2"
         >
           <DialogTitle className="sr-only">Command palette</DialogTitle>
           <DialogDescription className="sr-only">{PLACEHOLDER}</DialogDescription>

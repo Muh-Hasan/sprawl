@@ -1,15 +1,16 @@
-import { lazy, Suspense, useEffect, useRef } from 'react'
+import { Suspense, useCallback, useEffect, useRef } from 'react'
+import { leaveGhost } from '@/lib/ghost'
 import { matchesShortcut, PANEL_SHORTCUTS } from '@/lib/shortcuts'
 import { cn } from '@/lib/utils'
 import { useNoteStore } from '@/stores/noteStore'
 import { useUiStore } from '@/stores/uiStore'
+import { EditorLoader } from './editorLoader'
 import { MetaSection } from './MetaSection'
 import { NoteTitle } from './NoteTitle'
 import { PanelFooter } from './PanelFooter'
 import { PanelHeader } from './PanelHeader'
 
 /** BlockNote loads the first time a panel opens, never at startup (ARCHITECTURE §6). */
-const Editor = lazy(() => import('./Editor'))
 
 const OPEN_LAYERS = ['dialog', 'menu', 'listbox']
   .map((role) => `[data-radix-popper-content-wrapper] [role="${role}"][data-state="open"]`)
@@ -104,12 +105,34 @@ export function NotePanel() {
   usePanelKeys()
 
   const ready = note !== null && note.id === id
+  const content = useRef<HTMLDivElement>(null)
+  const aside = useRef<HTMLElement>(null)
+  // Another note opening in the open panel (DESIGN_SYSTEM §6): the old one stays on screen, still
+  // and inert, until the new one has loaded, then they cross-fade, so the panel never blanks.
+  const holdRef = useCallback((el: HTMLDivElement | null) => {
+    if (!el) return
+    return () => {
+      if (useUiStore.getState().openNoteId !== null) leaveGhost(el, aside.current, 'swap', 1500)
+    }
+  }, [])
+  const shownId = ready ? note.id : null
+  useEffect(() => {
+    if (shownId === null) return
+    const held = aside.current?.querySelector<HTMLElement>('[data-ghost="swap"]')
+    if (!held) return
+    held.dataset.gone = ''
+    content.current?.animate([{ opacity: 0 }, { opacity: 1 }], {
+      duration: 160,
+      easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)',
+    })
+  }, [shownId])
   const focusBody = (): void => {
     body.current?.querySelector<HTMLElement>('[contenteditable="true"]')?.focus()
   }
 
   return (
     <aside
+      ref={aside}
       data-testid="note-panel"
       data-note-panel
       data-mode={full ? 'full' : 'side'}
@@ -121,28 +144,29 @@ export function NotePanel() {
           useNoteStore.getState().flush()
       }}
       className={cn(
-        'group/panel flex h-full flex-col overflow-hidden',
+        'group/panel relative flex h-full flex-col overflow-hidden',
         full ? 'bg-surface' : 'rounded-2xl border border-border bg-card shadow-(--shadow-panel)',
       )}
     >
       {ready && (
-        <>
+        <div ref={holdRef} data-panel-content className="flex min-h-0 flex-1 flex-col">
           <PanelHeader />
           <div className="min-h-0 flex-1 overflow-y-auto">
             <div
+              ref={content}
               className={full ? 'mx-auto w-full max-w-[720px] px-10 pt-12 pb-20' : 'px-8 pt-7 pb-8'}
             >
               <NoteTitle onEnter={focusBody} />
               <MetaSection />
               <div ref={body} className="min-h-24">
                 <Suspense fallback={<div data-testid="note-editor-loading" className="h-24" />}>
-                  <Editor key={note.id} bodyJson={note.bodyJson} noteId={note.id} />
+                  <EditorLoader.Component key={note.id} bodyJson={note.bodyJson} noteId={note.id} />
                 </Suspense>
               </div>
             </div>
           </div>
           <PanelFooter />
-        </>
+        </div>
       )}
     </aside>
   )

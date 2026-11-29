@@ -70,7 +70,7 @@ export const NoteRow = memo(function NoteRow({
       className={cn(
         'group relative flex h-13 cursor-default items-center gap-3.5 rounded-[10px] px-3 transition-[opacity,background-color] duration-[180ms] ease-(--ease-in) hover:bg-surface',
         selected && 'bg-muted hover:bg-muted',
-        leaving && 'pointer-events-none opacity-0',
+        leaving && 'pointer-events-none opacity-0 duration-300',
       )}
     >
       {selected && (

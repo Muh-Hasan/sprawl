@@ -4,6 +4,7 @@ import { isTypingTarget } from '@/lib/shortcuts'
 import { canvasGrid, useCanvasStore } from '@/stores/canvasStore'
 import { useSelectionStore } from '@/stores/selectionStore'
 import { createNoteAt, createNoteIn, editCardBody } from './actions'
+import { dragTilt } from './dragTilt'
 import { renderedRect } from './measure'
 import {
   intersects,
@@ -64,6 +65,7 @@ export function useSelectGestures(ref: RefObject<HTMLElement | null>): void {
     // Pointer moves can outpace the screen; only the latest one per frame is applied.
     let pendingMove: PointerEvent | null = null
     let moveFrame = 0
+    const tilt = dragTilt(el)
 
     const local = (e: MouseEvent): Point => {
       const r = el.getBoundingClientRect()
@@ -170,6 +172,7 @@ export function useSelectGestures(ref: RefObject<HTMLElement | null>): void {
           }
           const anchor = drag.origins.get(drag.anchor)
           if (!anchor) return
+          tilt.move(e.clientX, e.timeStamp)
           const d = snapMove(anchor, dx, dy, snapping)
           const next = new Map<string, CanvasRect>()
           for (const [id, r] of drag.origins) next.set(id, { ...r, x: r.x + d.dx, y: r.y + d.dy })
@@ -229,6 +232,7 @@ export function useSelectGestures(ref: RefObject<HTMLElement | null>): void {
       const s = sel.getState()
       const done = drag
       drag = null
+      tilt.end()
       if (el.hasPointerCapture(e.pointerId)) el.releasePointerCapture(e.pointerId)
       switch (done.kind) {
         case 'press':

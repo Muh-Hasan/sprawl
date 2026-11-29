@@ -132,12 +132,22 @@ export class CanvasPage {
     return { x: box.x + box.width / 4, y: box.y + 120 }
   }
 
-  /** Drags across the background by (dx, dy) with the given mouse button, in a few steps. */
-  async drag(dx: number, dy: number, button: 'left' | 'middle' = 'left'): Promise<void> {
+  /**
+   * Drags across the background by (dx, dy) with the given mouse button, in a few steps. It
+   * holds still before letting go, so a pan lands where it was dragged; `throw` lets go while
+   * still moving, which coasts on (DESIGN_SYSTEM §6).
+   */
+  async drag(
+    dx: number,
+    dy: number,
+    button: 'left' | 'middle' = 'left',
+    { throw: thrown = false } = {},
+  ): Promise<void> {
     const c = await this.background()
     await this.page.mouse.move(c.x, c.y)
     await this.page.mouse.down({ button })
     await this.page.mouse.move(c.x + dx, c.y + dy, { steps: 8 })
+    if (!thrown) await this.page.waitForTimeout(80)
     await this.page.mouse.up({ button })
   }
 
@@ -147,5 +157,11 @@ export class CanvasPage {
     await this.page.keyboard.down('Control')
     for (let i = 0; i < times; i++) await this.page.mouse.wheel(0, deltaY)
     await this.page.keyboard.up('Control')
+    await this.settled()
+  }
+
+  /** Waits until a mouse wheel's glide or a throw (DESIGN_SYSTEM §6) has come to rest. */
+  async settled(): Promise<void> {
+    await expect(this.root).not.toHaveAttribute('data-gliding')
   }
 }

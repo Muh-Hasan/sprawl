@@ -2,8 +2,10 @@ import { useEffect } from 'react'
 import { Toaster } from '@/components/Toaster'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { handleBeforeClose } from '@/lib/flushes'
+import { AppMotion } from '@/components/AppMotion'
 import { matchesShortcut, TEXT_SIZE_SHORTCUTS } from '@/lib/shortcuts'
 import { startClock } from '@/stores/clockStore'
+import { startMotion } from '@/stores/motionStore'
 import { useSidebarStore } from '@/stores/sidebarStore'
 import { useTextSizeStore } from '@/stores/textSizeStore'
 import { useVaultStore } from '@/stores/vaultStore'
@@ -40,22 +42,25 @@ export function App() {
     return subscribe()
   }, [load, subscribe])
   useEffect(() => startClock(), [])
+  useEffect(() => startMotion(), [])
   useEffect(() => handleBeforeClose(), [])
   useTextSize()
 
   return (
-    <TooltipProvider delayDuration={400}>
-      <div data-testid="app-root" className="h-full bg-background">
-        {info === null ? (
-          // Blank for the few ms until main answers, so onboarding never flashes.
-          <div className="h-11 [-webkit-app-region:drag]" />
-        ) : info.path === null ? (
-          <ChooseVault defaultPath={info.defaultPath} />
-        ) : (
-          <Shell />
-        )}
-      </div>
-      <Toaster />
-    </TooltipProvider>
+    <AppMotion>
+      <TooltipProvider delayDuration={400}>
+        <div data-testid="app-root" className="h-full bg-background">
+          {info === null ? (
+            // Blank for the few ms until main answers, so onboarding never flashes.
+            <div className="h-11 [-webkit-app-region:drag]" />
+          ) : info.path === null ? (
+            <ChooseVault defaultPath={info.defaultPath} />
+          ) : (
+            <Shell />
+          )}
+        </div>
+        <Toaster />
+      </TooltipProvider>
+    </AppMotion>
   )
 }

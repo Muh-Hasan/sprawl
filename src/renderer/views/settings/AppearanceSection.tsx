@@ -1,6 +1,7 @@
 import { TEXT_SIZE_LABELS, TEXT_SIZES } from '@shared/textSize'
 import { SegmentedControl } from '@/components/SegmentedControl'
 import { Switch } from '@/components/ui/switch'
+import { useMotionStore } from '@/stores/motionStore'
 import { useSidebarStore } from '@/stores/sidebarStore'
 import { useTextSizeStore } from '@/stores/textSizeStore'
 import { SettingsRow, SettingsSection } from './SettingsLayout'
@@ -14,13 +15,17 @@ const SIDEBAR_OPTIONS = [
 
 /**
  * Settings → Appearance (UI_SPEC §9): text size and the sidebar, both shared with their shortcuts,
- * and reduce motion. later: the motion PR (DESIGN_REFRESH R14) turns the reduce motion switch on.
+ * and reduce motion. While Windows has animation effects off, motion stays off, so the switch
+ * shows on and can't be turned off here.
  */
 export function AppearanceSection() {
   const textSize = useTextSizeStore((s) => s.size)
   const setTextSize = useTextSizeStore((s) => s.set)
   const collapsed = useSidebarStore((s) => s.collapsed)
   const setCollapsed = useSidebarStore((s) => s.setCollapsed)
+  const reduceSetting = useMotionStore((s) => s.setting)
+  const reduceSystem = useMotionStore((s) => s.system)
+  const setReduce = useMotionStore((s) => s.set)
 
   return (
     <SettingsSection
@@ -53,11 +58,20 @@ export function AppearanceSection() {
       </SettingsRow>
       <SettingsRow
         label="Reduce motion"
-        description="Turns off slides and lifts. Follows Windows by default."
-        soon
+        description={
+          reduceSystem
+            ? 'On, because Windows has animation effects turned off.'
+            : 'Turns off slides, lifts and glides. Follows Windows by default.'
+        }
         testId="settings-reduce-motion-row"
       >
-        <Switch data-testid="settings-reduce-motion" aria-label="Reduce motion" disabled />
+        <Switch
+          data-testid="settings-reduce-motion"
+          aria-label="Reduce motion"
+          checked={reduceSetting || reduceSystem}
+          disabled={reduceSystem}
+          onCheckedChange={setReduce}
+        />
       </SettingsRow>
     </SettingsSection>
   )

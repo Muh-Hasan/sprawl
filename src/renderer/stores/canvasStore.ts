@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import type { CanvasItem, CanvasOp, CardNote } from '@shared/types'
 import { debounce } from '@/lib/debounce'
+import { markFresh, markRemoved } from '@/views/canvas/fresh'
 import { invertOps, reduceOps, type Items } from '@/views/canvas/ops'
 import { SpatialGrid } from '@/views/canvas/spatial'
 import { lerpViewport, type Size, type Viewport } from '@/views/canvas/Viewport'
@@ -8,6 +9,7 @@ import { clockNow } from './clockStore'
 import { canvasHistory } from './historyStore'
 import { useListStore } from './listStore'
 import { useLogStore } from './logStore'
+import { reducedMotion } from './motionStore'
 
 export type CanvasTool = 'select' | 'hand' | 'note'
 
@@ -15,7 +17,7 @@ export type CanvasTool = 'select' | 'hand' | 'note'
 const VIEWPORT_SAVE_MS = 400
 
 /** A card marked done fades out over this long before it's hidden (DESIGN_SYSTEM §6). */
-export const DONE_EXIT_MS = 180
+export const DONE_EXIT_MS = 300
 
 interface CanvasState {
   ready: boolean
@@ -137,6 +139,11 @@ let cameraFrame = 0
 /** Where the running glide ends, so repeated zoom steps build on it rather than lag. */
 let cameraTarget: Viewport | null = null
 
+/** True while a camera move (`animateViewport`) is running. */
+export function cameraGliding(): boolean {
+  return cameraTarget !== null
+}
+
 /** The viewport the view is at, or heading to if it's gliding. */
 export function viewportTarget(): Viewport {
   return cameraTarget ?? useCanvasStore.getState().viewport
@@ -154,10 +161,6 @@ export function onHistoryApplied(fn: (items: Items) => void): void {
 const saveViewport = debounce((vp: Viewport) => {
   void window.sprawl.settings.set('viewport', vp)
 }, VIEWPORT_SAVE_MS)
-
-function prefersReducedMotion(): boolean {
-  return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
-}
 
 function easeOut(t: number): number {
   return 1 - Math.pow(1 - t, 3)
@@ -204,8 +207,11 @@ export const useCanvasStore = create<CanvasState>()((set, get) => {
     const before = get().items
     const inverse = invertOps(before, ops)
     for (const op of ops) {
+      // Deleted cards shrink away and restored ones pop back (DESIGN_SYSTEM §6).
+      if (op.op === 'restore') markFresh(op.item.id)
       if (op.op !== 'delete') continue
       const item = before.get(op.id)
+      if (item) markRemoved(op.id)
       if (item?.note && item.refId) deletedNotes.set(item.refId, item.note)
     }
     const items = reduceOps(before, ops, clockNow(), noteLookup(before))
@@ -344,7 +350,7 @@ export const useCanvasStore = create<CanvasState>()((set, get) => {
 
     animateViewport: (to, ms) => {
       const { viewport: from, setViewport } = get()
-      if (prefersReducedMotion() || ms <= 0) return setViewport(to)
+      if (reducedMotion() || ms <= 0) return setViewport(to)
       cancelCamera()
       cameraTarget = to
       const start = performance.now()

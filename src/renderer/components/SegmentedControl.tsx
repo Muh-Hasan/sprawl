@@ -1,4 +1,7 @@
+import { useId } from 'react'
+import { LayoutGroup, motion } from 'motion/react'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import { SPRING } from '@/lib/motion'
 import { cn } from '@/lib/utils'
 
 interface SegmentedControlProps<T extends string> {
@@ -18,7 +21,7 @@ interface SegmentedControlProps<T extends string> {
 
 /**
  * One-of-N choice (UI_SPEC §5b, §5c, §9): a single-select shadcn `ToggleGroup`, ghost style, with
- * the selected item on `--muted`. Clicking the selected item keeps it (never none).
+ * the selected item on `--muted`. That background is one thumb that springs to the new choice (DESIGN_SYSTEM §6). Clicking the selected item keeps it (never none).
  */
 export function SegmentedControl<T extends string>({
   value,
@@ -29,6 +32,7 @@ export function SegmentedControl<T extends string>({
   testIdPrefix,
   className,
 }: SegmentedControlProps<T>) {
+  const group = useId()
   return (
     <ToggleGroup
       type="single"
@@ -37,35 +41,48 @@ export function SegmentedControl<T extends string>({
       value={value}
       onValueChange={(v) => v && onChange(v as T)}
       className={cn(
-        'gap-0.5',
+        'relative gap-0.5',
         size === 'md' && 'rounded-[11px] border border-border bg-card p-[3px]',
         size === 'xs' && 'rounded-lg border border-border bg-background p-0.5',
         className,
       )}
     >
-      {options.map((o) => (
-        <ToggleGroupItem
-          key={o.value}
-          value={o.value}
-          data-testid={`${testIdPrefix}-${o.value}`}
-          className={cn(
-            'group/seg rounded-md px-2.5 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground data-[state=on]:bg-muted data-[state=on]:text-foreground',
-            size === 'xs' && 'h-[26px] min-w-0 rounded-md px-2.5',
-            size === 'sm' && 'h-7',
-            size === 'md' && 'h-8 gap-1.5 rounded-lg px-3.5 text-sm',
-          )}
-        >
-          {o.label}
-          {o.count !== undefined && (
-            <span
-              data-testid={`${testIdPrefix}-${o.value}-count`}
-              className="text-2xs text-subtle-foreground tabular-nums group-data-[state=on]/seg:text-muted-foreground"
-            >
-              {o.count}
-            </span>
-          )}
-        </ToggleGroupItem>
-      ))}
+      <LayoutGroup id={group}>
+        {options.map((o) => (
+          <ToggleGroupItem
+            key={o.value}
+            value={o.value}
+            data-testid={`${testIdPrefix}-${o.value}`}
+            className={cn(
+              'group/seg relative rounded-md px-2.5 text-xs font-medium text-muted-foreground hover:bg-muted/60 hover:text-foreground data-[state=on]:bg-transparent data-[state=on]:text-foreground data-[state=on]:hover:bg-transparent',
+              size === 'xs' && 'h-[26px] min-w-0 rounded-md px-2.5',
+              size === 'sm' && 'h-7',
+              size === 'md' && 'h-8 gap-1.5 rounded-lg px-3.5 text-sm',
+            )}
+          >
+            {o.value === value && (
+              <motion.span
+                aria-hidden
+                layoutId="thumb"
+                data-testid={`${testIdPrefix}-thumb`}
+                transition={SPRING.snappy}
+                // In style, so Motion keeps the corners round while it stretches the thumb.
+                style={{ borderRadius: size === 'md' ? 8 : 6 }}
+                className="pointer-events-none absolute inset-0 bg-muted"
+              />
+            )}
+            <span className="relative">{o.label}</span>
+            {o.count !== undefined && (
+              <span
+                data-testid={`${testIdPrefix}-${o.value}-count`}
+                className="relative text-2xs text-subtle-foreground tabular-nums group-data-[state=on]/seg:text-muted-foreground"
+              >
+                {o.count}
+              </span>
+            )}
+          </ToggleGroupItem>
+        ))}
+      </LayoutGroup>
     </ToggleGroup>
   )
 }

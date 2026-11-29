@@ -115,7 +115,7 @@ function parseBody(json: string): unknown[] | undefined {
   }
 }
 
-interface EditorProps {
+export interface EditorProps {
   /**
    * The body to start from if the note store has nothing newer. The editor is keyed by note, so
    * this is only read on mount.

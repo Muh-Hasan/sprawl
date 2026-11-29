@@ -1,6 +1,14 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
 
+/*
+ * Reduce motion (DESIGN_SYSTEM §6): the root carries data-reduce-motion when Settings →
+ * Appearance or Windows turns motion off, so motion-reduce: and motion-safe: key off that
+ * rather than the media query alone.
+ */
+@custom-variant motion-reduce (&:where([data-reduce-motion], [data-reduce-motion] *));
+@custom-variant motion-safe (&:where(:root:not([data-reduce-motion]), :root:not([data-reduce-motion]) *));
+
 /* Stock shadcn components use `dark:` variants. Tie them to <html class="dark"> (always set)
    rather than the OS color scheme, so they render the same whatever Windows' theme is. */
 @custom-variant dark (&:is(.dark *));
@@ -131,6 +139,48 @@
   --shadow-panel: 0 24px 64px -16px rgb(0 0 0 / 0.85);
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
   --ease-in: cubic-bezier(0.4, 0, 1, 1);
+  /*
+   * Things that travel or resize (panels, menus, dialogs, columns, views): fast out of the gate,
+   * then a long soft landing with no overshoot, so nothing wobbles back or shimmers as it settles.
+   */
+  --ease-glide: cubic-bezier(0.32, 0.72, 0, 1);
+  /* A spring, ~12% overshoot: only for small things landing (a card dropped or made, a knob, a check). */
+  --ease-bounce: linear(
+    0,
+    0.072,
+    0.243,
+    0.453,
+    0.66,
+    0.837,
+    0.972,
+    1.061,
+    1.11,
+    1.126,
+    1.119,
+    1.099,
+    1.073,
+    1.047,
+    1.023,
+    1.006,
+    0.994,
+    0.987,
+    0.984,
+    0.985,
+    0.987,
+    0.99,
+    0.994,
+    0.997,
+    0.999,
+    1.001,
+    1.002,
+    1.002,
+    1
+  );
+  --duration-fast: 120ms;
+  --duration-base: 200ms;
+  --duration-slow: 320ms;
+  /* a glide's length; most of the move is over in the first third */
+  --duration-glide: 340ms;
 }
 
 @theme inline {
@@ -215,6 +265,15 @@
   /* the 140px the native caption buttons take (UI_SPEC §1): they don't zoom with the page */
   --spacing-caption: calc(140px / var(--app-zoom));
 
+  /* something arriving: it rises 10px into place on a spring (set a delay to stagger) */
+  --animate-rise: rise 500ms var(--ease-glide) backwards;
+  @keyframes rise {
+    from {
+      opacity: 0;
+      translate: 0 10px;
+    }
+  }
+
   /* the daily log's one-time row highlight (DESIGN_SYSTEM §6) */
   --animate-row-highlight: row-highlight 600ms var(--ease-out);
   @keyframes row-highlight {
@@ -293,10 +352,273 @@
     border: 3px solid transparent;
     background-clip: content-box;
   }
-  @media (prefers-reduced-motion: reduce) {
-    * {
-      animation-duration: 80ms !important;
-      transition-duration: 80ms !important;
-    }
+  /* Nothing slides, scales or lifts; fades stay, at 80ms. */
+  [data-reduce-motion] *,
+  [data-reduce-motion] *::before,
+  [data-reduce-motion] *::after {
+    animation-duration: 80ms !important;
+    transition-duration: 80ms !important;
+    --tw-enter-translate-x: 0 !important;
+    --tw-enter-translate-y: 0 !important;
+    --tw-enter-scale: 1 !important;
+    --tw-exit-translate-x: 0 !important;
+    --tw-exit-translate-y: 0 !important;
+    --tw-exit-scale: 1 !important;
+  }
+}
+
+/*
+ * Motion (DESIGN_SYSTEM §6). These rules sit outside any layer, so they win over the stock
+ * shadcn classes without editing components/ui. Reduce motion's !important base rules still
+ * drop their slides and scales.
+ */
+
+/*
+ * Menus, popovers and tooltips grow from where they open (Radix's transform origin), 96% and
+ * 4px, on a spring; they leave quicker, easing in.
+ */
+:is(
+  [data-slot='dropdown-menu-content'],
+  [data-slot='dropdown-menu-sub-content'],
+  [data-slot='context-menu-content'],
+  [data-slot='context-menu-sub-content'],
+  [data-slot='popover-content'],
+  [data-slot='select-content'],
+  [data-slot='tooltip-content']
+) {
+  --tw-animation-duration: 260ms;
+  --tw-ease: var(--ease-glide);
+  --tw-enter-scale: 0.96;
+  --tw-exit-scale: 0.97;
+  &[data-side='bottom'] {
+    --tw-enter-translate-y: -4px;
+  }
+  &[data-side='top'] {
+    --tw-enter-translate-y: 4px;
+  }
+  &[data-side='right'] {
+    --tw-enter-translate-x: -4px;
+  }
+  &[data-side='left'] {
+    --tw-enter-translate-x: 4px;
+  }
+  &[data-state='closed'] {
+    --tw-animation-duration: 110ms;
+    --tw-ease: var(--ease-in);
+  }
+}
+/* A tooltip is smaller and quicker. */
+[data-slot='tooltip-content'] {
+  --tw-animation-duration: 200ms;
+  --tw-enter-scale: 0.94;
+}
+
+/* Dialogs (the shortcuts sheet, confirms) settle in from 96% on a spring, and leave quicker. */
+:is([data-slot='dialog-content'], [data-slot='alert-dialog-content']) {
+  --tw-animation-duration: 340ms;
+  --tw-ease: var(--ease-glide);
+  --tw-enter-scale: 0.96;
+  --tw-exit-scale: 0.98;
+  &[data-state='closed'] {
+    --tw-animation-duration: 130ms;
+    --tw-ease: var(--ease-in);
+  }
+}
+:is([data-slot='dialog-overlay'], [data-slot='alert-dialog-overlay']) {
+  --tw-animation-duration: 200ms;
+  --tw-ease: var(--ease-out);
+}
+
+/* The command palette's results grow and shrink to fit as you type (cmdk sets the height). */
+[cmdk-list] {
+  height: var(--cmdk-list-height);
+  transition: height 260ms var(--ease-glide);
+}
+
+/*
+ * A press: buttons sink while held (icon buttons to 94%, wider ones to 97%) and bounce back on
+ * release. Colors ease over 120ms everywhere.
+ */
+:is([data-slot='button'], [data-slot='toggle'], [data-slot='toggle-group-item'], [data-press]) {
+  transition:
+    color 120ms var(--ease-out),
+    background-color 120ms var(--ease-out),
+    border-color 120ms var(--ease-out),
+    outline-color 120ms var(--ease-out),
+    box-shadow 120ms var(--ease-out),
+    opacity 120ms var(--ease-out),
+    scale 420ms var(--ease-bounce);
+}
+:root:not([data-reduce-motion])
+  :is(
+    [data-slot='button'],
+    [data-slot='toggle'],
+    [data-slot='toggle-group-item'],
+    [data-press]
+  ):active:not(:disabled, [aria-disabled='true']) {
+  scale: 0.94;
+  transition-duration: 120ms, 120ms, 120ms, 120ms, 120ms, 120ms, 80ms;
+  transition-timing-function: var(--ease-out);
+}
+/* Wide buttons (sidebar rows, text buttons) sink less, so their edges don't travel far. */
+:root:not([data-reduce-motion])
+  :is([data-slot='button']:not([data-size^='icon']), [data-slot='toggle-group-item']):active:not(
+    :disabled,
+    [aria-disabled='true']
+  ) {
+  scale: 0.97;
+}
+:root:not([data-reduce-motion]) [data-slot='button'][class*='w-full']:active:not(:disabled) {
+  scale: 0.985;
+}
+
+/* A switch's knob springs across; the track's color eases. */
+[data-slot='switch'] {
+  transition:
+    background-color 160ms var(--ease-out),
+    box-shadow 160ms var(--ease-out);
+}
+[data-slot='switch-thumb'] {
+  transition:
+    translate 380ms var(--ease-bounce),
+    transform 380ms var(--ease-bounce);
+}
+
+/* A checkbox's check pops in. */
+[data-slot='checkbox'] {
+  transition:
+    background-color 120ms var(--ease-out),
+    border-color 120ms var(--ease-out),
+    scale 420ms var(--ease-bounce);
+}
+[data-slot='checkbox-indicator'] {
+  animation: check-pop 380ms var(--ease-bounce);
+}
+@keyframes check-pop {
+  from {
+    opacity: 0;
+    scale: 0.4;
+  }
+}
+:root:not([data-reduce-motion]) [data-slot='checkbox']:active {
+  scale: 0.9;
+  transition-duration: 120ms, 120ms, 80ms;
+}
+
+/*
+ * The canvas tools: the white highlight slides under the icons, so an icon's color changes over
+ * the slide rather than at once. Mid-way it's a gray that reads on both the bar and the
+ * highlight, so no icon ever goes dark on the dark bar.
+ */
+[data-testid='canvas-toolbar'] [data-slot='button'] {
+  transition:
+    background-color 120ms var(--ease-out),
+    color 240ms var(--ease-out),
+    scale 420ms var(--ease-bounce);
+}
+
+/* While the note panel is being resized, what follows its edge keeps up, without easing. */
+[data-resizing] * {
+  transition-duration: 0s !important;
+}
+
+/* The note panel closing: a still copy of it slides 16px right as it fades (PanelFrame). */
+[data-ghost] {
+  pointer-events: none;
+}
+[data-ghost='panel'] {
+  animation: panel-leave 160ms var(--ease-in) forwards;
+}
+@keyframes panel-leave {
+  to {
+    opacity: 0;
+    translate: 16px 0;
+  }
+}
+
+/* The note being replaced in the panel: it stays still until the next one is in, then fades. */
+[data-ghost='swap'] {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: inherit;
+}
+[data-ghost='swap'][data-gone] {
+  animation: fade-leave 160ms var(--ease-out) forwards;
+}
+
+/*
+ * Canvas cards (NoteCard). Hover and selection ease; scale and tilt are springs, so a card
+ * picked up grows into the hand and, dropped, lands with a small bounce.
+ */
+[data-card-id] {
+  transition:
+    box-shadow 180ms var(--ease-out),
+    border-color 180ms var(--ease-out),
+    outline-color 120ms var(--ease-out),
+    opacity 180ms var(--ease-out),
+    translate 180ms var(--ease-out),
+    scale 320ms var(--ease-glide),
+    rotate 320ms var(--ease-glide);
+}
+/* While held, the tilt follows the drag closely; the lift comes in on a quicker spring. */
+[data-card-id][data-dragging] {
+  transition-duration: 180ms, 180ms, 120ms, 180ms, 200ms, 260ms, 240ms;
+  transition-timing-function:
+    var(--ease-out), var(--ease-out), var(--ease-out), var(--ease-out), var(--ease-out),
+    var(--ease-glide), var(--ease-out);
+}
+/* A new card (or one undo brings back) pops in from 90%. */
+[data-card-id][data-fresh] {
+  animation: card-pop 440ms var(--ease-bounce);
+}
+@keyframes card-pop {
+  from {
+    opacity: 0;
+    scale: 0.9;
+  }
+}
+/* Marked done: a small pop, then it shrinks and fades (DONE_EXIT_MS). */
+[data-card-id][data-leaving] {
+  animation: card-done 300ms var(--ease-in) forwards;
+}
+@keyframes card-done {
+  30% {
+    opacity: 1;
+    scale: 1.03;
+  }
+  to {
+    opacity: 0;
+    scale: 0.92;
+  }
+}
+/* Deleted: a still copy shrinks to 90% and fades. */
+[data-ghost='card'] {
+  animation: card-leave 180ms var(--ease-in) forwards;
+}
+@keyframes card-leave {
+  to {
+    opacity: 0;
+    scale: 0.9;
+  }
+}
+
+/* With Reduce motion, things that leave just fade. */
+[data-reduce-motion] :is([data-ghost]:not([data-ghost='swap']), [data-card-id][data-leaving]) {
+  animation-name: fade-leave;
+}
+[data-reduce-motion]
+  :is([data-card-id][data-fresh], .animate-rise, [data-slot='checkbox-indicator']) {
+  animation-name: fade-enter;
+}
+@keyframes fade-leave {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes fade-enter {
+  from {
+    opacity: 0;
   }
 }
