@@ -55,6 +55,7 @@ const api: SprawlAPI = {
   files: {
     importFromBuffer: (name, mime, data) =>
       ipcRenderer.invoke(IPC.files.importFromBuffer, { name, mime, data }),
+    locate: (id) => ipcRenderer.invoke(IPC.files.locate, id),
   },
   capture: {
     submit: (capture) => ipcRenderer.invoke(IPC.capture.submit, capture),

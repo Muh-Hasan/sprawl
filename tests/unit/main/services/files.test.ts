@@ -97,6 +97,36 @@ describe('FilesService.importFromBuffer', () => {
   })
 })
 
+describe('FilesService.replace', () => {
+  it("writes a located file back in the attachment's place, with its new hash and size", () => {
+    const a = files.importFromBuffer('shot.png', 'image/png', PNG)
+    const relPath = `attachments/2026/11/${a.id}-shot.png`
+    rmSync(join(root, relPath))
+    expect(files.resolve(a.id)).toBeNull()
+
+    const bigger = Uint8Array.from([...PNG, 0])
+    const back = files.replace(a.id, bigger)
+    expect(back).toMatchObject({ id: a.id, url: a.url, size: bigger.byteLength, width: 3 })
+    expect(readFileSync(join(root, relPath))).toEqual(Buffer.from(bigger))
+    // The new bytes are found by hash: importing them again reuses this attachment.
+    expect(files.importFromBuffer('again.png', 'image/png', bigger).id).toBe(a.id)
+  })
+
+  it('stops matching by hash when another attachment already holds the bytes', () => {
+    const a = files.importFromBuffer('a.png', 'image/png', PNG)
+    const text = new TextEncoder().encode('note')
+    const b = files.importFromBuffer('b.txt', 'text/plain', text)
+    expect(files.replace(a.id, text)).toMatchObject({ id: a.id, size: text.byteLength })
+    expect(files.importFromBuffer('c.txt', 'text/plain', text).id).toBe(b.id)
+    // a's file no longer holds the PNG, so the PNG is stored afresh.
+    expect(files.importFromBuffer('a.png', 'image/png', PNG).id).not.toBe(a.id)
+  })
+
+  it('returns null for an attachment that does not exist', () => {
+    expect(files.replace('nope', PNG)).toBeNull()
+  })
+})
+
 describe('FilesService.resolve', () => {
   it('finds the file and its type', () => {
     const a = files.importFromBuffer('notes.pdf', '', new TextEncoder().encode('%PDF'))

@@ -100,7 +100,7 @@ function start(): void {
     const openedFiles: { id: string; how: 'open' | 'reveal' }[] = []
     const openAttachment = (id: string): void => {
       const file = files.resolve(id)
-      if (!file) return // later: phase-7 missing-file placeholder (Locate…, Remove)
+      if (!file) return // missing from disk: nothing to open
       const how = howToOpen(file.path)
       if (env.e2e) openedFiles.push({ id, how })
       else if (how === 'reveal') shell.showItemInFolder(file.path)

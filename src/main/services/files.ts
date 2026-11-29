@@ -95,6 +95,41 @@ export class FilesService {
     return toAttachment(row)
   }
 
+  /**
+   * Puts a missing attachment's file back (Locate…): the chosen file's bytes go to the
+   * attachment's own place, so every card and block that points at it shows them again. Its
+   * hash and size follow the new bytes. If another attachment already holds those bytes, this
+   * one's hash becomes one no file has (two rows can't share a hash), so neither the old nor the
+   * new bytes are found here by hash again. Null if there's no such attachment.
+   */
+  replace(id: string, data: Uint8Array): Attachment | null {
+    const { handle, root } = this.vault()
+    const row = this.row(id)
+    if (!row) return null
+    const path = insideVault(root, row.rel_path)
+    if (!path) return null
+    writeAtomic(path, data)
+    const hash = createHash('sha256').update(data).digest('hex')
+    const taken = handle.sqlite
+      .prepare('SELECT 1 FROM attachments WHERE sha256 = ? AND id <> ?')
+      .get(hash, id)
+    const size = row.mime.startsWith('image/') ? imageSize(data) : null
+    const next: AttachmentRow = {
+      ...row,
+      sha256: taken ? `${hash}:${id}` : hash,
+      size: data.byteLength,
+      width: size?.width ?? row.width,
+      height: size?.height ?? row.height,
+    }
+    handle.sqlite
+      .prepare(
+        `UPDATE attachments SET sha256 = @sha256, size = @size, width = @width, height = @height
+         WHERE id = @id`,
+      )
+      .run(next)
+    return toAttachment(next)
+  }
+
   get(id: string): Attachment | null {
     const row = this.row(id)
     return row ? toAttachment(row) : null

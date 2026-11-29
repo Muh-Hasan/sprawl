@@ -108,6 +108,11 @@ export interface FilesAPI {
    * already has the same bytes). Its `url` is what an image or file block points at.
    */
   importFromBuffer(name: string, mime: string, data: Uint8Array): Promise<Attachment>
+  /**
+   * An image card's file went missing: asks the user for it with the Windows file picker and
+   * copies the chosen file back into the attachment's place. Null when the picker is cancelled.
+   */
+  locate(id: string): Promise<Attachment | null>
 }
 
 export interface LogAPI {
@@ -235,6 +240,7 @@ export const IPC = {
   },
   files: {
     importFromBuffer: 'files:importFromBuffer',
+    locate: 'files:locate',
   },
   capture: {
     submit: 'capture:submit',

@@ -257,6 +257,66 @@ describe('CanvasService restore and setColor', () => {
     expect(JSON.parse(json as string)).toHaveLength(2)
   })
 
+  it('creates a note from a dropped file: one file block, counted as an attachment', () => {
+    handle.sqlite
+      .prepare(
+        `INSERT INTO attachments (id, rel_path, orig_name, mime, size, sha256, created_at)
+         VALUES ('a1', 'attachments/2026/11/a1-brief.pdf', 'Brief.pdf', 'application/pdf', 3, 'x', 1)`,
+      )
+      .run()
+    const op = noteCard('c1', 'n1')
+    if (op.op !== 'create') throw new Error('expected a create')
+    const { created } = canvas.apply([
+      { ...op, note: { id: 'n1', title: 'Brief.pdf', color: 'stone', file: 'a1' } },
+    ])
+    expect(created[0]?.note).toEqual(cardNote({ title: 'Brief.pdf', attachCount: 1 }))
+    const json = handle.sqlite.prepare("SELECT body_json FROM notes WHERE id = 'n1'").pluck().get()
+    expect(JSON.parse(json as string)).toEqual([
+      expect.objectContaining({
+        type: 'file',
+        props: { url: 'sprawl-file://attachment/a1', name: 'Brief.pdf' },
+      }),
+    ])
+    expect(() =>
+      canvas.apply([
+        { ...noteCard('c2', 'n2'), note: { id: 'n2', title: '', color: 'stone', file: 'gone' } },
+      ] as CanvasOp[]),
+    ).toThrow(/missing attachment/)
+    expect(count('notes', "id = 'n2'")).toBe(0)
+  })
+
+  it('places an image card for an attachment, one card per attachment', () => {
+    handle.sqlite
+      .prepare(
+        `INSERT INTO attachments (id, rel_path, orig_name, mime, size, sha256, created_at)
+         VALUES ('a1', 'attachments/2026/11/a1-shot.png', 'shot.png', 'image/png', 3, 'x', 1)`,
+      )
+      .run()
+    const image = (id: string, refId: string): CanvasOp => ({
+      op: 'create',
+      item: {
+        id,
+        kind: 'image',
+        refId,
+        url: null,
+        title: 'shot.png',
+        x: 0,
+        y: 0,
+        w: 320,
+        h: 213,
+        z: 1,
+      },
+    })
+    canvas.apply([image('i1', 'a1')])
+    expect(canvas.load()).toEqual([expect.objectContaining({ id: 'i1', title: 'shot.png' })])
+    expect(() => canvas.apply([image('i2', 'a1')])).toThrow()
+    expect(() => canvas.apply([image('i3', 'nope')])).toThrow(/missing image/)
+    // Deleting the card keeps the attachment, so undo can put it back.
+    canvas.apply([{ op: 'delete', id: 'i1' }])
+    canvas.apply([{ op: 'restore', item: (image('i1', 'a1') as { item: CanvasItemInput }).item }])
+    expect(canvas.load().map((i) => i.id)).toEqual(['i1'])
+  })
+
   it('creates a copy of a note (body and links) for a duplicated card', () => {
     canvas.apply([noteCard('c1', 'n1')])
     handle.sqlite

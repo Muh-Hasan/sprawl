@@ -88,6 +88,20 @@ export function textToBody(text: string): DerivedBody {
   return { bodyJson: JSON.stringify(blocks), bodyText: lines.join('\n') }
 }
 
+/**
+ * A note that is one file block (a file dropped on the canvas): the block points at the
+ * attachment's URL and shows its name. A file block has no text, so the body text is empty.
+ */
+export function fileToBody(file: { url: string; name: string }): DerivedBody {
+  const block = {
+    id: nanoid(),
+    type: 'file',
+    props: { url: file.url, name: file.name },
+    children: [],
+  }
+  return { bodyJson: JSON.stringify([block]), bodyText: '' }
+}
+
 /** The text of the first checklist item that isn't ticked, for a reminder's "Next:" (or null). */
 export function firstOpenCheckItem(blocks: readonly unknown[]): string | null {
   const find = (list: unknown): string | null => {
