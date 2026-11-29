@@ -4,6 +4,16 @@ Things automation can't cover (ARCHITECTURE §10.4). Windows only. Each phase th
 
 <!-- Phase 12 adds the installer and high-DPI sections. -->
 
+## Phase 8 — drawings on the canvas
+
+Run from `npm run dev`, and once from `npm run build` (the dev Excalidraw bundle and React's StrictMode are much slower than the built app).
+
+- [ ] Press **D**, drag out an area and sketch with a **real mouse**, and with a **pen or touchscreen** if you have one: strokes follow the pointer with no lag, and Excalidraw's pen pressure works.
+- [ ] While drawing, pan with the **mouse wheel**, **Space and drag** and a **middle drag**, and zoom with **Ctrl+wheel** and a **touchpad pinch**: the canvas and the strokes move together, and nothing slides out of place.
+- [ ] Press **Done**: the card snaps around what you drew, with the thumbnail exactly where the strokes were. Double-click it: the scene opens right on top of it.
+- [ ] Open the Network panel (Ctrl+Shift+I) and open a drawing: no requests leave the app.
+- [ ] List → Drawings: your drawings are there; rename one, duplicate it, place the copy and delete one (Undo brings it back).
+
 ## Phase 7 — attachments, images and links
 
 Run from `npm run dev`.

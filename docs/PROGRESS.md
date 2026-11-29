@@ -13,7 +13,52 @@ A running log of the build, one phase per session (see `PHASES.md`). Read this f
 | 6 — Daily driver: list view, quick capture and reminders | ✅ Merged (PR #7) | 2026-11-26 |
 | Design refresh | ✅ Done (`docs/DESIGN_REFRESH.md`) | 2026-11-29 |
 | 7 — Attachments, images and links | ✅ Done | 2026-11-29 |
-| 8–12 | Not started | |
+| 8 — Drawings on the canvas (Excalidraw) | ✅ Done, in review (PRs #31, #32 and two more) | 2026-11-29 |
+| 9–12 | Not started | |
+
+---
+
+## Phase 8 — Drawings on the canvas (Excalidraw) ✅
+
+**Branches:** four PRs: `feat/drawings-service` (PR #31), `feat/draw-in-place` (PR #32), `feat/draw-on-canvas` and `feat/list-drawings`, each stacked on the one before.
+
+### Built
+- **Drawings service** (`services/drawings.ts`): the `drawings` table, `window.sprawl.drawings` (list, get, create, duplicate, placeOnCanvas, save, rename, remove, restore). A canvas `create` op can carry a new drawing, so the Drawing tool makes the drawing and its card in one undoable step. Thumbnails are served from `sprawl-file://thumb/<id>?v=<updated_at>`.
+- **Excalidraw**, lazy-loaded as its own chunk (`DrawingEditor-*.js`, 1,061 kB; the main bundle is 465 kB). Its fonts are served from the app (`excalidraw-assets/`) with the CDN source stripped, so opening a drawing makes no network requests. It's dark, with no color inversion and Sprawl's compact tool bar instead of its own UI.
+- **Drawing on the canvas** (UI_SPEC §4.6):
+  - The Drawing tool (D, a click or a drag), a double-click on a card, Ctrl+Shift+D, "New drawing here" and the palette's New drawing open Excalidraw transparent over the whole visible canvas.
+  - The canvas stays in charge of pan and zoom: wheel input is handed to the canvas's own handler, and Excalidraw's view follows the canvas viewport.
+  - Saves 1s after the last change, with a thumbnail (at most 480px).
+  - Done, Esc or a click outside snaps the card around what was drawn, so the thumbnail lines up 1:1 with the strokes.
+  - Full screen (F) shows the same scene on a plain background.
+- **Drawings in List** (UI_SPEC §7): a Notes / Drawings switch. The Drawings side is a grid of tiles (thumbnail, title, "On canvas · edited 2h ago") with a menu (Rename, Place or Show on canvas, Duplicate, Delete with confirmation and Undo), a dashed New drawing tile, and an empty state.
+- **Tests:**
+  - Unit: the drawings service, schemas, canvas ops with drawings, the debounced saver and thumbnail size, scene coordinates and the snap, the drawing store, the tile label and the List's switch.
+  - E2E: `drawings.spec.ts` (3) and `list-drawings.spec.ts` (3).
+
+### Exit check
+- ✅ Excalidraw isn't in the main bundle: the build output has it as `DrawingEditor-*.js` (1,061 kB) next to the 465 kB `index-*.js`.
+- ✅ Opening a drawing makes no network requests (`drawings.spec.ts` records every request).
+- ✅ `npm run check` is green: 542 unit tests, 120 e2e tests.
+
+### "It should" (checked by automation, screenshots and `npm run dev`)
+- ✅ Hit D, drag out a space and sketch right there on the canvas, then click away and see it settle into a card (`drawings.spec.ts`, and by hand in `npm run dev`).
+- ✅ All your drawings are also in List under Drawings (`list-drawings.spec.ts`, and a screenshot of the grid checked against the `List` artboard).
+- ⏳ **`tests/MANUAL.md`, phase 8:** a real mouse, pen and touchpad, and how drawing feels in the built app.
+
+### Decisions and findings (the docs are updated)
+- **Drawing covers the whole canvas, not a box on the card** (agreed with you while building). The drag-out area is only where the scene starts. The card snaps around the drawing when drawing ends, and drawing cards have no resize handles.
+  - Scene coordinates are measured from the card's thumbnail area, so a moved card carries its drawing.
+  - Snapping a drawing just made with the Drawing tool joins the step that made it, so one Ctrl+Z still takes it away. Snapping an existing drawing is its own undo step.
+- Thumbnails stay at most 480px. A card shows its thumbnail at the size it was drawn: `scale-down` under the cap, `contain` at the cap.
+- The canvas toolbar, zoom control and status pill fade out while drawing; a press on the sidebar, the top bar or a note panel ends it.
+- The List's Notes / Drawings pick isn't remembered across launches. Picking a notes tab from elsewhere shows Notes.
+- Ctrl+Shift+D works in every view, but not while a drawing is open.
+
+### Open / carried forward
+- The palette doesn't list drawings by title yet: drawing search (titles and text) comes with phase 10's search.
+- `[[drawing]]` links come in phase 9.
+- An empty drawing left by clicking away stays as a card at its starting size.
 
 ---
 
