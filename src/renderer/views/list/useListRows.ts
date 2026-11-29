@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { Note, NoteListCounts, NoteListRow } from '@shared/types'
+import type { ListTab, Note, NoteListCounts, NoteListRow } from '@shared/types'
 import { useListStore } from '@/stores/listStore'
 import { useNoteStore } from '@/stores/noteStore'
 import { useUiStore } from '@/stores/uiStore'
@@ -20,23 +20,29 @@ function rowFields(note: Note): Partial<NoteListRow> {
 }
 
 /**
- * The List view's rows for the current filter. They're fetched again when the filter, the title
+ * The List view's rows for the current filter, with the tab they were fetched for (the last
+ * tab's rows stay until the new tab's arrive). They're fetched again when the filter, the title
  * filter or the list revision changes, and when the panel closes (for the order and the first
  * line); while the panel is open, its note's row follows the edits live.
  */
-export function useListRows(): NoteListRow[] | null {
+export function useListRows(): { rows: NoteListRow[] | null; tab: ListTab | null } {
   const filter = useListStore((s) => s.filter)
   const loaded = useListStore((s) => s.loaded)
   const text = useListStore((s) => s.text)
   const rev = useListStore((s) => s.rev)
   const [rows, setRows] = useState<NoteListRow[] | null>(null)
+  const [tab, setTab] = useState<ListTab | null>(null)
 
   useEffect(() => {
     if (!loaded) return
     let live = true
     void window.sprawl.notes
       .list({ ...filter, text })
-      .then((next) => live && setRows(next))
+      .then((next) => {
+        if (!live) return
+        setRows(next)
+        setTab(filter.tab)
+      })
       .catch((err: unknown) => console.error('[list] load failed', err))
     return () => {
       live = false
@@ -68,7 +74,7 @@ export function useListRows(): NoteListRow[] | null {
     [],
   )
 
-  return rows
+  return { rows, tab }
 }
 
 /**

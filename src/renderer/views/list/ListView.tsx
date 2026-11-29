@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { AnimatePresence, motion } from 'motion/react'
 import type { NoteListRow } from '@shared/types'
+import { RowMotion } from '@/components/RowMotion'
 import { TopBar } from '@/components/TopBar'
 import { DONE_EXIT_MS } from '@/stores/canvasStore'
 import { useClockStore } from '@/stores/clockStore'
@@ -27,7 +29,9 @@ export function ListView() {
   const filter = useListStore((s) => s.filter)
   const filtering = useListStore((s) => s.text.trim() !== '' || s.filter.colors.length > 0)
   const now = useClockStore((s) => s.now)
-  const rows = useListRows()
+  const { rows, tab: rowsTab } = useListRows()
+  // Grouped and animated by the tab the rows are for, which lags the picked one by a fetch.
+  const shownTab = rowsTab ?? filter.tab
   const counts = useListCounts()
   const [leaving, setLeaving] = useState<ReadonlySet<string>>(new Set())
   /** The keyboard-selected row, and where it was (so a row that leaves passes it on). */
@@ -36,11 +40,18 @@ export function ListView() {
   useEffect(() => void useListStore.getState().load(), [])
 
   const groups = useMemo(
-    () => (rows && groupsTab(filter.tab) ? groupByDue(rows, now) : null),
-    [rows, filter.tab, now],
+    () => (rows && groupsTab(shownTab) ? groupByDue(rows, now) : null),
+    [rows, shownTab, now],
   )
   // The rows in the order they show, so the arrows follow the groups.
   const shown = useMemo(() => groups?.flatMap((g) => g.rows) ?? rows ?? [], [groups, rows])
+  // What the rows slide on: their order, and the groups they're in.
+  const order = useMemo(
+    () =>
+      groups?.map((g) => `${g.group}:${g.rows.map((r) => r.id)}`).join('|') ??
+      shown.map((r) => r.id).join(),
+    [groups, shown],
+  )
   // A selected row that left the list (done, deleted) hands the selection to the one in its place.
   const cursor = useMemo(() => {
     if (!picked || shown.length === 0) return null
@@ -122,16 +133,33 @@ export function ListView() {
     setCursor(shown[0]!.id)
   }
 
-  const renderRow = (row: NoteListRow) => (
-    <NoteRow
-      key={row.id}
-      row={row}
-      now={now}
-      selected={row.id === cursor}
-      leaving={leaving.has(row.id)}
-      actions={actions}
-    />
+  // The rows rise in one after another when a tab's rows arrive; after that, only rows that
+  // join animate, and at once.
+  const [introTab, setIntroTab] = useState<string | null>(null)
+  const [lastTab, setLastTab] = useState<string | null>(null)
+  if (rowsTab !== lastTab) {
+    setLastTab(rowsTab)
+    setIntroTab(rowsTab)
+  }
+  useEffect(() => {
+    if (introTab === null) return
+    const t = setTimeout(() => setIntroTab(null), 400)
+    return () => clearTimeout(t)
+  }, [introTab])
+
+  const renderRow = (row: NoteListRow, index: number) => (
+    <RowMotion key={row.id} order={order} delay={introTab !== null ? index * 0.025 : 0}>
+      <NoteRow
+        row={row}
+        now={now}
+        selected={row.id === cursor}
+        leaving={leaving.has(row.id)}
+        actions={actions}
+      />
+    </RowMotion>
   )
+  let index = 0
+  const nextRow = (row: NoteListRow) => renderRow(row, Math.min(index++, 12))
 
   return (
     <div data-testid="list-view" className="flex h-full flex-col bg-background">
@@ -141,25 +169,33 @@ export function ListView() {
           <ListHeader count={rows?.length ?? null} />
           <ListFilters counts={counts} onFilterKey={onFilterKey} />
         </div>
-        <div className="mt-4 min-h-0 flex-1 overflow-y-auto">
+        {/* `layoutScroll`: rows that move are measured within the scroll, not the window. */}
+        <motion.div layoutScroll className="mt-4 min-h-0 flex-1 overflow-y-auto">
           <div
             role="listbox"
             aria-label="Notes"
             data-testid="list-rows"
-            className="mx-auto w-full max-w-[880px] px-10 pb-16"
+            className="relative mx-auto w-full max-w-[880px] px-10 pb-16"
           >
             {rows !== null && rows.length === 0 && (
               <ListEmpty filtering={filtering} tab={filter.tab} />
             )}
-            {groups
-              ? groups.map(({ group, rows: groupRows }) => (
-                  <ListGroup key={group} group={group} count={groupRows.length}>
-                    {groupRows.map(renderRow)}
-                  </ListGroup>
-                ))
-              : shown.map(renderRow)}
+            {/* A new tab swaps the whole list; within one, rows join, leave and move. */}
+            <div key={shownTab}>
+              {groups ? (
+                <AnimatePresence mode="popLayout">
+                  {groups.map(({ group, rows: groupRows }) => (
+                    <ListGroup key={group} group={group} count={groupRows.length} order={order}>
+                      <AnimatePresence mode="popLayout">{groupRows.map(nextRow)}</AnimatePresence>
+                    </ListGroup>
+                  ))}
+                </AnimatePresence>
+              ) : (
+                <AnimatePresence mode="popLayout">{shown.map(nextRow)}</AnimatePresence>
+              )}
+            </div>
           </div>
-        </div>
+        </motion.div>
       </div>
     </div>
   )

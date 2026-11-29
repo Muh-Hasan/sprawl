@@ -72,3 +72,58 @@ test('Windows turning animation effects off reduces motion, whatever the switch 
   await expect(toggle).toHaveAttribute('data-state', 'unchecked')
   await expect(toggle).toBeEnabled()
 })
+
+test('a drag-pan let go while moving coasts on; one held still lands where it was dragged', async ({
+  window,
+}) => {
+  const canvas = new CanvasPage(window)
+  await canvas.ready()
+  await window.keyboard.press('KeyH')
+  await canvas.drag(100, 0, 'left', { throw: true })
+  await canvas.settled()
+  // It went further than it was dragged, the same way.
+  const thrown = await canvas.viewport()
+  expect(thrown.x).toBeGreaterThan(100)
+  expect(thrown.y).toBe(0)
+
+  // Held still before letting go, it lands where it was dragged.
+  await canvas.drag(0, 60)
+  await canvas.settled()
+  expect(await canvas.viewport()).toEqual({ ...thrown, y: 60 })
+})
+
+test('the active tool and view are one highlight that moves', async ({ window }) => {
+  const canvas = new CanvasPage(window)
+  await canvas.ready()
+  const highlights = window.locator(
+    '[data-testid="canvas-toolbar"] [data-active] > span.bg-primary',
+  )
+  await expect(highlights).toHaveCount(1)
+  await expect(window.getByTestId('tool-select').locator('span.bg-primary')).toHaveCount(1)
+  await window.keyboard.press('KeyH')
+  await expect(window.getByTestId('tool-hand').locator('span.bg-primary')).toHaveCount(1)
+  await expect(highlights).toHaveCount(1)
+
+  await window.getByTestId('sidebar-list').click()
+  await expect(window.getByTestId('sidebar-list').locator('span.bg-muted')).toHaveCount(1)
+  await expect(window.getByTestId('sidebar-canvas').locator('span.bg-muted')).toHaveCount(0)
+})
+
+test('a deleted card shrinks away as a still copy, which then goes', async ({ window }) => {
+  const canvas = new CanvasPage(window)
+  await canvas.ready()
+  await canvas.seed([{ key: 'a', x: 40, y: 40, title: 'Gone soon' }])
+  await canvas.cards.first().click()
+  await window.keyboard.press('Delete')
+  // The card itself is gone at once (nothing can grab the copy); the copy fades, then goes.
+  await expect(canvas.cards).toHaveCount(0)
+  const ghost = window.locator('[data-ghost="card"]')
+  await expect(ghost).toHaveCount(1)
+  await expect(ghost).toHaveText(/Gone soon/)
+  await expect(ghost).toHaveCount(0)
+
+  // Undo pops it back.
+  await window.keyboard.press('Control+z')
+  await expect(canvas.cards).toHaveCount(1)
+  await expect(canvas.cards.first()).toHaveAttribute('data-fresh', 'true')
+})

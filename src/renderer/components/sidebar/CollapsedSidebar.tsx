@@ -54,7 +54,7 @@ export function CollapsedSidebar() {
       data-testid="sidebar"
       data-collapsed="true"
       aria-label="Sidebar"
-      className="flex h-full w-[60px] shrink-0 flex-col items-center border-r border-border bg-surface pb-2"
+      className="flex h-full w-[60px] shrink-0 flex-col items-center bg-surface pb-2"
     >
       <div className="flex h-[52px] w-full shrink-0 items-center justify-center [-webkit-app-region:drag]">
         <IconButton
