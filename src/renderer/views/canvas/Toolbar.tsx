@@ -7,8 +7,11 @@ import {
   IconScribble,
   type TablerIcon,
 } from '@tabler/icons-react'
+import { LayoutGroup, motion } from 'motion/react'
+import { useId } from 'react'
 import { HintTooltip } from '@/components/HintTooltip'
 import { Button } from '@/components/ui/button'
+import { SPRING } from '@/lib/motion'
 import { CANVAS_SHORTCUTS, shortcutLabel } from '@/lib/shortcuts'
 import { cn } from '@/lib/utils'
 import { useCanvasStore, type CanvasTool } from '@/stores/canvasStore'
@@ -57,8 +60,9 @@ const CREATE_TOOLS: readonly ToolDef[] = [
 ]
 
 /**
- * One 44×44 tool with a 22px icon. The active tool is filled white (`--primary`). A tool that
- * isn't built yet stays focusable with `aria-disabled`, so its tooltip still says what's coming.
+ * One 44×44 tool with a 22px icon. The active tool is filled white (`--primary`): one highlight
+ * that slides from tool to tool (DESIGN_SYSTEM §6). A tool that isn't built yet stays focusable
+ * with `aria-disabled`, so its tooltip still says what's coming.
  */
 function ToolButton({ def }: { def: ToolDef }) {
   const active = useCanvasStore((s) => def.tool !== undefined && s.tool === def.tool)
@@ -85,7 +89,16 @@ function ToolButton({ def }: { def: ToolDef }) {
           'aria-disabled:cursor-default aria-disabled:opacity-40 aria-disabled:hover:bg-transparent aria-disabled:hover:text-muted-foreground dark:aria-disabled:hover:bg-transparent',
         )}
       >
-        <Icon stroke={1.75} />
+        {active && (
+          <motion.span
+            aria-hidden
+            layoutId="tool-highlight"
+            transition={SPRING.snappy}
+            style={{ borderRadius: 11 }}
+            className="absolute inset-0 bg-primary"
+          />
+        )}
+        <Icon stroke={1.75} className="relative" />
         {def.dot && (
           <span
             aria-hidden
@@ -103,21 +116,25 @@ function ToolButton({ def }: { def: ToolDef }) {
  * isn't covered: `--canvas-inset-right` is the width of anything floating over the right edge.
  */
 export function Toolbar() {
+  // Its own per mount, so coming back to the canvas doesn't fly the highlight in from before.
+  const group = useId()
   return (
     <div
       data-testid="canvas-toolbar"
       data-canvas-chrome
       role="toolbar"
       aria-label="Canvas tools"
-      className="absolute bottom-5 left-[calc((100%_-_var(--canvas-inset-right,0px))/2)] z-10 flex -translate-x-1/2 items-center gap-1 rounded-2xl border border-border bg-popover p-1.5 shadow-(--shadow-toolbar) transition-[left] duration-240 ease-(--ease-out) [-webkit-app-region:no-drag]"
+      className="absolute bottom-5 left-[calc((100%_-_var(--canvas-inset-right,0px))/2)] z-10 flex -translate-x-1/2 items-center gap-1 rounded-2xl border border-border bg-popover p-1.5 shadow-(--shadow-toolbar) transition-[left] duration-340 ease-(--ease-glide) [-webkit-app-region:no-drag]"
     >
-      {NAV_TOOLS.map((def) => (
-        <ToolButton key={def.id} def={def} />
-      ))}
-      <div aria-hidden className="mx-1 h-6 w-px bg-border" />
-      {CREATE_TOOLS.map((def) => (
-        <ToolButton key={def.id} def={def} />
-      ))}
+      <LayoutGroup id={group}>
+        {NAV_TOOLS.map((def) => (
+          <ToolButton key={def.id} def={def} />
+        ))}
+        <div aria-hidden className="mx-1 h-6 w-px bg-border" />
+        {CREATE_TOOLS.map((def) => (
+          <ToolButton key={def.id} def={def} />
+        ))}
+      </LayoutGroup>
     </div>
   )
 }

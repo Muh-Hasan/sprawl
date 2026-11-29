@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import type { CanvasItem, CanvasOp, CardNote } from '@shared/types'
 import { debounce } from '@/lib/debounce'
+import { markFresh, markRemoved } from '@/views/canvas/fresh'
 import { invertOps, reduceOps, type Items } from '@/views/canvas/ops'
 import { SpatialGrid } from '@/views/canvas/spatial'
 import { lerpViewport, type Size, type Viewport } from '@/views/canvas/Viewport'
@@ -16,7 +17,7 @@ export type CanvasTool = 'select' | 'hand' | 'note'
 const VIEWPORT_SAVE_MS = 400
 
 /** A card marked done fades out over this long before it's hidden (DESIGN_SYSTEM §6). */
-export const DONE_EXIT_MS = 180
+export const DONE_EXIT_MS = 300
 
 interface CanvasState {
   ready: boolean
@@ -206,8 +207,11 @@ export const useCanvasStore = create<CanvasState>()((set, get) => {
     const before = get().items
     const inverse = invertOps(before, ops)
     for (const op of ops) {
+      // Deleted cards shrink away and restored ones pop back (DESIGN_SYSTEM §6).
+      if (op.op === 'restore') markFresh(op.item.id)
       if (op.op !== 'delete') continue
       const item = before.get(op.id)
+      if (item) markRemoved(op.id)
       if (item?.note && item.refId) deletedNotes.set(item.refId, item.note)
     }
     const items = reduceOps(before, ops, clockNow(), noteLookup(before))

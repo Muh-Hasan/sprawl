@@ -3,6 +3,9 @@ import {
   addNotch,
   glideStep,
   isWheelNotch,
+  MAX_THROW_SPEED,
+  THROW_TAU_MS,
+  throwGlide,
   type WheelGlide,
 } from '../../../../../src/renderer/views/canvas/wheelGlide'
 import type { Viewport } from '../../../../../src/renderer/views/canvas/Viewport'
@@ -64,5 +67,30 @@ describe('glideStep', () => {
     expect(glideStep(start, glide, 40).viewport.x).toBeGreaterThan(
       glideStep(start, glide, 10).viewport.x,
     )
+  })
+})
+
+describe('throwGlide', () => {
+  const moves = (vx: number, until = 100) =>
+    Array.from({ length: 6 }, (_, i) => ({ x: (vx * until * i) / 5, y: 0, t: (until * i) / 5 }))
+
+  it('coasts on by speed × τ, in the direction it was going, and adds up exactly', () => {
+    const glide = throwGlide(moves(1), 100)
+    expect(glide).toMatchObject({ dx: THROW_TAU_MS, dy: 0, tau: THROW_TAU_MS })
+    const end = run({ x: 0, y: 0, zoom: 1 }, glide!)
+    expect(end.vp).toEqual({ x: THROW_TAU_MS, y: 0, zoom: 1 })
+    // A throw lasts longer than a wheel notch.
+    expect(end.frames).toBeGreaterThan(20)
+  })
+
+  it('does nothing when let go at rest, or slowly', () => {
+    expect(throwGlide(moves(1), 100 + 61)).toBeNull()
+    expect(throwGlide(moves(0.1), 100)).toBeNull()
+    expect(throwGlide([], 0)).toBeNull()
+  })
+
+  it('caps the speed', () => {
+    const glide = throwGlide(moves(-50), 100)!
+    expect(glide.dx).toBe(-Math.round(MAX_THROW_SPEED * THROW_TAU_MS))
   })
 })

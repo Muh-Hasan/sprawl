@@ -2,7 +2,14 @@ import { useEffect, type RefObject } from 'react'
 import { cameraGliding, useCanvasStore } from '@/stores/canvasStore'
 import { reducedMotion } from '@/stores/motionStore'
 import { panBy, wheelDeltaPx, wheelZoomFactor, zoomAt, type Viewport } from './Viewport'
-import { addNotch, glideStep, isWheelNotch, type WheelGlide } from './wheelGlide'
+import {
+  addNotch,
+  glideStep,
+  isWheelNotch,
+  throwGlide,
+  type PanSample,
+  type WheelGlide,
+} from './wheelGlide'
 
 /**
  * Pan and zoom input on the canvas element (PRODUCT §3.1, ARCHITECTURE §6). Wheel input works
@@ -13,7 +20,8 @@ import { addNotch, glideStep, isWheelNotch, type WheelGlide } from './wheelGlide
  *
  * Input events can arrive faster than the screen refreshes, so they're folded into one
  * viewport update per animation frame. A mouse wheel's notches glide over the next few frames
- * instead of jumping (`wheelGlide.ts`); while one runs the canvas has `data-gliding`.
+ * instead of jumping (`wheelGlide.ts`), and a drag-pan let go while moving coasts on; while
+ * either runs the canvas has `data-gliding`. Pressing on the board stops it.
  */
 /** True if the wheel is over a card editor that can still scroll that way. */
 function scrollsItself(target: EventTarget | null, deltaY: number): boolean {
@@ -92,10 +100,16 @@ export function useViewportGestures(ref: RefObject<HTMLElement | null>): void {
 
     let panPointer: number | null = null
     let last = { x: 0, y: 0 }
+    let samples: PanSample[] = []
 
     const onPointerDown = (e: PointerEvent): void => {
       // The toolbar, zoom pill and top bar sit over the board but aren't part of it.
       if (e.target instanceof Element && e.target.closest('[data-canvas-chrome]')) return
+      // A press catches a coasting board, as a hand would.
+      if (glide?.tau) {
+        glide = null
+        delete el.dataset.gliding
+      }
       const { tool, spaceHeld } = store.getState()
       const panButton = e.button === 1 || (e.button === 0 && (tool === 'hand' || spaceHeld))
       if (!panButton || panPointer !== null) return
@@ -103,6 +117,7 @@ export function useViewportGestures(ref: RefObject<HTMLElement | null>): void {
       el.setPointerCapture(e.pointerId)
       panPointer = e.pointerId
       last = { x: e.clientX, y: e.clientY }
+      samples = [{ ...last, t: e.timeStamp }]
       store.getState().setPanning(true)
     }
 
@@ -111,6 +126,8 @@ export function useViewportGestures(ref: RefObject<HTMLElement | null>): void {
       const dx = e.clientX - last.x
       const dy = e.clientY - last.y
       last = { x: e.clientX, y: e.clientY }
+      samples.push({ ...last, t: e.timeStamp })
+      if (samples.length > 12) samples.shift()
       update((vp) => panBy(vp, dx, dy))
     }
 
@@ -119,6 +136,13 @@ export function useViewportGestures(ref: RefObject<HTMLElement | null>): void {
       panPointer = null
       if (el.hasPointerCapture(e.pointerId)) el.releasePointerCapture(e.pointerId)
       store.getState().setPanning(false)
+      const thrown = e.type === 'pointerup' && !reducedMotion() && throwGlide(samples, e.timeStamp)
+      samples = []
+      if (thrown) {
+        glide = thrown
+        el.dataset.gliding = 'true'
+        schedule()
+      }
     }
 
     // Stops Chromium's middle-click autoscroll.

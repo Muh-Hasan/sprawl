@@ -1,10 +1,11 @@
-import { memo, useEffect, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useRef, useState } from 'react'
 import type { CanvasItem } from '@shared/types'
+import { leaveGhost } from '@/lib/ghost'
 import { NOTE_COLOR_CLASSES } from '@/lib/noteColors'
 import { cn } from '@/lib/utils'
 import { useCanvasStore } from '@/stores/canvasStore'
 import { useSelectionStore } from '@/stores/selectionStore'
-import { takeFresh } from '../fresh'
+import { takeFresh, takeRemoved } from '../fresh'
 import { observeCard } from '../measure'
 import { NOTE_SIZE } from '../ops'
 import { CardBody } from './CardBody'
@@ -18,9 +19,12 @@ interface NoteCardProps {
   simplified: boolean
 }
 
-/** The selection outline (DESIGN_SYSTEM §8), kept 1.5px on screen, 3.5px out, at any zoom. */
-const SELECTED =
-  '[outline:calc(1.5px*var(--inv-zoom,1))_solid_var(--selection)] [outline-offset:calc(3.5px*var(--inv-zoom,1))]'
+/**
+ * The selection outline (DESIGN_SYSTEM §8), kept 1.5px on screen, 3.5px out, at any zoom. Every
+ * card has it, transparent, so selecting fades its color in.
+ */
+const OUTLINE =
+  'outline-solid [outline-width:calc(1.5px*var(--inv-zoom,1))] [outline-offset:calc(3.5px*var(--inv-zoom,1))]'
 
 /**
  * The hover lift (DESIGN_SYSTEM §8): 2px up with `--shadow-lift`. While lifted, a 2px strip
@@ -45,11 +49,24 @@ export const NoteCard = memo(function NoteCard({ item, simplified }: NoteCardPro
   const writing = useSelectionStore((s) => s.bodyEditing === item.id)
   const transient = useSelectionStore((s) => s.transient?.get(item.id))
   const dragging = useSelectionStore((s) => s.gesture === 'move' && selected)
-  const [fresh] = useState(() => takeFresh(item.id))
+  const [fresh, setFresh] = useState(() => takeFresh(item.id))
   const leaving = useCanvasStore((s) => s.leaving.has(item.id))
   const done = item.note?.doneAt != null
 
   useEffect(() => (ref.current ? observeCard(ref.current) : undefined), [])
+  // A deleted card leaves a still copy behind that shrinks away (DESIGN_SYSTEM §6). React 19
+  // runs a ref's cleanup as the card unmounts, while it's still in the world layer.
+  const setRef = useCallback(
+    (el: HTMLDivElement | null) => {
+      ref.current = el
+      if (!el) return
+      const parent = el.parentElement
+      return () => {
+        if (takeRemoved(item.id)) leaveGhost(el, parent, 'card')
+      }
+    },
+    [item.id],
+  )
 
   const colors = NOTE_COLOR_CLASSES[item.note?.color ?? 'stone']
   const title = item.note?.title ?? ''
@@ -58,7 +75,7 @@ export const NoteCard = memo(function NoteCard({ item, simplified }: NoteCardPro
 
   return (
     <div
-      ref={ref}
+      ref={setRef}
       data-testid="note-card"
       data-card-id={item.id}
       data-selected={selected || undefined}
@@ -67,9 +84,15 @@ export const NoteCard = memo(function NoteCard({ item, simplified }: NoteCardPro
       data-simplified={simplified || undefined}
       data-done={done || undefined}
       data-leaving={leaving || undefined}
+      data-fresh={fresh || undefined}
+      // Once popped in it's an ordinary card, so ending "done" can't replay the pop.
+      onAnimationEnd={(e) => {
+        if (e.target === e.currentTarget && e.animationName === 'card-pop') setFresh(false)
+      }}
       className={cn(
+        // Its transitions and animations are in globals.css (DESIGN_SYSTEM §6).
         'absolute flex flex-col overflow-visible rounded-card border px-4 py-3.5',
-        'transition-[box-shadow,border-color,translate,scale,opacity] duration-180 ease-(--ease-out)',
+        OUTLINE,
         colors.bg,
         colors.border,
         colors.text,
@@ -77,16 +100,14 @@ export const NoteCard = memo(function NoteCard({ item, simplified }: NoteCardPro
         !simplified && 'shadow-(--shadow-card)',
         !simplified && colors.hoverBorder,
         !simplified && LIFT,
+        // Picked up: it lifts, grows a little and tilts with the drag (`--drag-tilt`, set by
+        // the move gesture), like a sticky note in the hand; dropped, it springs back flat.
         dragging &&
-          '-translate-y-0.5 scale-[1.02] opacity-95 shadow-(--shadow-lift) motion-reduce:translate-y-0 motion-reduce:scale-100',
-        selected && SELECTED,
-        // A new card fades in. Opacity only: a scale-in changes where the card is hit-tested
-        // while it runs (and it stalls in a window that isn't painting), so a quick grab misses.
-        fresh && 'animate-in fade-in-0 ease-(--ease-out) [animation-duration:150ms]',
+          '-translate-y-1 scale-[1.04] rotate-(--drag-tilt,0deg) opacity-95 shadow-(--shadow-lift) motion-reduce:translate-y-0 motion-reduce:scale-100 motion-reduce:rotate-0',
+        selected ? 'outline-selection' : 'outline-transparent',
         done && !leaving && 'opacity-50',
-        // Mark done (DESIGN_SYSTEM §6): fade to 0 and shrink to 0.96 over 180ms, then hide.
-        leaving &&
-          'pointer-events-none scale-[0.96] opacity-0 duration-180 ease-(--ease-in) motion-reduce:scale-100',
+        // Mark done: a small pop, then it shrinks and fades away (globals.css), then hides.
+        leaving && 'pointer-events-none',
       )}
       style={{
         left: rect.x,
