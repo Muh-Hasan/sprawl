@@ -210,7 +210,7 @@ In React, the **`motion`** library (`motion/react`) runs real springs (`SPRING` 
 - **Mark done:** a small pop to 103%, then it shrinks to 92% and fades (300ms, `DONE_EXIT_MS`) and hides. The log gets a one-time row highlight (`--muted` fading out over 600ms).
 - **Selection:** the outline's color fades in over 120ms.
 - **Toolbar:** the active tool's white fill is one highlight that slides from tool to tool (`snappy`). The icons' colors change over 240ms, so mid-slide they're a gray that reads on both the bar and the highlight. Tools press to 94%.
-- **Drawing in place:** the drawing's frame grows in from 97% and 40% opacity over the card (260ms ease-out, `animate-drawing-open`).
+- **Drawing on the canvas:** the scrim over the canvas fades in (200ms ease-out, `animate-drawing-open`), and fades out with the drawing tool bar while drawing ends; the canvas toolbar, zoom control and status pill fade out while drawing.
 - **Empty canvas:** the three sticky notes are dealt onto the pile one by one (50ms apart, from 80% and 12px up, `--ease-bounce`); the start tiles rise 10px in after them, 50ms apart (`animate-rise`). Tiles lift 2px on hover with a bounce.
 
 ### Note panel
@@ -502,12 +502,11 @@ Never edit `components/ui/*`. Theme shadcn components through the CSS variables,
   /* the 140px the native caption buttons take (UI_SPEC §1): they don't zoom with the page */
   --spacing-caption: calc(140px / var(--app-zoom));
 
-  /* a drawing opening in place grows into its frame (DESIGN_SYSTEM §6) */
-  --animate-drawing-open: drawing-open 260ms var(--ease-out);
+  /* a drawing opening on the canvas fades its scrim in (DESIGN_SYSTEM §6) */
+  --animate-drawing-open: drawing-open 200ms var(--ease-out);
   @keyframes drawing-open {
     from {
-      opacity: 0.4;
-      scale: 0.97;
+      background-color: transparent;
     }
   }
 
