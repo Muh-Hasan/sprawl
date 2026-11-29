@@ -119,7 +119,7 @@ Documents\Sprawl\          (user-chosen; default = app.getPath('documents') + '/
 - **Opening a file:** a file block's Open button `window.open`s its attachment URL, and main's window-open handler opens the vault copy with `shell.openPath`. A runnable type (`.exe`, `.msi`, `.bat`, `.ps1`, `.lnk`…) is shown in Explorer with `shell.showItemInFolder` instead. In E2E mode it's recorded (test hook `openedFiles`), never opened.
 - Files are served to the renderer through a custom protocol, `sprawl-file://`, with two routes:
   - `sprawl-file://attachment/<attachmentId>`: looks up the path in the DB and streams the file. It only serves files inside the vault's `attachments/` folder: a stored path that is absolute or climbs out with `..` gets a 404, as does a missing file. Anything other than a GET of an attachment id is a 400 or 405. Responses carry the stored type and `X-Content-Type-Options: nosniff`.
-  - `sprawl-file://thumb/<drawingId>?v=<updated_at>`: serves the drawing's `thumb_png` blob as `image/png`. The `v` parameter busts the cache after each save.
+  - `sprawl-file://thumb/<drawingId>?v=<updated_at>`: serves the drawing's `thumb_png` blob as `image/png`, or a 404 when it has none. The `v` parameter busts the cache after each save, so the response is cached as immutable.
 - `app.getPath('userData')/config.json` holds the **machine settings**: `{ vaultPath, window: { x, y, width, height, maximized }, settings: { …machine keys } }`. Each field is validated on its own, so a bad field is dropped without losing the rest, and writes are atomic (temp file + rename). The window state is saved debounced while moving or resizing and immediately on close; a saved position is reused only if its title bar is still on a connected display. Everything else lives in the vault's `settings` table.
 
 ---
@@ -283,7 +283,8 @@ interface SprawlAPI {
   canvas:   { load(): CanvasItem[]; apply(ops: CanvasOp[]): CanvasApplyResult; };   // batched, one transaction
   drawings: { list(): DrawingSummary[]; get(id): Drawing; create(title?): Drawing; duplicate(id): Drawing;
               placeOnCanvas(id, at?: {x,y}): CanvasItem;
-              save(id, scene: string, thumb: Uint8Array): void; rename(id, t): void; remove(id): void; restore(id): void };
+              save(id, scene: string, thumb: Uint8Array | null): DrawingSummary;
+              rename(id, t): DrawingSummary; remove(id): void; restore(id): void };
   files:    { importFromBuffer(name, mime, data: Uint8Array): Attachment;   // copy in, or reuse by hash
               locate(id): Attachment | null };
   log:      { day(day: string): LogDay; addManual(day, text, at?): LogEntry;
@@ -324,6 +325,12 @@ interface SprawlAPI {
 - **Injectable clock** (`services/clock.ts`): every service reads `now()` from one `Clock`, and so does the purge. In E2E mode, `setNow` fixes it and broadcasts `clock:changed { now }`, and the renderer's `clockNow()` (`stores/clockStore.ts`) uses that instead of `Date.now()`, so "today" agrees on both sides. The renderer marks `<html data-fixed-now>` so a test can wait for it.
 - **Close handshake:** the window's first `close` is held (`main/closeGuard.ts`). Main sends `app:before-close`; the renderer runs every registered flush (`lib/flushes.ts`: the note autosave, the canvas batch, the viewport and the panel width) and answers `app.readyToClose()`. IPC from one window is handled in order, so the writes land before the window closes. A renderer that doesn't answer gets 2s. (The `beforeunload` flushes alone also passed the autosave test; the handshake makes the order explicit rather than relying on Chromium's timing.)
 
+- **Drawings API (phase 8, `services/drawings.ts`):**
+  - The Drawing tool makes a drawing and its card in one `canvas.apply`: a `create` op for a `drawing` card can carry `drawing: NewDrawing` (`{ id, title? }`, the card's `refId`), and the drawing row starts with an empty scene (`{ elements: [], appState: {}, files: {} }`). Deleting the card soft-deletes the drawing and `restore` brings both back, as for notes.
+  - `canvas.load()` gives each drawing card a `drawing` field (`CardDrawing`: title, `updatedAt` and `thumbUrl`, null before the first thumbnail). Cards of deleted drawings are skipped, so `drawings.remove` from the List hides the card too, and `restore` shows it again.
+  - `list()` gives the live drawings, the most recently edited first, as `DrawingSummary` (id, title, `thumbUrl`, times, `onCanvas`). `get(id)` adds `sceneJson` and `deletedAt`. `create(title?)` and `duplicate(id)` (title, scene and thumbnail) aren't placed on the canvas. `placeOnCanvas(id, at?)` works like `notes.placeOnCanvas`, at 640×420 (`DRAWING_CARD`).
+  - `save(id, scene, thumb)` stores the scene JSON (an object with an `elements` array, at most 50 MB, since pasted images live in its `files`) and the thumbnail, a PNG at most 480px on its longest side and 2 MB, or null when nothing is drawn. It answers with the summary, so the renderer gets the new `thumbUrl`. `rename` trims, and a blank title goes back to "Untitled drawing" (at most 200 characters). A deleted drawing can't be saved or renamed.
+  - The search rows for drawings (title and text elements) arrive with the search index in phase 10.
 - **List, capture and system API (phase 6):**
   - `notes.list(query)`: `{ tab, colors, text, sort }` → `NoteListRow[]` (`services/noteList.ts`; the SQL builder is pure and unit-tested). Deleted notes never show. Open = not done; Due = not done with a due date, soonest first (a time before "sometime that day"); Done = by done time, newest first; All. The sort applies to Open and All. Colors are an `IN` list (none = all), the title filter a `LIKE` with `%` and `_` escaped. Ties go to the most recently created. Each row has `firstLine` (of `body_text`), the chip counts, the due fields, `doneAt`, `pinnedAt`, the times and `onCanvas`.
   - `notes.listCounts(query)`: `{ colors, text }` → `{ open, due, done, all }`, how many rows each tab would list with that color and title filter, in one query (the List's tab counts).
