@@ -10,7 +10,8 @@ import type { Point } from './Viewport'
 
 /**
  * Drawings on the canvas (PRODUCT §3.5): the Drawing tool makes a drawing together with its
- * card (one recorded batch, so one Ctrl+Z takes both away) and starts drawing in it.
+ * card (one recorded batch, so one Ctrl+Z takes both away) and starts drawing in it. The drag-out area is only where the scene starts: drawing goes
+ * on all over the canvas, and the card snaps to what's drawn when it ends.
  */
 
 /** Creates an empty drawing whose card fills `rect` (world), selects it and starts drawing. */
@@ -35,7 +36,7 @@ export function createDrawingIn(rect: CanvasRect): string {
     },
   ])
   revealRect(rect)
-  editDrawing(id)
+  editDrawing(id, { created: true })
   return id
 }
 
@@ -46,13 +47,16 @@ export function createDrawingAt(at: Point): string {
   return createDrawingIn({ x: place(at.x - w / 2), y: place(at.y - h / 2), w, h })
 }
 
-/** Opens a drawing card's scene in place, on the card (a double-click, or Enter). */
-export function editDrawing(itemId: string): void {
+/**
+ * Opens a drawing card's scene on the canvas (a double-click, or Enter). `created`: the card was
+ * made just now, so its snap to the drawing joins the step that made it.
+ */
+export function editDrawing(itemId: string, options?: { created?: boolean }): void {
   const item = useCanvasStore.getState().items.get(itemId)
   if (item?.kind !== 'drawing' || item.refId === null) return
   const selection = useSelectionStore.getState()
   selection.select([itemId])
   selection.setEditing(null)
   selection.setBodyEditing(null)
-  useDrawingStore.getState().start(itemId)
+  useDrawingStore.getState().start(itemId, options)
 }

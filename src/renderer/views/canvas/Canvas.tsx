@@ -85,8 +85,8 @@ function useCanvasLifecycle(): void {
       const selection = useSelectionStore.getState()
       selection.setEditing(null)
       selection.setBodyEditing(null)
-      // A drawing open in place closes (and saves) with the canvas.
-      useDrawingStore.getState().stop()
+      // An open drawing closes with the canvas; its save and snap go on in the background.
+      useDrawingStore.getState().stop({ now: true })
     }
   }, [])
 }
@@ -119,6 +119,7 @@ export function Canvas() {
     (s) => s.tool === 'note' || s.tool === 'drawing' || s.tool === 'link',
   )
   const panning = useCanvasStore((s) => s.panning)
+  const drawing = useDrawingStore((s) => s.editing !== null)
 
   useCanvasLifecycle()
   useCanvasSize(rootRef)
@@ -136,8 +137,9 @@ export function Canvas() {
         ref={rootRef}
         data-testid="canvas"
         data-ready={ready || undefined}
+        data-drawing={drawing || undefined}
         className={cn(
-          'relative h-full overflow-hidden bg-background select-none',
+          'group/canvas relative h-full overflow-hidden bg-background select-none',
           panning
             ? 'cursor-grabbing'
             : grab
@@ -161,7 +163,7 @@ export function Canvas() {
           {ready && <MemoItemLayer />}
         </div>
         {/* The top bar is transparent on the canvas. */}
-        <div data-canvas-chrome className="absolute inset-x-0 top-0">
+        <div data-canvas-chrome data-canvas-top-bar className="absolute inset-x-0 top-0">
           <TopBar transparent right={ready && <ShowDoneToggle />} />
         </div>
         <EmptyCanvas />

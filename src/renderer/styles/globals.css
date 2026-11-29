@@ -277,12 +277,11 @@
     }
   }
 
-  /* a drawing opening in place grows into its frame (DESIGN_SYSTEM §6) */
-  --animate-drawing-open: drawing-open 260ms var(--ease-out);
+  /* a drawing opening on the canvas fades its scrim in (DESIGN_SYSTEM §6) */
+  --animate-drawing-open: drawing-open 200ms var(--ease-out);
   @keyframes drawing-open {
     from {
-      opacity: 0.4;
-      scale: 0.97;
+      background-color: transparent;
     }
   }
 

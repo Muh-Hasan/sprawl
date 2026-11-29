@@ -10,10 +10,12 @@ import {
   type PanSample,
   type WheelGlide,
 } from './wheelGlide'
+import { setCanvasWheel } from './wheelForward'
 
 /**
  * Pan and zoom input on the canvas element (PRODUCT §3.1, ARCHITECTURE §6). Wheel input works
- * over the whole canvas, floating controls included; drags only start on the board itself.
+ * over the whole canvas, floating controls and an open drawing included (`wheelForward.ts`);
+ * drags only start on the board itself.
  *
  * - wheel pans; ctrl+wheel (also what a touchpad pinch sends) zooms around the cursor
  * - a middle-mouse drag pans, and so does a left drag in Hand mode or with space held
@@ -151,6 +153,7 @@ export function useViewportGestures(ref: RefObject<HTMLElement | null>): void {
     }
 
     el.addEventListener('wheel', onWheel, { passive: false })
+    const unforward = setCanvasWheel(onWheel)
     el.addEventListener('pointerdown', onPointerDown)
     el.addEventListener('pointermove', onPointerMove)
     el.addEventListener('pointerup', endPan)
@@ -158,6 +161,7 @@ export function useViewportGestures(ref: RefObject<HTMLElement | null>): void {
     el.addEventListener('mousedown', onMouseDown)
     return () => {
       el.removeEventListener('wheel', onWheel)
+      unforward()
       el.removeEventListener('pointerdown', onPointerDown)
       el.removeEventListener('pointermove', onPointerMove)
       el.removeEventListener('pointerup', endPan)

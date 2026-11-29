@@ -1,35 +1,39 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   CaptureUpdateAction,
   Excalidraw,
-  exportToBlob,
+  getCommonBounds,
   getNonDeletedElements,
   hashElementsVersion,
   newElementWith,
-  serializeAsJSON,
 } from '@excalidraw/excalidraw'
-import type {
-  AppState,
-  BinaryFiles,
-  ExcalidrawImperativeAPI,
-  ExcalidrawInitialDataState,
-} from '@excalidraw/excalidraw/types'
+import type { AppState, BinaryFiles, ExcalidrawImperativeAPI } from '@excalidraw/excalidraw/types'
 import type { OrderedExcalidrawElement } from '@excalidraw/excalidraw/element/types'
 import '@excalidraw/excalidraw/index.css'
 import './drawing.css'
 import { registerFlush } from '@/lib/flushes'
 import { useCanvasStore } from '@/stores/canvasStore'
-import { createDrawingSaver, thumbDimensions, type DrawingSnapshot } from './drawingSave'
+import { onDrawingEnd, useDrawingStore } from '@/stores/drawingStore'
+import { clampZoom, type Point } from '../canvas/Viewport'
+import { createDrawingSaver } from './drawingSave'
 import {
-  DRAWING_INKS,
   inkOfColor,
   toolOfType,
   type DrawingInkId,
   type DrawingToolId,
   type ExcalidrawToolType,
 } from './inks'
+import { decoded, loadScene, scrollState, snapshotOf } from './scene'
+import {
+  sameScroll,
+  sceneOrigin,
+  sceneScroll,
+  snapCard,
+  viewportOfScroll,
+  type SceneScroll,
+} from './sceneFrame'
 
-/** What the tool bar drives: Excalidraw's tool and stroke color, and the saves. */
+/** What the tool bar drives: Excalidraw's tool and stroke color. */
 export interface DrawingController {
   setTool(type: ExcalidrawToolType): void
   /** The ink for what's drawn next, and for what's selected. */
@@ -41,14 +45,14 @@ export interface DrawingController {
   wantsEscape(): boolean
   /** True while text is being typed in the scene (F types an F). */
   typing(): boolean
-  /** Centers the drawing in its frame (after going in or out of full screen). */
-  recenter(): void
-  /** Saves what's pending now. */
-  finish(): Promise<void>
 }
 
 export interface DrawingEditorProps {
   drawingId: string
+  /** The drawing's card: the scene's origin is its thumbnail area, and it snaps to the drawing. */
+  itemId: string
+  /** The canvas element's corner less the editor's, in window px (it moves in full screen). */
+  offset: Point
   /**
    * Excalidraw is up. An empty drawing starts with the pen, one with something in it with
    * Select.
@@ -58,65 +62,44 @@ export interface DrawingEditorProps {
   onState(state: { tool: DrawingToolId | null; ink: DrawingInkId | null }): void
 }
 
-/** Scene styling for new elements: clean lines in the white ink (UI_SPEC §4.6). */
-const NEW_ELEMENTS: Partial<AppState> = {
-  currentItemStrokeColor: DRAWING_INKS[0].color,
-  currentItemBackgroundColor: 'transparent',
-  currentItemRoughness: 0,
-  currentItemStrokeWidth: 2,
-  currentItemRoundness: 'round',
-}
-
-/** The saved scene, ready for Excalidraw. The background is the card's (`drawing.css`). */
-async function loadScene(drawingId: string): Promise<ExcalidrawInitialDataState> {
-  const drawing = await window.sprawl.drawings.get(drawingId)
-  let scene: ExcalidrawInitialDataState = {}
-  try {
-    scene = JSON.parse(drawing.sceneJson) as ExcalidrawInitialDataState
-  } catch (err) {
-    console.error('[drawing] scene unreadable; starting empty', err)
-  }
-  const fresh = !scene.elements?.length
+/**
+ * The scene's place on the canvas while one drawing is open: its origin in the world (the card's
+ * thumbnail area as it opened, until the snap moves it) and Excalidraw's place against the
+ * canvas element.
+ */
+function createSceneView(itemId: string, offset: Point) {
+  const card = useCanvasStore.getState().items.get(itemId)
+  let origin: Point = card ? sceneOrigin(card) : { x: 0, y: 0 }
+  let at = offset
   return {
-    elements: scene.elements ?? [],
-    files: scene.files ?? {},
-    appState: {
-      ...(fresh ? NEW_ELEMENTS : { ...NEW_ELEMENTS, ...scene.appState }),
-      viewBackgroundColor: 'transparent',
+    origin: (): Point => origin,
+    moveOrigin: (to: Point): void => {
+      origin = to
     },
-    scrollToContent: !fresh,
-  }
-}
-
-function snapshotOf(
-  elements: readonly OrderedExcalidrawElement[],
-  appState: AppState,
-  files: BinaryFiles,
-): DrawingSnapshot {
-  const live = getNonDeletedElements(elements)
-  return {
-    scene: serializeAsJSON(elements, appState, files, 'local'),
-    empty: live.length === 0,
-    thumb: async () => {
-      const blob = await exportToBlob({
-        elements: live,
-        appState: { ...appState, exportBackground: false, exportWithDarkMode: false },
-        files,
-        mimeType: 'image/png',
-        exportPadding: 16,
-        getDimensions: thumbDimensions,
-      })
-      return new Uint8Array(await blob.arrayBuffer())
+    setOffset: (to: Point): void => {
+      at = to
     },
+    /** The view that shows the scene where the canvas shows the world now. */
+    now: (): SceneScroll => sceneScroll(useCanvasStore.getState().viewport, origin, at),
+    /** The canvas viewport for a view Excalidraw moved to. */
+    viewportOf: (scroll: SceneScroll) => viewportOfScroll(scroll, origin, at),
   }
 }
 
 /**
  * Excalidraw for one drawing (ARCHITECTURE §6, loaded lazily with its fonts from
- * `excalidraw-assets`): dark, with its own menus and tool bar hidden for Sprawl's. Changes save a
- * second after the last one, with a thumbnail; closing saves what's pending.
+ * `excalidraw-assets`): dark, with its own menus and tool bar hidden for Sprawl's. Its view is
+ * locked to the canvas's: the scene sits where its card is, and the canvas's pan and zoom move
+ * it (a pan Excalidraw makes itself moves the canvas). Changes save a second after the last one,
+ * with a thumbnail. When drawing ends, the card snaps to what's drawn.
  */
-export default function DrawingEditor({ drawingId, onReady, onState }: DrawingEditorProps) {
+export default function DrawingEditor({
+  drawingId,
+  itemId,
+  offset,
+  onReady,
+  onState,
+}: DrawingEditorProps) {
   const apiRef = useRef<ExcalidrawImperativeAPI | null>(null)
   const callbacks = useRef({ onReady, onState })
   useEffect(() => {
@@ -125,8 +108,9 @@ export default function DrawingEditor({ drawingId, onReady, onState }: DrawingEd
   /** The elements' version when the scene finished loading, then after each change. */
   const version = useRef<number | null>(null)
   const shown = useRef<{ tool: DrawingToolId | null; ink: DrawingInkId | null } | null>(null)
+  const [view] = useState(() => createSceneView(itemId, offset))
 
-  const initialData = useMemo(() => loadScene(drawingId), [drawingId])
+  const initialData = useMemo(() => loadScene(drawingId, view.now), [drawingId, view])
   const saver = useMemo(
     () =>
       createDrawingSaver({
@@ -149,6 +133,66 @@ export default function DrawingEditor({ drawingId, onReady, onState }: DrawingEd
       void saver.finish()
     }
   }, [saver])
+
+  // The canvas is in charge of the view: Excalidraw follows its pan and zoom, and its own place
+  // on screen (going in or out of full screen moves it).
+  useEffect(() => {
+    view.setOffset(offset)
+    const follow = (): void => {
+      const api = apiRef.current
+      if (!api) return
+      const want = view.now()
+      const s = api.getAppState()
+      if (sameScroll({ scrollX: s.scrollX, scrollY: s.scrollY, zoom: s.zoom.value }, want)) return
+      api.updateScene({ appState: scrollState(want), captureUpdate: CaptureUpdateAction.NEVER })
+    }
+    apiRef.current?.refresh()
+    follow()
+    return useCanvasStore.subscribe((s, prev) => {
+      if (s.viewport !== prev.viewport) follow()
+    })
+  }, [offset, view])
+
+  // Ending drawing: the scene moves so its origin is the snapped card's thumbnail area (the
+  // strokes stay put on the canvas) and saves, and the card snaps to it once its new thumbnail
+  // is ready to show. For a drawing made just now, the snap joins the step that made it.
+  useEffect(
+    () =>
+      onDrawingEnd(async () => {
+        const api = apiRef.current
+        const card = useCanvasStore.getState().items.get(itemId)
+        const live = api?.getSceneElements() ?? []
+        if (!api || !card || live.length === 0) return saver.finish()
+        const from = view.origin()
+        const snap = snapCard(from, getCommonBounds(live))
+        const dx = from.x - snap.origin.x
+        const dy = from.y - snap.origin.y
+        if (dx !== 0 || dy !== 0) {
+          const elements = api
+            .getSceneElementsIncludingDeleted()
+            .map((el) => newElementWith(el, { x: el.x + dx, y: el.y + dy }))
+          view.moveOrigin(snap.origin)
+          version.current = hashElementsVersion(elements)
+          api.updateScene({
+            elements,
+            appState: scrollState(view.now()),
+            captureUpdate: CaptureUpdateAction.NEVER,
+          })
+          const appState = api.getAppState()
+          const files = api.getFiles()
+          saver.change(() => snapshotOf(elements, appState, files))
+        }
+        await saver.finish()
+        await decoded(useCanvasStore.getState().items.get(itemId)?.drawing?.thumbUrl)
+        const now = useCanvasStore.getState().items.get(itemId)
+        const { x, y, w, h } = snap.card
+        if (!now || (now.x === x && now.y === y && now.w === w && now.h === h)) return
+        useCanvasStore.getState().apply([{ op: 'update', id: itemId, patch: snap.card }], {
+          record: !useDrawingStore.getState().created,
+        })
+      }),
+    [itemId, saver, view],
+  )
 
   const onApi = (api: ExcalidrawImperativeAPI): void => {
     apiRef.current = api
@@ -173,18 +217,16 @@ export default function DrawingEditor({ drawingId, onReady, onState }: DrawingEd
         return s.editingTextElement !== null || s.newElement !== null || s.multiElement !== null
       },
       typing: () => api.getAppState().editingTextElement !== null,
-      recenter: () => {
-        // The frame just changed size: Excalidraw measures it again (a state update), and the
-        // drawing is centered once that's in.
-        api.refresh()
-        requestAnimationFrame(() => {
-          const elements = api.getSceneElements()
-          if (elements.length > 0) api.scrollToContent(elements, { animate: false })
-        })
-      },
-      finish: () => saver.finish(),
     }
     callbacks.current.onReady(controller)
+  }
+
+  /** Excalidraw moved its own view (a middle-drag, space-drag or zoom key): the canvas follows. */
+  const onScrollChange = (scrollX: number, scrollY: number, zoom: { value: number }): void => {
+    const scroll = { scrollX, scrollY, zoom: zoom.value }
+    if (sameScroll(scroll, view.now())) return
+    const vp = view.viewportOf(scroll)
+    useCanvasStore.getState().setViewport({ ...vp, zoom: clampZoom(vp.zoom) })
   }
 
   const onChange = (
@@ -222,6 +264,7 @@ export default function DrawingEditor({ drawingId, onReady, onState }: DrawingEd
       excalidrawAPI={onApi}
       initialData={initialData}
       onChange={onChange}
+      onScrollChange={onScrollChange}
       theme="dark"
       autoFocus
       handleKeyboardGlobally={false}

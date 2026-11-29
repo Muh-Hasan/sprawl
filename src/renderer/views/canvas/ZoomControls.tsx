@@ -19,7 +19,7 @@ export function ZoomControls() {
     <div
       data-testid="zoom-controls"
       data-canvas-chrome
-      className="absolute right-[calc(var(--canvas-inset-right,0px)_+_16px)] bottom-4 z-10 flex h-9 items-center rounded-[10px] border border-border bg-card px-0.5 transition-[right] duration-340 ease-(--ease-glide)"
+      className="absolute right-[calc(var(--canvas-inset-right,0px)_+_16px)] bottom-4 z-10 flex h-9 items-center rounded-[10px] border border-border bg-card px-0.5 transition-[right,opacity] duration-340 ease-(--ease-glide) group-data-drawing/canvas:pointer-events-none group-data-drawing/canvas:opacity-0"
     >
       <IconButton
         data-testid="zoom-out"

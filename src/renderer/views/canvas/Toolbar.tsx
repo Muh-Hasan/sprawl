@@ -138,7 +138,7 @@ export function Toolbar() {
       data-canvas-chrome
       role="toolbar"
       aria-label="Canvas tools"
-      className="absolute bottom-5 left-[calc((100%_-_var(--canvas-inset-right,0px))/2)] z-10 flex -translate-x-1/2 items-center gap-1 rounded-2xl border border-border bg-popover p-1.5 shadow-(--shadow-toolbar) transition-[left] duration-340 ease-(--ease-glide) [-webkit-app-region:no-drag]"
+      className="absolute bottom-5 left-[calc((100%_-_var(--canvas-inset-right,0px))/2)] z-10 flex -translate-x-1/2 items-center gap-1 rounded-2xl border border-border bg-popover p-1.5 shadow-(--shadow-toolbar) transition-[left,opacity] duration-340 ease-(--ease-glide) group-data-drawing/canvas:pointer-events-none group-data-drawing/canvas:opacity-0 [-webkit-app-region:no-drag]"
     >
       <LayoutGroup id={group}>
         {NAV_TOOLS.map((def) => (

@@ -6,9 +6,9 @@ import { leaveGhost } from '@/lib/ghost'
 import { cn } from '@/lib/utils'
 import { useDrawingStore } from '@/stores/drawingStore'
 import { useSelectionStore } from '@/stores/selectionStore'
+import { thumbFit } from '../../drawing/sceneFrame'
 import { takeFresh, takeRemoved } from '../fresh'
 import { LIFT, OUTLINE } from './cardStyles'
-import { ResizeHandles } from './ResizeHandles'
 
 interface DrawingCardProps {
   item: CanvasItem
@@ -18,18 +18,20 @@ interface DrawingCardProps {
 
 /**
  * A drawing card (UI_SPEC §4.6): the drawing's thumbnail over a footer with its title.
- * Double-clicking opens the scene right here to draw in (`DrawInPlace`), which covers the card
- * until drawing ends; the thumbnail comes from `sprawl-file://thumb/<id>?v=<updated_at>`.
+ * Double-clicking opens the scene on the canvas to draw in (`DrawInPlace`); the card hides
+ * until drawing ends, then fits what's drawn. Its size comes from the drawing, so it has no
+ * resize handles. The thumbnail (`sprawl-file://thumb/<id>?v=<updated_at>`) shows at the size
+ * it was drawn, lined up with the scene.
  */
 export const DrawingCard = memo(function DrawingCard({ item, simplified }: DrawingCardProps) {
   const selected = useSelectionStore((s) => s.selected.has(item.id))
-  const alone = useSelectionStore((s) => s.selected.size === 1)
   const transient = useSelectionStore((s) => s.transient?.get(item.id))
   const dragging = useSelectionStore((s) => s.gesture === 'move' && selected)
   const editing = useDrawingStore((s) => s.editing === item.id)
   const [fresh, setFresh] = useState(() => takeFresh(item.id))
   const title = item.drawing?.title || DRAWING_DEFAULT_TITLE
   const thumb = item.drawing?.thumbUrl ?? null
+  const [fit, setFit] = useState<ReturnType<typeof thumbFit>>('scale-down')
   const rect = transient ?? item
 
   // A deleted card leaves a still copy behind that shrinks away (DESIGN_SYSTEM §6).
@@ -65,7 +67,7 @@ export const DrawingCard = memo(function DrawingCard({ item, simplified }: Drawi
         dragging &&
           '-translate-y-1 scale-[1.02] opacity-95 shadow-(--shadow-lift) motion-reduce:translate-y-0 motion-reduce:scale-100',
         selected && !editing ? 'outline-selection' : 'outline-transparent',
-        // The open drawing covers the card; only its resize handles still show.
+        // The open drawing shows the scene right where the card is.
         editing && 'invisible',
       )}
       style={{ left: rect.x, top: rect.y, width: rect.w, height: rect.h, zIndex: item.z }}
@@ -77,7 +79,13 @@ export const DrawingCard = memo(function DrawingCard({ item, simplified }: Drawi
             src={thumb}
             alt=""
             draggable={false}
-            className="pointer-events-none size-full object-scale-down select-none"
+            onLoad={(e) =>
+              setFit(thumbFit(e.currentTarget.naturalWidth, e.currentTarget.naturalHeight))
+            }
+            className={cn(
+              'pointer-events-none size-full select-none',
+              fit === 'contain' ? 'object-contain' : 'object-scale-down',
+            )}
           />
         ) : (
           <div className="grid size-full place-items-center text-subtle-foreground">
@@ -100,11 +108,6 @@ export const DrawingCard = memo(function DrawingCard({ item, simplified }: Drawi
           </span>
         )}
       </div>
-      {selected && alone && (
-        <div className="visible">
-          <ResizeHandles />
-        </div>
-      )}
     </div>
   )
 })
