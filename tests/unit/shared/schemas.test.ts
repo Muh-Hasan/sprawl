@@ -13,6 +13,7 @@ import {
   canvasOpSchema,
   dayKeySchema,
   defaultSettings,
+  filesImportBufferInput,
   linksAddInput,
   linksReorderInput,
   linksUpdateInput,
@@ -33,6 +34,7 @@ import {
   settingsGetInput,
   settingsSetInput,
 } from '../../../src/shared/schemas'
+import { MAX_ATTACHMENT_BYTES } from '../../../src/shared/attachments'
 
 describe('settings schema', () => {
   it('has a default for every key that passes its own schema', () => {
@@ -378,5 +380,35 @@ describe('phase 6 schemas: list, capture and system', () => {
     expect(parseSetting('captureShortcut', 'Banana')).toBe('Ctrl+Shift+Space')
     expect(parseSetting('morningSummarySentOn', '2026-02-30')).toBeNull()
     expect(defaultSettings().morningSummarySentOn).toBeNull()
+  })
+})
+
+describe('files.importFromBuffer input', () => {
+  const data = new Uint8Array([1, 2, 3])
+  // No JSON.stringify message here: the input can be 100 MB.
+  const ok = (schema: typeof filesImportBufferInput, v: unknown) =>
+    expect(schema.safeParse(v).success).toBe(true)
+  const bad = (schema: typeof filesImportBufferInput, v: unknown) =>
+    expect(schema.safeParse(v).success).toBe(false)
+
+  it('takes a name, a type (maybe empty) and the bytes', () => {
+    ok(filesImportBufferInput, { name: 'a.png', mime: 'image/png', data })
+    ok(filesImportBufferInput, { name: 'a.png', mime: '', data: Buffer.from(data) })
+  })
+
+  it('rejects an empty file, a missing name, other data and extra keys', () => {
+    bad(filesImportBufferInput, { name: 'a.png', mime: '', data: new Uint8Array() })
+    bad(filesImportBufferInput, { name: '  ', mime: '', data })
+    bad(filesImportBufferInput, { name: 'a.png', mime: '', data: [1, 2, 3] })
+    bad(filesImportBufferInput, { name: 'a.png', mime: '', data: 'AQID' })
+    bad(filesImportBufferInput, { name: 'a.png', mime: '', data, path: 'C:/x' })
+  })
+
+  it('rejects files over 100 MB', () => {
+    bad(filesImportBufferInput, {
+      name: 'big.bin',
+      mime: '',
+      data: new Uint8Array(MAX_ATTACHMENT_BYTES + 1),
+    })
   })
 })

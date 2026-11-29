@@ -1,5 +1,6 @@
 import { join } from 'node:path'
 import { BrowserWindow, screen, shell } from 'electron'
+import { parseAttachmentUrl } from '@shared/attachments'
 import { APP_BG, TITLE_BAR_HEIGHT, TITLE_BAR_SYMBOL, WINDOW_MIN } from '@shared/constants'
 import { isAllowedExternalUrl } from '@shared/schemas'
 import { TEXT_SIZE_ZOOM, toWindowPx, type TextSize } from '@shared/textSize'
@@ -16,6 +17,8 @@ export interface MainWindowOptions {
   hidden?: boolean
   /** The app text size: the page's zoom factor. */
   textSize: TextSize
+  /** Opens an attachment's file in its app (a file block's Open button `window.open`s its URL). */
+  openAttachment: (id: string) => void
 }
 
 /** How much of an E2E window shows at the right edge of the screen; the rest hangs past it. */
@@ -37,6 +40,7 @@ export function createMainWindow({
   onStateChange,
   hidden = false,
   textSize,
+  openAttachment,
 }: MainWindowOptions): BrowserWindow {
   const restored = initialBounds(
     saved,
@@ -82,9 +86,11 @@ export function createMainWindow({
   trackWindowState(win, onStateChange)
 
   // Never open new Electron windows from the renderer; external links go to the browser,
-  // and only for the allowed schemes.
+  // and only for the allowed schemes. An attachment URL opens the file in its app.
   win.webContents.setWindowOpenHandler(({ url }) => {
-    if (isAllowedExternalUrl(url)) void shell.openExternal(url)
+    const attachmentId = parseAttachmentUrl(url)
+    if (attachmentId) openAttachment(attachmentId)
+    else if (isAllowedExternalUrl(url)) void shell.openExternal(url)
     return { action: 'deny' }
   })
   win.webContents.on('will-navigate', (event, url) => {

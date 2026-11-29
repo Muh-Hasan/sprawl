@@ -4,6 +4,7 @@ import { filterSuggestionItems } from '@blocknote/core'
 import { en } from '@blocknote/core/locales'
 import {
   DragHandleButton,
+  FilePanelController,
   FormattingToolbar,
   FormattingToolbarController,
   getDefaultReactSlashMenuItems,
@@ -20,6 +21,8 @@ import { BlockNoteView } from '@blocknote/shadcn'
 import { useCallback, useEffect, useId, useMemo, useRef } from 'react'
 import { noteSchema } from '@shared/blocknoteSchema'
 import { currentBody, liveBody, useNoteStore } from '@/stores/noteStore'
+import { NoteFilePanel } from './NoteFilePanel'
+import { uploadFile } from './uploadFile'
 import { useFocusRequest } from './useFocusRequest'
 
 /**
@@ -42,6 +45,19 @@ const dictionary = (placeholder: string) => ({
   slash_menu: {
     ...en.slash_menu,
     heading: { ...en.slash_menu.heading, title: 'Heading', subtext: 'A section heading' },
+    image: { ...en.slash_menu.image, subtext: 'Paste, drop or choose an image' },
+    file: { ...en.slash_menu.file, subtext: 'Attach any file' },
+  },
+  formatting_toolbar: {
+    ...en.formatting_toolbar,
+    // The button opens the vault's copy in its app (main routes the attachment URL).
+    file_download: {
+      tooltip: {
+        ...en.formatting_toolbar.file_download.tooltip,
+        image: 'Open image',
+        file: 'Open file',
+      },
+    },
   },
 })
 
@@ -61,10 +77,7 @@ const CARD_DISABLED_EXTENSIONS = [
   'code-block-keyboard-shortcuts',
 ]
 
-/**
- * The slash-menu items Sprawl offers (PRODUCT §3.2). later: phase-7 adds image and file (they
- * need attachments), phase-9 the `[[` link picker.
- */
+/** The slash-menu items Sprawl offers (PRODUCT §3.2). later: phase-9 the `[[` link picker. */
 const SLASH_KEYS = new Set([
   'paragraph',
   'heading',
@@ -74,6 +87,8 @@ const SLASH_KEYS = new Set([
   'quote',
   'code_block',
   'divider',
+  'image',
+  'file',
 ])
 
 /**
@@ -145,6 +160,9 @@ export default function Editor({
     // latest body. BlockNote accepts partial blocks and fills in the defaults.
     initialContent: (nonEmpty(currentBody()) ?? parseBody(bodyJson)) as never,
     disableExtensions: card ? CARD_DISABLED_EXTENSIONS : undefined,
+    // Pasted, dropped and chosen files go into the vault's attachments. later: phase-7 a file
+    // pasted or dropped on a card goes to the canvas instead.
+    uploadFile: card ? undefined : uploadFile,
     // In a card, pasted text is text (not markdown turned into headings and lists).
     pasteHandler: card
       ? ({ defaultPasteHandler }) => defaultPasteHandler({ plainTextAsMarkdown: false })
@@ -211,6 +229,7 @@ export default function Editor({
       slashMenu={false}
       sideMenu={false}
       formattingToolbar={false}
+      filePanel={false}
       data-testid={card ? 'note-card-editor' : 'note-editor'}
       className={card ? 'sprawl-editor sprawl-editor-card' : 'sprawl-editor'}
       onChange={() => {
@@ -222,6 +241,7 @@ export default function Editor({
         <>
           <SideMenuController sideMenu={NoteSideMenu} />
           <FormattingToolbarController formattingToolbar={NoteFormattingToolbar} />
+          <FilePanelController filePanel={NoteFilePanel} />
           <SuggestionMenuController
             triggerCharacter="/"
             getItems={async (query) => filterSuggestionItems(items, query)}

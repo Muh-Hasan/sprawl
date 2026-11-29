@@ -149,6 +149,62 @@
   color: var(--subtle-foreground);
 }
 
+/*
+ * File block (UI_SPEC §5.1): a row on --card with a 1px border, radius 10; the name in 500.
+ * An empty image or file block's "Choose…" button is the same row, dashed and muted.
+ */
+.sprawl-editor [data-file-block] .bn-file-name-with-icon,
+.sprawl-editor [data-file-block] .bn-add-file-button {
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background-color: var(--card);
+  color: var(--foreground);
+  font-weight: 500;
+  transition: background-color var(--duration-fast) var(--ease-out);
+}
+.sprawl-editor [data-file-block] .bn-add-file-button {
+  border-style: dashed;
+  border-color: var(--border-strong);
+  background-color: transparent;
+  color: var(--muted-foreground);
+  font-weight: 400;
+}
+.sprawl-editor [data-file-block] .bn-file-icon,
+.sprawl-editor [data-file-block] .bn-add-file-button-icon {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  color: var(--muted-foreground);
+}
+.sprawl-editor [data-file-block] .bn-add-file-button-text {
+  font-size: var(--text-sm);
+}
+.sprawl-editor.bn-container
+  .bn-editor[contenteditable='true']
+  [data-file-block]
+  .bn-add-file-button:hover,
+.sprawl-editor.bn-container [data-file-block] .bn-file-name-with-icon:hover,
+.sprawl-editor.bn-container .ProseMirror-selectednode .bn-file-name-with-icon {
+  background-color: var(--muted);
+}
+
+/* A selected image or file block: a quiet white ring instead of BlockNote's blue (monochrome). */
+.sprawl-editor .bn-block-content.ProseMirror-selectednode > :after,
+.sprawl-editor .ProseMirror-selectednode > .bn-block-content > :after,
+.sprawl-editor .bn-block-outer[data-drop-target='true']:after {
+  background-color: var(--marquee-fill);
+  border-radius: 10px;
+  box-shadow: inset 0 0 0 1.5px var(--muted-foreground);
+}
+.sprawl-editor [data-file-block] .bn-resize-handle {
+  background-color: var(--background);
+  border-color: var(--foreground);
+}
+
 /* The empty-block placeholder in subtle. */
 .sprawl-editor .bn-inline-content:has(> .ProseMirror-trailingBreak:only-child)::before {
   color: var(--subtle-foreground);

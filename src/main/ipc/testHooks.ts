@@ -18,6 +18,8 @@ export interface TestHooks {
   trayState(): { shortcut: string | null; paused: boolean; overdue: number }
   /** True while the capture window is shown. */
   captureVisible(): boolean
+  /** The attachments asked to open, in order, and how (E2E never opens them for real). */
+  openedFiles(): { id: string; how: 'open' | 'reveal' }[]
 }
 
 declare global {

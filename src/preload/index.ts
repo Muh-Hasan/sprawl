@@ -52,6 +52,10 @@ const api: SprawlAPI = {
     carriedOver: (day) => ipcRenderer.invoke(IPC.log.carriedOver, day),
     streak: (day) => ipcRenderer.invoke(IPC.log.streak, day),
   },
+  files: {
+    importFromBuffer: (name, mime, data) =>
+      ipcRenderer.invoke(IPC.files.importFromBuffer, { name, mime, data }),
+  },
   capture: {
     submit: (capture) => ipcRenderer.invoke(IPC.capture.submit, capture),
     hide: () => ipcRenderer.invoke(IPC.capture.hide),

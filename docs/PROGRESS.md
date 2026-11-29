@@ -11,7 +11,9 @@ A running log of the build, one phase per session (see `PHASES.md`). Read this f
 | 4 — Note panel and editor | ✅ Done | 2026-11-25 |
 | 5 — Done and the daily log | ✅ Done | 2026-11-25 |
 | 6 — Daily driver: list view, quick capture and reminders | ✅ Merged (PR #7) | 2026-11-26 |
-| 7–12 | Not started | |
+| Design refresh | ✅ Done (`docs/DESIGN_REFRESH.md`) | 2026-11-29 |
+| 7 — Attachments, images and links | In progress: attachments in notes | |
+| 8–12 | Not started | |
 
 ---
 

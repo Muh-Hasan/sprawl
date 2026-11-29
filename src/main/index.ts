@@ -8,11 +8,13 @@ import { guardClose, readyToClose } from './closeGuard'
 import { ConfigStore } from './config'
 import { registerProtocol, routeArgv, routeDeepLink } from './deepLinks'
 import { env } from './env'
+import { handleFileProtocol, registerFileScheme } from './fileProtocol'
 import { broadcast, registerIpc } from './ipc/register'
 import { registerTestHooks } from './ipc/testHooks'
 import { CanvasService } from './services/canvas'
 import { CaptureService, viewCenterOf } from './services/capture'
 import { Clock } from './services/clock'
+import { FilesService, howToOpen } from './services/files'
 import { LogService } from './services/log'
 import { NotesService, purgeDeleted } from './services/notes'
 import { notificationStatus, RecordingNotifier, WindowsNotifier } from './services/notify'
@@ -45,6 +47,7 @@ function start(): void {
   Menu.setApplicationMenu(null)
 
   if (!env.e2e) registerProtocol()
+  registerFileScheme()
 
   let mainWindow: BrowserWindow | null = null
   /** Set once Sprawl is really quitting, so closing the window no longer hides it to the tray. */
@@ -91,6 +94,18 @@ function start(): void {
     const notes = new NotesService({ db, now })
     const canvas = new CanvasService({ db, now })
     const log = new LogService({ db, now })
+    const files = new FilesService({ db, root: () => vault.info().path, now })
+    handleFileProtocol((id) => files.resolve(id))
+    /** The attachments E2E runs asked to open (nothing really opens there). */
+    const openedFiles: { id: string; how: 'open' | 'reveal' }[] = []
+    const openAttachment = (id: string): void => {
+      const file = files.resolve(id)
+      if (!file) return // later: phase-7 missing-file placeholder (Locate…, Remove)
+      const how = howToOpen(file.path)
+      if (env.e2e) openedFiles.push({ id, how })
+      else if (how === 'reveal') shell.showItemInFolder(file.path)
+      else void shell.openPath(file.path)
+    }
 
     // Toasts are recorded in E2E mode (ARCHITECTURE §10.3), never shown.
     const recorder = env.e2e ? new RecordingNotifier() : null
@@ -179,6 +194,7 @@ function start(): void {
       notes,
       canvas,
       log,
+      files,
       onReadyToClose: readyToClose,
       capture,
       isCaptureWindow: (sender) => sender === captureWindow.webContents,
@@ -219,6 +235,7 @@ function start(): void {
         checkReminders: () => scheduler?.check(),
         trayState: () => trayState,
         captureVisible: () => captureWindow.isVisible(),
+        openedFiles: () => openedFiles,
       })
     }
 
@@ -231,6 +248,7 @@ function start(): void {
         onStateChange: (state) => config.update((c) => void (c.window = state)),
         hidden,
         textSize: settings.get('textSize'),
+        openAttachment,
       })
       guardClose(win, {
         // "Keep Sprawl running in the background": closing hides to the tray. Off in E2E.

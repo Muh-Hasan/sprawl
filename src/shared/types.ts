@@ -239,3 +239,19 @@ export interface NoteSummary {
   title: string
   color: NoteColor
 }
+
+/**
+ * A file copied into the vault's `attachments/` folder (ARCHITECTURE §3–4). The renderer reaches
+ * it through `url` (`sprawl-file://attachment/<id>`), never through a file path.
+ */
+export interface Attachment {
+  id: string
+  url: string
+  origName: string
+  mime: string
+  size: number
+  /** Images only, when the format's header gives a size. */
+  width: number | null
+  height: number | null
+  createdAt: number
+}

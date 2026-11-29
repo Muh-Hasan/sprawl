@@ -143,6 +143,7 @@ interface Hooks {
   checkReminders(): void
   captureVisible(): boolean
   trayState(): { shortcut: string | null; paused: boolean; overdue: number }
+  openedFiles(): { id: string; how: 'open' | 'reveal' }[]
 }
 
 /** Calls one of main's E2E test hooks (ARCHITECTURE §10.3). */
@@ -174,6 +175,9 @@ export const captureVisible = (app: ElectronApplication): Promise<boolean> =>
   hook(app, 'captureVisible')
 
 export const trayState = (app: ElectronApplication) => hook(app, 'trayState')
+
+/** The attachments main was asked to open (E2E mode records instead of opening). */
+export const openedFiles = (app: ElectronApplication) => hook(app, 'openedFiles')
 
 /**
  * Opens quick capture as the global shortcut would, and returns its page (the app's second
