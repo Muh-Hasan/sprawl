@@ -94,8 +94,12 @@ test.describe('the canvas toolbar', () => {
     await expect(window.getByTestId('tool-drawing')).toHaveAttribute('aria-disabled', 'true')
     await expect(window.getByTestId('tool-image')).not.toHaveAttribute('aria-disabled')
     await expect(window.getByTestId('tool-link')).not.toHaveAttribute('aria-disabled')
-    // A stepped move, as a real pointer makes: Radix keeps a tooltip open across a single jump.
+    // Each tool is hovered from off the toolbar, once no tooltip shows: going straight from one
+    // tool to the next leans on Radix's skip-delay and grace area, which a slow CI runner can
+    // miss. The move is stepped, as a real pointer makes.
     const hover = async (testId: string): Promise<void> => {
+      await window.mouse.move(bar.x + bar.width / 2, bar.y - 120, { steps: 4 })
+      await expect(window.getByRole('tooltip')).toHaveCount(0)
       const b = (await window.getByTestId(testId).boundingBox())!
       await window.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 8 })
     }
