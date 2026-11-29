@@ -7,6 +7,7 @@ import { useDrawingStore } from '@/stores/drawingStore'
 import { useSelectionStore } from '@/stores/selectionStore'
 import { useUiStore } from '@/stores/uiStore'
 import type { DrawingController } from './DrawingEditor'
+import { DrawingHeader } from './DrawingHeader'
 import { DrawingEditorLoader } from './drawingLoader'
 
 const ESCAPE_KEY = { codes: ['Escape'] }
@@ -40,23 +41,35 @@ function useEditorLoaded(): boolean {
 }
 
 /**
- * The part of the window the editor fills: the canvas under its top bar, left of a note panel
- * floating over its right side. Kept in step with the canvas's size and the panel.
+ * The part of the window the editor fills: all of the canvas, top bar included, left of a note
+ * panel floating over its right side. It follows the canvas as it resizes, so the editor slides
+ * along with the sidebar collapsing or expanding.
  */
 function useDrawingArea(canvasRef: RefObject<HTMLElement | null>): Box | null {
-  const size = useCanvasStore((s) => s.size)
   const panel = useUiStore((s) => s.openNoteId !== null)
   const [area, setArea] = useState<Box | null>(null)
   useEffect(() => {
     const el = canvasRef.current
     if (!el) return
-    const r = el.getBoundingClientRect()
-    const bar = el.querySelector('[data-canvas-top-bar]')?.getBoundingClientRect()
-    const side = document.querySelector('[data-note-panel]')?.getBoundingClientRect()
-    const top = bar ? bar.bottom : r.top
-    const right = side && side.left > r.left && side.left < r.right ? side.left : r.right
-    setArea({ left: r.left, top, width: right - r.left, height: r.bottom - top })
-  }, [canvasRef, size, panel])
+    const measure = (): void => {
+      const r = el.getBoundingClientRect()
+      const side = document.querySelector('[data-note-panel]')?.getBoundingClientRect()
+      const right = side && side.left > r.left && side.left < r.right ? side.left : r.right
+      setArea((was) =>
+        was &&
+        was.left === r.left &&
+        was.top === r.top &&
+        was.width === right - r.left &&
+        was.height === r.height
+          ? was
+          : { left: r.left, top: r.top, width: right - r.left, height: r.height },
+      )
+    }
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [canvasRef, panel])
   return area
 }
 
@@ -77,13 +90,15 @@ function OpenDrawing({
   const loaded = useEditorLoaded()
   const area = useDrawingArea(canvasRef)
 
-  // A press anywhere outside the editor (the top bar, the sidebar, a note panel) ends drawing.
+  // A press anywhere outside the editor (the sidebar, a note panel) ends drawing; collapsing or
+  // expanding the sidebar doesn't, the editor just follows the canvas.
   useEffect(() => {
     const onPointerDown = (e: PointerEvent): void => {
       const target = e.target instanceof Element ? e.target : null
       if (!target || rootRef.current?.contains(target)) return
       // Tooltips and Excalidraw's menus live in portals of their own.
-      if (target.closest('[data-radix-popper-content-wrapper], .excalidraw')) return
+      if (target.closest('[data-radix-popper-content-wrapper], .excalidraw, [data-keeps-drawing]'))
+        return
       useDrawingStore.getState().stop()
     }
     document.addEventListener('pointerdown', onPointerDown, true)
@@ -114,16 +129,17 @@ function OpenDrawing({
       data-closing={closing || undefined}
       onKeyDownCapture={onKeyDownCapture}
       className={cn(
-        'fixed z-40 animate-drawing-open overflow-hidden bg-background transition-opacity duration-150 ease-out',
+        'fixed z-40 flex animate-drawing-open flex-col overflow-hidden bg-background transition-opacity duration-150 ease-out',
         closing && 'pointer-events-none opacity-0',
       )}
       style={area}
     >
+      <DrawingHeader itemId={itemId} onDone={finish} />
       <section
         data-testid="drawing-frame"
         aria-label="Drawing"
         className={cn(
-          'sprawl-drawing absolute inset-0 isolate transition-opacity duration-150 ease-out',
+          'sprawl-drawing relative isolate min-h-0 flex-1 transition-opacity duration-150 ease-out',
           !shown && 'opacity-0',
         )}
       >
@@ -134,7 +150,6 @@ function OpenDrawing({
             fresh={fresh}
             onReady={(c) => (controller.current = c)}
             onShown={() => setShown(true)}
-            onDone={finish}
           />
         )}
       </section>

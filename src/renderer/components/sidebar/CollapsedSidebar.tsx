@@ -59,6 +59,7 @@ export function CollapsedSidebar() {
       <div className="flex h-[52px] w-full shrink-0 items-center justify-center [-webkit-app-region:drag]">
         <IconButton
           data-testid="sidebar-toggle"
+          data-keeps-drawing
           icon={IconLayoutSidebar}
           label="Expand sidebar"
           shortcut={shortcutLabel(SIDEBAR_SHORTCUT)}

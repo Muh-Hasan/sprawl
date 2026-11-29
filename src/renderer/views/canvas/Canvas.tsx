@@ -161,7 +161,7 @@ export function Canvas() {
           {ready && <MemoItemLayer />}
         </div>
         {/* The top bar is transparent on the canvas. */}
-        <div data-canvas-chrome data-canvas-top-bar className="absolute inset-x-0 top-0">
+        <div data-canvas-chrome className="absolute inset-x-0 top-0">
           <TopBar transparent right={ready && <ShowDoneToggle />} />
         </div>
         <EmptyCanvas />

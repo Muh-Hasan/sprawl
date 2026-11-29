@@ -53,3 +53,128 @@
 .sprawl-drawing .excalidraw:focus-visible {
   outline: none;
 }
+
+/*
+ * Sprawl's floating surfaces (DESIGN_SYSTEM §8): popover, a 1px border, the tool bar's shadow.
+ * The opacity slider is monochrome, like everything else that isn't a sticky note.
+ */
+.sprawl-drawing .excalidraw {
+  --shadow-island: var(--shadow-toolbar);
+  --color-slider-track: var(--foreground);
+  --color-slider-thumb: var(--foreground);
+  --lg-button-size: 44px;
+  --lg-icon-size: 20px;
+}
+
+.sprawl-drawing .excalidraw .Island {
+  border: 1px solid var(--border);
+}
+
+/* Section labels in the properties panel: small and muted, as settings labels are. */
+.sprawl-drawing .excalidraw .panelColumn h3,
+.sprawl-drawing .excalidraw .panelColumn legend,
+.sprawl-drawing .excalidraw .panelColumn .control-label {
+  color: var(--muted-foreground);
+  font-weight: 500;
+}
+
+/*
+ * The tool bar sits where the canvas's does: bottom middle, 16px radius, 6px padding, 44px
+ * buttons with an 11px radius. Positioned against Excalidraw's top layer, which insets 16px
+ * (its own wrapper is positioned inline).
+ */
+.sprawl-drawing .excalidraw .shapes-section > div {
+  position: static !important;
+}
+
+.sprawl-drawing .excalidraw .App-toolbar {
+  position: absolute;
+  bottom: 4px;
+  left: 50%;
+  width: auto;
+  translate: -50% 0;
+  padding: 6px;
+  border-radius: 16px;
+}
+
+.sprawl-drawing .excalidraw .App-toolbar .Stack_horizontal {
+  gap: 4px;
+}
+
+.sprawl-drawing .excalidraw .App-toolbar .ToolIcon,
+.sprawl-drawing .excalidraw .App-toolbar .ToolIcon__icon {
+  border-radius: 11px;
+}
+
+.sprawl-drawing .excalidraw .App-toolbar .ToolIcon__icon svg {
+  color: var(--muted-foreground);
+}
+
+.sprawl-drawing .excalidraw .App-toolbar .ToolIcon__icon:hover svg {
+  color: var(--foreground);
+}
+
+/*
+ * Left out: the hint line, the key numbers on the tools (the tooltips have them), the lock,
+ * and the extra tools (frames, web embeds, the laser): Sprawl's drawings are sketches.
+ */
+.sprawl-drawing .excalidraw .HintViewer,
+.sprawl-drawing .excalidraw .ToolIcon__keybinding,
+.sprawl-drawing .excalidraw .ToolIcon__lock,
+.sprawl-drawing .excalidraw .App-toolbar__divider,
+.sprawl-drawing .excalidraw .App-toolbar__extra-tools-trigger {
+  display: none;
+}
+
+/*
+ * Undo, redo and zoom sit where the canvas's zoom pill does, bottom right, and look like it:
+ * 36px tall, a 10px radius, the card surface, a 1px border, the percentage in mono.
+ */
+.sprawl-drawing .excalidraw .layer-ui__wrapper__footer {
+  flex-direction: row-reverse;
+}
+
+.sprawl-drawing .excalidraw .layer-ui__wrapper__footer-left section {
+  display: flex;
+  flex-direction: row-reverse;
+  gap: 8px;
+}
+
+.sprawl-drawing .excalidraw .zoom-actions,
+.sprawl-drawing .excalidraw .undo-redo-buttons {
+  height: 36px;
+  padding: 0 2px;
+  align-items: center;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background-color: var(--card);
+  box-shadow: none;
+}
+
+.sprawl-drawing .excalidraw .zoom-button,
+.sprawl-drawing .excalidraw .undo-redo-buttons button {
+  width: 32px;
+  height: 30px;
+  border: 0 !important;
+  border-radius: 8px !important;
+  background-color: transparent !important;
+}
+
+.sprawl-drawing .excalidraw .zoom-button .ToolIcon__icon,
+.sprawl-drawing .excalidraw .undo-redo-buttons button .ToolIcon__icon {
+  border-radius: 8px !important;
+}
+
+.sprawl-drawing .excalidraw .zoom-button svg,
+.sprawl-drawing .excalidraw .undo-redo-buttons button svg {
+  width: 16px !important;
+  height: 16px !important;
+}
+
+.sprawl-drawing .excalidraw .reset-zoom-button {
+  width: 48px !important;
+  padding: 0 !important;
+  font-family: var(--font-mono);
+  font-size: 11px !important;
+  color: color-mix(in oklab, var(--foreground) 85%, transparent);
+}

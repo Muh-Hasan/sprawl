@@ -76,8 +76,9 @@ test.describe('drawings on the canvas', () => {
     await page.keyboard.press('Control+KeyZ')
     await expect(page.getByTestId('drawing-card')).toHaveCount(0)
 
-    // The editor fills the canvas under its top bar, opaque: an empty canvas of its own. There's
-    // no full screen, and the canvas's own controls step aside.
+    // The editor fills the canvas, top bar included, opaque: an empty canvas of its own with a
+    // top bar of its own (the title and Done). There's no full screen, and the canvas's own
+    // controls step aside.
     await page.keyboard.press('KeyD')
     await expect(editor).toBeVisible()
     await expect(page.getByTestId('tool-select')).toHaveAttribute('data-active', 'true')
@@ -86,13 +87,13 @@ test.describe('drawings on the canvas', () => {
     expect(item).toMatchObject({ w: 640, h: 420 })
     const drawingId = item!.refId!
     const root = (await canvas.root.boundingBox())!
-    const bar = (await page.locator('[data-canvas-top-bar]').boundingBox())!
     // Measured once it has scaled in.
     await editor.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)))
     const box = (await editor.boundingBox())!
     expect(Math.abs(box.x - root.x)).toBeLessThanOrEqual(1)
-    expect(Math.abs(box.y - (bar.y + bar.height))).toBeLessThanOrEqual(1)
-    expectSize(box, { w: root.width, h: root.y + root.height - bar.y - bar.height }, 1)
+    expect(Math.abs(box.y - root.y)).toBeLessThanOrEqual(1)
+    expectSize(box, { w: root.width, h: root.height }, 1)
+    await expect(page.getByTestId('drawing-editor-title')).toHaveText('Untitled drawing')
     const background = await editor.evaluate((el) => getComputedStyle(el).backgroundColor)
     expect(background).not.toMatch(/rgba\(.*, 0\)|transparent/)
     await expect(page.getByTestId('drawing-fullscreen')).toHaveCount(0)
@@ -136,6 +137,43 @@ test.describe('drawings on the canvas', () => {
       requests.filter((url) => !/^(file|sprawl-file|data|blob):/.test(url)),
       'requests that left the app',
     ).toEqual([])
+    expect(consoleProblems).toEqual([])
+  })
+
+  test('collapsing the sidebar keeps the drawing open; the editor follows the canvas', async ({
+    window: page,
+    consoleProblems,
+  }) => {
+    await page.getByTestId('tool-drawing').click()
+    const editor = page.getByTestId('drawing-editor')
+    await expect(page.getByTestId('toolbar-freedraw')).toBeChecked()
+    const c = await canvas.center()
+    await drawBetween(page, { x: c.x - 60, y: c.y - 30 }, { x: c.x + 60, y: c.y + 30 })
+
+    for (const toggle of ['click', 'keys'] as const) {
+      const before = (await editor.boundingBox())!
+      if (toggle === 'click') await page.getByTestId('sidebar-toggle').click()
+      else await page.keyboard.press('Control+Backslash')
+      await expect(editor).toBeVisible()
+      await expect.poll(async () => (await editor.boundingBox())!.x).not.toBe(before.x)
+      // Once the sidebar has settled, the editor covers the canvas exactly.
+      await expect
+        .poll(async () => {
+          const [box, root] = [(await editor.boundingBox())!, (await canvas.root.boundingBox())!]
+          return Math.max(
+            Math.abs(box.x - root.x),
+            Math.abs(box.y - root.y),
+            Math.abs(box.width - root.width),
+            Math.abs(box.height - root.height),
+          )
+        })
+        .toBeLessThanOrEqual(1)
+    }
+
+    // Nothing was lost on the way.
+    await page.getByTestId('drawing-done').click()
+    await expect(editor).toHaveCount(0)
+    await expect(page.getByTestId('drawing-card').getByTestId('drawing-card-thumb')).toBeVisible()
     expect(consoleProblems).toEqual([])
   })
 

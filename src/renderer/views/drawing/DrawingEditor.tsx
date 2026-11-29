@@ -14,7 +14,6 @@ import { useCanvasStore } from '@/stores/canvasStore'
 import { onDrawingEnd, useDrawingStore } from '@/stores/drawingStore'
 import { discardDrawing } from '../canvas/drawings'
 import { createDrawingSaver } from './drawingSave'
-import { DrawingActions } from './DrawingActions'
 import { decoded, emptyScene, loadScene, snapshotOf } from './scene'
 import { fitCard } from './sceneFrame'
 
@@ -38,13 +37,12 @@ export interface DrawingEditorProps {
   onReady(controller: DrawingController): void
   /** The scene is on screen (the frame fades it in). */
   onShown(): void
-  onDone(): void
 }
 
 /**
  * Excalidraw for one drawing (ARCHITECTURE §6, loaded ahead of time with its fonts from
- * `excalidraw-assets`): its own tool bar, properties panel, pan and zoom, in its dark mode, with
- * Sprawl's Done in its top-right corner. Changes save a second after the last one, with a
+ * `excalidraw-assets`): its own tool bar, properties panel, pan and zoom, in its dark mode and
+ * themed to Sprawl (drawing.css). The editor's top bar holds Done. Changes save a second after the last one, with a
  * thumbnail. When drawing ends, the card fits what's drawn.
  */
 export default function DrawingEditor({
@@ -53,7 +51,6 @@ export default function DrawingEditor({
   fresh,
   onReady,
   onShown,
-  onDone,
 }: DrawingEditorProps) {
   const apiRef = useRef<ExcalidrawImperativeAPI | null>(null)
   const callbacks = useRef({ onReady, onShown })
@@ -166,7 +163,6 @@ export default function DrawingEditor({
       initialData={initialData}
       onChange={onChange}
       theme="dark"
-      renderTopRightUI={() => <DrawingActions onDone={onDone} />}
       autoFocus
       handleKeyboardGlobally={false}
       // Its AI tools (text to diagram, wireframe to code) call Excalidraw's servers.
