@@ -47,11 +47,24 @@ export interface CanvasItemInput extends CanvasRect {
   z: number
 }
 
-/** A row of `canvas_items`, plus its note's card fields for a note card. */
+/** What a drawing card shows of its drawing: the title and the thumbnail (UI_SPEC §4.6). */
+export interface CardDrawing {
+  title: string
+  /** The drawing's last save, which versions its thumbnail URL. */
+  updatedAt: number
+  /** `sprawl-file://thumb/<id>?v=<updatedAt>`, or null before the first thumbnail is saved. */
+  thumbUrl: string | null
+}
+
+/**
+ * A row of `canvas_items`, plus its note's card fields for a note card and its drawing's for a
+ * drawing card.
+ */
 export interface CanvasItem extends CanvasItemInput {
   createdAt: number
   updatedAt: number
   note?: CardNote
+  drawing?: CardDrawing
 }
 
 /**
@@ -68,6 +81,16 @@ export interface NewNote {
   copyOf?: string
   /** An attachment id: the body is a file block for it (a file dropped on the canvas). */
   file?: string
+}
+
+/**
+ * A new, empty drawing. On the canvas it's created together with its card (the Drawing tool), so
+ * undo removes both.
+ */
+export interface NewDrawing {
+  id: string
+  /** Defaults to "Untitled drawing". */
+  title?: string
 }
 
 /** An external URL attached to a note (`note_links`). */
@@ -137,7 +160,7 @@ export type CanvasItemPatch = Partial<
  * one transaction.
  */
 export type CanvasOp =
-  | { op: 'create'; item: CanvasItemInput; note?: NewNote }
+  | { op: 'create'; item: CanvasItemInput; note?: NewNote; drawing?: NewDrawing }
   | { op: 'update'; id: string; patch: CanvasItemPatch }
   /** Removes the card; a note or drawing card also soft-deletes its note or drawing. */
   | { op: 'delete'; id: string }
@@ -257,3 +280,23 @@ export interface Attachment {
   height: number | null
   createdAt: number
 }
+
+// drawings -----------------------------------------------------------------------------------
+
+/** A drawing as stored (ARCHITECTURE §4), with its Excalidraw scene. */
+export interface Drawing {
+  id: string
+  title: string
+  /** The Excalidraw scene as JSON: `{ elements, appState, files }`. */
+  sceneJson: string
+  /** `sprawl-file://thumb/<id>?v=<updatedAt>`, or null before the first thumbnail is saved. */
+  thumbUrl: string | null
+  createdAt: number
+  updatedAt: number
+  deletedAt: number | null
+  /** The drawing has a card on the canvas. */
+  onCanvas: boolean
+}
+
+/** A drawing as the List's Drawings grid shows it (UI_SPEC §7). */
+export type DrawingSummary = Omit<Drawing, 'sceneJson' | 'deletedAt'>

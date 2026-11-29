@@ -8,6 +8,11 @@ import {
   canvasApplyInput,
   captureHeightInput,
   captureSubmitInput,
+  drawingIdInput,
+  drawingsCreateInput,
+  drawingsPlaceInput,
+  drawingsRenameInput,
+  drawingsSaveInput,
   filesImportBufferInput,
   filesLocateInput,
   linksAddInput,
@@ -37,6 +42,7 @@ import {
 } from '@shared/schemas'
 import type { CaptureService } from '../services/capture'
 import type { CanvasService } from '../services/canvas'
+import type { DrawingsService } from '../services/drawings'
 import type { FilesService } from '../services/files'
 import type { LogService } from '../services/log'
 import type { NotesService } from '../services/notes'
@@ -75,6 +81,7 @@ export interface IpcDeps {
   notes: NotesService
   canvas: CanvasService
   log: LogService
+  drawings: DrawingsService
   files: FilesService
   /** The renderer of `sender`'s window has saved everything (the close handshake). */
   onReadyToClose: (sender: Electron.WebContents) => void
@@ -109,6 +116,7 @@ export function registerIpc({
   notes,
   canvas,
   log,
+  drawings,
   files,
   onReadyToClose,
   openExternal,
@@ -217,6 +225,21 @@ export function registerIpc({
   handle(IPC.log.daysWithEntries, logMonthInput, (month) => log.daysWithEntries(month))
   handle(IPC.log.carriedOver, logDayInput, (day) => log.carriedOver(day))
   handle(IPC.log.streak, logDayInput, (day) => log.streak(day))
+
+  // drawings -----------------------------------------------------------------------------
+  handle(IPC.drawings.list, noInput, () => drawings.list())
+  handle(IPC.drawings.get, drawingIdInput, (id) => drawings.get(id))
+  handle(IPC.drawings.create, drawingsCreateInput, (title) => drawings.create(title))
+  handle(IPC.drawings.duplicate, drawingIdInput, (id) => drawings.duplicate(id))
+  handle(IPC.drawings.placeOnCanvas, drawingsPlaceInput, ({ id, at }) =>
+    canvas.placeDrawing(id, at ?? viewCenter()),
+  )
+  handle(IPC.drawings.save, drawingsSaveInput, ({ id, scene, thumb }) =>
+    drawings.save(id, scene, thumb),
+  )
+  handle(IPC.drawings.rename, drawingsRenameInput, ({ id, title }) => drawings.rename(id, title))
+  handle(IPC.drawings.remove, drawingIdInput, (id) => drawings.remove(id))
+  handle(IPC.drawings.restore, drawingIdInput, (id) => drawings.restore(id))
 
   // files --------------------------------------------------------------------------------
   handle(IPC.files.importFromBuffer, filesImportBufferInput, ({ name, mime, data }) =>

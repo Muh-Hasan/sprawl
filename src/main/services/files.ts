@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, renameSync, statSync, writeFileSync } from 'node:fs'
 import { extname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { nanoid } from 'nanoid'
-import { attachmentUrl, parseAttachmentUrl } from '@shared/attachments'
+import { attachmentUrl, parseFileUrl } from '@shared/attachments'
 import type { Attachment } from '@shared/types'
 import type { DbHandle } from '../db/client'
 import { imageSize } from './imageSize'
@@ -270,21 +270,30 @@ export function howToOpen(path: string): 'open' | 'reveal' {
   return RUNNABLE.has(extname(path).toLowerCase()) ? 'reveal' : 'open'
 }
 
-/** What a `sprawl-file://` request is: the file to stream, or the status to answer with. */
-export type FileRequest = { file: ResolvedAttachment } | { status: 400 | 404 | 405 }
+/** What a `sprawl-file://` request is: the file or bytes to serve, or the status to answer with. */
+export type FileRequest =
+  { file: ResolvedAttachment } | { png: Uint8Array } | { status: 400 | 404 | 405 }
+
+/** How the protocol finds what a URL names. */
+export interface FileResolvers {
+  /** An attachment's file inside the vault, or null. */
+  attachment: (id: string) => ResolvedAttachment | null
+  /** A drawing's thumbnail PNG, or null when it has none. */
+  thumb: (drawingId: string) => Uint8Array | null
+}
 
 /**
- * Routes a request. Only GETs of an attachment URL whose file `resolve` finds inside the vault
- * are served; everything else is a 400, 404 or 405.
+ * Routes a request. Only reads of an attachment whose file is inside the vault, or of a drawing
+ * thumbnail that exists, are served; everything else is a 400, 404 or 405.
  */
-export function routeFileRequest(
-  method: string,
-  url: string,
-  resolve: (id: string) => ResolvedAttachment | null,
-): FileRequest {
+export function routeFileRequest(method: string, url: string, resolve: FileResolvers): FileRequest {
   if (method !== 'GET' && method !== 'HEAD') return { status: 405 }
-  const id = parseAttachmentUrl(url)
-  if (!id) return { status: 400 }
-  const file = resolve(id)
+  const route = parseFileUrl(url)
+  if (!route) return { status: 400 }
+  if (route.kind === 'thumb') {
+    const png = resolve.thumb(route.id)
+    return png ? { png } : { status: 404 }
+  }
+  const file = resolve.attachment(route.id)
   return file ? { file } : { status: 404 }
 }

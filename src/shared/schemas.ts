@@ -244,17 +244,32 @@ export const canvasItemPatchSchema = z
   .partial()
   .refine((patch) => Object.keys(patch).length > 0, { message: 'Empty patch' })
 
+/** A drawing's title: what the List and the card show. */
+export const drawingTitleSchema = z.string().max(200)
+
+export const newDrawingSchema = z
+  .object({ id: idSchema, title: drawingTitleSchema.optional() })
+  .strict()
+
 export const canvasOpSchema = z.discriminatedUnion('op', [
   z
     .object({
       op: z.literal('create'),
       item: canvasItemInputSchema,
       note: newNoteSchema.optional(),
+      drawing: newDrawingSchema.optional(),
     })
     .strict()
     .superRefine((op, ctx) => {
       if (op.note && (op.item.kind !== 'note' || op.item.refId !== op.note.id)) {
         ctx.addIssue({ code: 'custom', path: ['note'], message: "The note must be the card's ref" })
+      }
+      if (op.drawing && (op.item.kind !== 'drawing' || op.item.refId !== op.drawing.id)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['drawing'],
+          message: "The drawing must be the card's ref",
+        })
       }
     }),
   z.object({ op: z.literal('update'), id: idSchema, patch: canvasItemPatchSchema }).strict(),
@@ -424,3 +439,52 @@ export const filesImportBufferInput = z
 
 /** `files.locate`: the attachment whose file went missing. */
 export const filesLocateInput = idSchema
+
+// drawings ---------------------------------------------------------------------------------
+
+/**
+ * The largest scene main stores. Images pasted into Excalidraw live inside the scene's `files`
+ * as data URLs (PRODUCT §3.5), so this is roomier than a note body.
+ */
+export const MAX_SCENE_JSON = 50_000_000
+
+/** A thumbnail is a small PNG (main also checks its size). */
+export const MAX_THUMB_BYTES = 2_000_000
+
+/** An Excalidraw scene: JSON for an object with an `elements` array. */
+export const sceneJsonSchema = z
+  .string()
+  .max(MAX_SCENE_JSON)
+  .refine(
+    (json) => {
+      try {
+        const scene: unknown = JSON.parse(json)
+        return (
+          typeof scene === 'object' &&
+          scene !== null &&
+          Array.isArray((scene as { elements?: unknown }).elements)
+        )
+      } catch {
+        return false
+      }
+    },
+    { message: 'Expected a JSON scene with an elements array' },
+  )
+
+export const drawingIdInput = idSchema
+export const drawingsCreateInput = drawingTitleSchema.optional()
+export const drawingsRenameInput = z.object({ id: idSchema, title: drawingTitleSchema }).strict()
+export const drawingsSaveInput = z
+  .object({
+    id: idSchema,
+    scene: sceneJsonSchema,
+    thumb: z
+      .instanceof(Uint8Array)
+      .refine((d) => d.byteLength > 0 && d.byteLength <= MAX_THUMB_BYTES, {
+        message: 'A thumbnail is a PNG of at most 2 MB',
+      })
+      .nullable(),
+  })
+  .strict()
+/** `placeOnCanvas`: the drawing, and the world point to center its card on. */
+export const drawingsPlaceInput = notesPlaceInput

@@ -1,6 +1,7 @@
 /**
- * Attachment URLs (ARCHITECTURE §3). Files in the vault reach the renderer only through the
- * `sprawl-file://` protocol, never as file paths: `sprawl-file://attachment/<attachmentId>`.
+ * Vault file URLs (ARCHITECTURE §3). Files in the vault reach the renderer only through the
+ * `sprawl-file://` protocol, never as file paths: `sprawl-file://attachment/<attachmentId>` and
+ * a drawing's thumbnail, `sprawl-file://thumb/<drawingId>?v=<updated_at>`.
  */
 
 export const FILE_PROTOCOL = 'sprawl-file'
@@ -19,13 +20,30 @@ export function attachmentUrl(id: string): string {
 
 /** The attachment id in a `sprawl-file://attachment/<id>` URL, or null for any other URL. */
 export function parseAttachmentUrl(url: string): string | null {
+  const route = parseFileUrl(url)
+  return route?.kind === 'attachment' ? route.id : null
+}
+
+const THUMB_PREFIX = `${FILE_PROTOCOL}://thumb/`
+
+/** A drawing's thumbnail; `version` (its `updated_at`) busts the cache after each save. */
+export function thumbUrl(drawingId: string, version: number): string {
+  return `${THUMB_PREFIX}${drawingId}?v=${version}`
+}
+
+/** What a `sprawl-file://` URL asks for, or null for a URL that isn't one of its routes. */
+export type FileRoute = { kind: 'attachment'; id: string } | { kind: 'thumb'; id: string }
+
+export function parseFileUrl(url: string): FileRoute | null {
   let parsed: URL
   try {
     parsed = new URL(url)
   } catch {
     return null
   }
-  if (parsed.protocol !== `${FILE_PROTOCOL}:` || parsed.hostname !== 'attachment') return null
+  if (parsed.protocol !== `${FILE_PROTOCOL}:`) return null
+  const kind = parsed.hostname
+  if (kind !== 'attachment' && kind !== 'thumb') return null
   const id = decodeURIComponent(parsed.pathname.replace(/^\//, ''))
-  return ID.test(id) ? id : null
+  return ID.test(id) ? { kind, id } : null
 }

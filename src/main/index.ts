@@ -14,6 +14,7 @@ import { registerTestHooks } from './ipc/testHooks'
 import { CanvasService } from './services/canvas'
 import { CaptureService, viewCenterOf } from './services/capture'
 import { Clock } from './services/clock'
+import { DrawingsService } from './services/drawings'
 import { FilesService, howToOpen } from './services/files'
 import { LogService } from './services/log'
 import { NotesService, purgeDeleted } from './services/notes'
@@ -94,8 +95,12 @@ function start(): void {
     const notes = new NotesService({ db, now })
     const canvas = new CanvasService({ db, now })
     const log = new LogService({ db, now })
+    const drawings = new DrawingsService({ db, now })
     const files = new FilesService({ db, root: () => vault.info().path, now })
-    handleFileProtocol((id) => files.resolve(id))
+    handleFileProtocol({
+      attachment: (id) => files.resolve(id),
+      thumb: (id) => drawings.thumb(id),
+    })
     /** The attachments E2E runs asked to open (nothing really opens there). */
     const openedFiles: { id: string; how: 'open' | 'reveal' }[] = []
     const openAttachment = (id: string): void => {
@@ -200,6 +205,7 @@ function start(): void {
       notes,
       canvas,
       log,
+      drawings,
       files,
       onReadyToClose: readyToClose,
       openExternal,
