@@ -1,5 +1,6 @@
 import { and, asc, eq, isNull } from 'drizzle-orm'
 import { nanoid } from 'nanoid'
+import { attachmentUrl } from '@shared/attachments'
 import type { NoteColor, RemindOption } from '@shared/constants'
 import { dayKey, deriveRemindAt, normalizeDue } from '@shared/due'
 import type {
@@ -14,7 +15,7 @@ import type {
   NotePatch,
 } from '@shared/types'
 import type { DbHandle } from '../db/client'
-import { deriveBody, textToBody } from '../db/derive'
+import { deriveBody, fileToBody, textToBody, type DerivedBody } from '../db/derive'
 import { noteLinks, notes } from '../db/schema'
 import { setNoteDone } from './log'
 import { countNotes, countOverdue, listNotes, listPinned } from './noteList'
@@ -303,13 +304,33 @@ export function insertNote(handle: DbHandle, note: NewNote, now: number): void {
       .run(note.id, note.copyOf)
     return
   }
-  const body = note.body === undefined ? null : textToBody(note.body)
+  const body =
+    note.file !== undefined
+      ? fileBody(handle, note.file)
+      : note.body === undefined
+        ? null
+        : textToBody(note.body)
   sqlite
     .prepare(
-      `INSERT INTO notes (id, title, color, body_json, body_text, created_at, updated_at)
-       VALUES (@id, @title, @color, @bodyJson, @bodyText, @now, @now)`,
+      `INSERT INTO notes (id, title, color, body_json, body_text, attach_count, created_at,
+                          updated_at)
+       VALUES (@id, @title, @color, @bodyJson, @bodyText, @attachCount, @now, @now)`,
     )
-    .run({ ...base, bodyJson: body?.bodyJson ?? '[]', bodyText: body?.bodyText ?? '' })
+    .run({
+      ...base,
+      bodyJson: body?.bodyJson ?? '[]',
+      bodyText: body?.bodyText ?? '',
+      attachCount: note.file === undefined ? 0 : 1,
+    })
+}
+
+/** The body of a note made from a dropped file: one file block for that attachment. */
+function fileBody(handle: DbHandle, attachmentId: string): DerivedBody {
+  const row = handle.sqlite
+    .prepare('SELECT orig_name FROM attachments WHERE id = ?')
+    .get(attachmentId) as { orig_name: string } | undefined
+  if (!row) throw new Error(`Can't make a note for a missing attachment (${attachmentId})`)
+  return fileToBody({ url: attachmentUrl(attachmentId), name: row.orig_name })
 }
 
 export interface PurgeResult {

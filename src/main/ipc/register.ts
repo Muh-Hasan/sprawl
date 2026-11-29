@@ -1,11 +1,15 @@
+import { readFile, stat } from 'node:fs/promises'
+import { extname } from 'node:path'
 import { BrowserWindow, dialog, ipcMain, shell, type IpcMainInvokeEvent } from 'electron'
 import { z } from 'zod'
 import { IPC, type MainEventName, type MainEvents, type NotificationStatus } from '@shared/api'
+import { MAX_ATTACHMENT_BYTES } from '@shared/attachments'
 import {
   canvasApplyInput,
   captureHeightInput,
   captureSubmitInput,
   filesImportBufferInput,
+  filesLocateInput,
   linksAddInput,
   linksReorderInput,
   linksUpdateInput,
@@ -217,6 +221,31 @@ export function registerIpc({
   handle(IPC.files.importFromBuffer, filesImportBufferInput, ({ name, mime, data }) =>
     files.importFromBuffer(name, mime, data),
   )
+  // The user picks the file in a native dialog, so main reads a path only they chose.
+  handle(IPC.files.locate, filesLocateInput, async (id, event) => {
+    const attachment = files.get(id)
+    if (!attachment) return null
+    const parent = BrowserWindow.fromWebContents(event.sender)
+    const ext = extname(attachment.origName).slice(1)
+    const options: Electron.OpenDialogOptions = {
+      title: `Locate ${attachment.origName}`,
+      properties: ['openFile'],
+      filters: ext
+        ? [
+            { name: ext.toUpperCase(), extensions: [ext] },
+            { name: 'All files', extensions: ['*'] },
+          ]
+        : [],
+    }
+    const result = parent
+      ? await dialog.showOpenDialog(parent, options)
+      : await dialog.showOpenDialog(options)
+    const path = result.canceled ? undefined : result.filePaths[0]
+    if (!path) return null
+    const { size } = await stat(path)
+    if (size > MAX_ATTACHMENT_BYTES) throw new Error('Files can be up to 100 MB')
+    return files.replace(id, new Uint8Array(await readFile(path)))
+  })
 
   // quick capture ------------------------------------------------------------------------
   captureOnly(IPC.capture.submit, captureSubmitInput, ({ mode, text }) => {

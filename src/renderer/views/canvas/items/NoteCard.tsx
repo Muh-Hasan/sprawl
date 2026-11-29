@@ -11,6 +11,7 @@ import { NOTE_SIZE } from '../ops'
 import { CardBody } from './CardBody'
 import { CardChips } from './CardChips'
 import { CardTitle } from './CardTitle'
+import { LIFT, OUTLINE } from './cardStyles'
 import { ResizeHandles } from './ResizeHandles'
 
 interface NoteCardProps {
@@ -18,21 +19,6 @@ interface NoteCardProps {
   /** Below 40% zoom: the title only, with no shadow, to stay fast (UI_SPEC §4.5). */
   simplified: boolean
 }
-
-/**
- * The selection outline (DESIGN_SYSTEM §8), kept 1.5px on screen, 3.5px out, at any zoom. Every
- * card has it, transparent, so selecting fades its color in.
- */
-const OUTLINE =
-  'outline-solid [outline-width:calc(1.5px*var(--inv-zoom,1))] [outline-offset:calc(3.5px*var(--inv-zoom,1))]'
-
-/**
- * The hover lift (DESIGN_SYSTEM §8): 2px up with `--shadow-lift`. While lifted, a 2px strip
- * under the card keeps the pointer on it, or a pointer at the bottom edge would flicker the
- * card up and down.
- */
-const LIFT =
-  'hover:-translate-y-0.5 hover:shadow-(--shadow-lift) hover:after:absolute hover:after:inset-x-0 hover:after:top-full hover:after:h-0.5 hover:after:content-[""] motion-reduce:hover:translate-y-0'
 
 /**
  * A sticky note card (UI_SPEC §4.5): title, a plain-text preview and the note's color. Its

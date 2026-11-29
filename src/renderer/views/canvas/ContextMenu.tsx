@@ -185,14 +185,17 @@ function CardItems({ notes, single, allDone, color, pin }: Omit<CardsTarget, 'ki
           <ContextMenuSeparator />
         </>
       )}
-      <Item
-        testId="menu-duplicate"
-        icon={IconCopy}
-        shortcut={CANVAS_SHORTCUTS.duplicate}
-        onSelect={duplicateSelection}
-      >
-        Duplicate
-      </Item>
+      {/* An image has one card (its file is stored once), so only notes duplicate. */}
+      {notes && (
+        <Item
+          testId="menu-duplicate"
+          icon={IconCopy}
+          shortcut={CANVAS_SHORTCUTS.duplicate}
+          onSelect={duplicateSelection}
+        >
+          Duplicate
+        </Item>
+      )}
       <Item
         testId="menu-front"
         icon={IconArrowUp}

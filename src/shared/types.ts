@@ -42,7 +42,7 @@ export interface CanvasItemInput extends CanvasRect {
   refId: string | null
   /** Link cards only. */
   url: string | null
-  /** A link card's label. */
+  /** A link card's label, or an image card's file name. */
   title: string | null
   z: number
 }
@@ -66,6 +66,8 @@ export interface NewNote {
   body?: string
   /** Copy the body and links of this note (a canvas duplicate, PRODUCT §3.1). */
   copyOf?: string
+  /** An attachment id: the body is a file block for it (a file dropped on the canvas). */
+  file?: string
 }
 
 /** An external URL attached to a note (`note_links`). */

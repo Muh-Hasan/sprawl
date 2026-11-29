@@ -203,6 +203,14 @@ describe('canvas op schemas', () => {
     invalid({ op: 'create', item, note: { id: 'n1', title: '', color: 'sky', copyOf: 'x y' } })
   })
 
+  it('accepts a note made from a dropped file, but not mixed with a body or a copy', () => {
+    const note = { id: 'n1', title: 'Brief.pdf', color: 'stone', file: 'a1' }
+    valid({ op: 'create', item, note })
+    invalid({ op: 'create', item, note: { ...note, body: 'a' } })
+    invalid({ op: 'create', item, note: { ...note, copyOf: 'n0' } })
+    invalid({ op: 'create', item, note: { ...note, file: '../a' } })
+  })
+
   it('takes batches of 1 to 5,000 ops', () => {
     const del = { op: 'delete', id: 'c1' }
     expect(canvasApplyInput.safeParse([del]).success).toBe(true)

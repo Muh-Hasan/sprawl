@@ -15,6 +15,8 @@ import { SPRING } from '@/lib/motion'
 import { CANVAS_SHORTCUTS, shortcutLabel } from '@/lib/shortcuts'
 import { cn } from '@/lib/utils'
 import { useCanvasStore, type CanvasTool } from '@/stores/canvasStore'
+import { viewCenter } from './actions'
+import { pickImages } from './addFiles'
 
 interface ToolDef {
   id: string
@@ -23,6 +25,8 @@ interface ToolDef {
   shortcut: string
   /** The tools that work so far; the rest are shown but inert until their phase. */
   tool?: CanvasTool
+  /** A tool that acts at once instead of staying on (Image opens the file picker). */
+  action?: () => void
   /** A dot in the color the next sticky note gets. */
   dot?: boolean
 }
@@ -44,7 +48,7 @@ const NAV_TOOLS: readonly ToolDef[] = [
   },
 ]
 
-// later: phase-7 Image and Link, phase-8 Drawing.
+// later: phase-7 Link, phase-8 Drawing.
 const CREATE_TOOLS: readonly ToolDef[] = [
   {
     id: 'note',
@@ -55,7 +59,13 @@ const CREATE_TOOLS: readonly ToolDef[] = [
     dot: true,
   },
   { id: 'drawing', label: 'Drawing', icon: IconScribble, shortcut: 'D' },
-  { id: 'image', label: 'Image', icon: IconPhotoPlus, shortcut: 'I' },
+  {
+    id: 'image',
+    label: 'Image',
+    icon: IconPhotoPlus,
+    shortcut: shortcutLabel(CANVAS_SHORTCUTS.toolImage),
+    action: () => pickImages(viewCenter),
+  },
   { id: 'link', label: 'Link', icon: IconLink, shortcut: 'L' },
 ]
 
@@ -67,11 +77,12 @@ const CREATE_TOOLS: readonly ToolDef[] = [
 function ToolButton({ def }: { def: ToolDef }) {
   const active = useCanvasStore((s) => def.tool !== undefined && s.tool === def.tool)
   const setTool = useCanvasStore((s) => s.setTool)
-  const { tool, icon: Icon } = def
+  const { tool, action, icon: Icon } = def
+  const works = tool !== undefined || action !== undefined
   return (
     <HintTooltip
-      label={tool ? def.label : `${def.label} · coming soon`}
-      shortcut={tool ? def.shortcut : undefined}
+      label={works ? def.label : `${def.label} · coming soon`}
+      shortcut={works ? def.shortcut : undefined}
       side="top"
     >
       <Button
@@ -79,9 +90,9 @@ function ToolButton({ def }: { def: ToolDef }) {
         variant="ghost"
         aria-label={def.label}
         aria-pressed={tool ? active : undefined}
-        aria-disabled={tool ? undefined : true}
+        aria-disabled={works ? undefined : true}
         data-active={active || undefined}
-        onClick={tool ? () => setTool(tool) : undefined}
+        onClick={tool ? () => setTool(tool) : action}
         className={cn(
           "relative size-11 rounded-[11px] p-0 text-muted-foreground [&_svg:not([class*='size-'])]:size-[22px]",
           'hover:bg-muted hover:text-foreground dark:hover:bg-muted',

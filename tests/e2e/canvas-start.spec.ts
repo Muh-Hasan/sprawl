@@ -91,16 +91,19 @@ test.describe('the canvas toolbar', () => {
     expect(await toolbar.evaluate((el) => el.clientHeight)).toBe(56)
 
     await expect(window.getByTestId('tool-note-dot')).toBeVisible()
-    await expect(window.getByTestId('tool-image')).toHaveAttribute('aria-disabled', 'true')
+    await expect(window.getByTestId('tool-link')).toHaveAttribute('aria-disabled', 'true')
+    await expect(window.getByTestId('tool-image')).not.toHaveAttribute('aria-disabled')
     // A stepped move, as a real pointer makes: Radix keeps a tooltip open across a single jump.
     const hover = async (testId: string): Promise<void> => {
       const b = (await window.getByTestId(testId).boundingBox())!
       await window.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 8 })
     }
-    await hover('tool-image')
+    await hover('tool-link')
     await expect(
-      window.getByRole('tooltip').filter({ hasText: 'Image · coming soon' }),
+      window.getByRole('tooltip').filter({ hasText: 'Link · coming soon' }),
     ).toBeVisible()
+    await hover('tool-image')
+    await expect(window.getByRole('tooltip').filter({ hasText: 'ImageI' })).toBeVisible()
     await hover('tool-note')
     await expect(window.getByRole('tooltip').filter({ hasText: 'Sticky noteN' })).toBeVisible()
   })

@@ -223,10 +223,11 @@ export const newNoteSchema = z
     color: noteColorSchema,
     body: z.string().max(1_000_000).optional(),
     copyOf: idSchema.optional(),
+    file: idSchema.optional(),
   })
   .strict()
-  .refine((n) => n.body === undefined || n.copyOf === undefined, {
-    message: 'A note is either pasted (body) or a copy (copyOf), not both',
+  .refine((n) => [n.body, n.copyOf, n.file].filter((v) => v !== undefined).length <= 1, {
+    message: 'A note is pasted (body), a copy (copyOf) or a dropped file (file), only one',
   })
 
 export const canvasItemPatchSchema = z
@@ -420,3 +421,6 @@ export const filesImportBufferInput = z
       }),
   })
   .strict()
+
+/** `files.locate`: the attachment whose file went missing. */
+export const filesLocateInput = idSchema
