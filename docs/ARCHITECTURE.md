@@ -363,9 +363,9 @@ src/
     views/
       canvas/      Canvas.tsx, Viewport.ts (pan/zoom math), spatial.ts (culling grid), ItemLayer.tsx,
                    ops.ts (op reduce/invert, snap, resize), actions.ts (canvas commands), camera.ts (gliding zoom),
-                   measure.ts (rendered card heights), fresh.ts, useViewportGestures.ts, useSelectGestures.ts,
+                   measure.ts (rendered card heights), fresh.ts, links.ts (link cards, pasting text), useViewportGestures.ts, useSelectGestures.ts,
                    useSimplified.ts, devSeed.ts (dev only),
-                   items/{NoteCard,CardTitle,CardBody,CardChips,ResizeHandles,DrawingCard,ImageCard,LinkCard}.tsx,
+                   items/{NoteCard,CardTitle,CardBody,CardChips,ResizeHandles,DrawingCard,ImageCard,LinkCard,LinkDraft}.tsx,
                    Toolbar.tsx, SelectionToolbar.tsx, SelectionBox.tsx, Marquee.tsx, ContextMenu.tsx, ZoomControls.tsx, StatusPill.tsx,
                    useCanvasKeys.ts
       list/        ListView.tsx, ListFilters.tsx, NoteRow.tsx, listLogic.ts (due groups, row times), listActions.ts,
@@ -498,7 +498,8 @@ vitest.config.ts
   - `notifications()` returns the notifications that *would* have been shown. In E2E mode `notify.ts` records instead of calling the real `Notification`, so tests don't spam the desktop and stay reliable.
   - `triggerCapture()` opens the capture window as if the global shortcut was pressed (and tells it the fixed clock). Real global shortcuts aren't registered in tests. `captureVisible()` says whether it's shown.
   - `openLink(url)` routes a `sprawl://` link as if a toast was clicked; `checkReminders()` runs a check; `trayState()` is what the tray would show.
-  - The fixture's helpers (`notifications`, `openLink`, `openCapture`, `captureVisible`, `trayState`) wrap these. `openCapture` returns the capture window's page and watches its console too.
+  - `openedFiles()` and `openedUrls()` are the attachments and the links main was asked to open. In E2E mode nothing is opened: `app.openExternal` and a `window.open` of a link are recorded instead of calling `shell.openExternal`.
+  - The fixture's helpers (`notifications`, `openLink`, `openCapture`, `captureVisible`, `trayState`, `openedFiles`, `openedUrls`) wrap these. `openCapture` returns the capture window's page and watches its console too.
   - The tray and start-at-login are disabled in E2E mode, and `keepInTray` is forced off, so closing the window quits the app (otherwise `autosave.spec.ts` and `relaunch.spec.ts` would hang). The capture window doesn't hide on blur.
   - The capture window is the app's second `BrowserWindow`: specs that reach for the main window in main pick it by title (the capture window's is "Sprawl quick capture" from the start), not `getAllWindows()[0]`.
   - The protocol registration (`setAsDefaultProtocolClient`) is skipped, so tests don't change your machine's `sprawl://` handler.
