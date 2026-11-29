@@ -1,6 +1,7 @@
 import { nanoid } from 'nanoid'
 import type { CanvasRect } from '@shared/types'
 import { useCanvasStore } from '@/stores/canvasStore'
+import { canvasHistory } from '@/stores/historyStore'
 import { useDrawingStore } from '@/stores/drawingStore'
 import { useSelectionStore } from '@/stores/selectionStore'
 import { viewCenter, whenCanvasReady } from './actions'
@@ -22,7 +23,7 @@ export function createDrawingIn(rect: CanvasRect): string {
   const id = nanoid()
   const drawingId = nanoid()
   markFresh(id)
-  apply([
+  const step = apply([
     {
       op: 'create',
       item: {
@@ -38,7 +39,7 @@ export function createDrawingIn(rect: CanvasRect): string {
     },
   ])
   revealRect(rect)
-  editDrawing(id, { created: true })
+  editDrawing(id, { created: step })
   return id
 }
 
@@ -50,10 +51,10 @@ export function createDrawingAt(at: Point): string {
 }
 
 /**
- * Opens a drawing card's scene on the canvas (a double-click, or Enter). `created`: the card was
- * made just now, so its snap to the drawing joins the step that made it.
+ * Opens a drawing card's scene on the canvas (a double-click, or Enter). `created`: the undo step
+ * that made the card just now, which its snap joins (and which a drawing left empty undoes).
  */
-export function editDrawing(itemId: string, options?: { created?: boolean }): void {
+export function editDrawing(itemId: string, options?: { created?: number | null }): void {
   const item = useCanvasStore.getState().items.get(itemId)
   if (item?.kind !== 'drawing' || item.refId === null) return
   const selection = useSelectionStore.getState()
@@ -89,4 +90,13 @@ export async function openDrawingOnCanvas(drawingId: string, onCanvas: boolean):
     centerOnRect(renderedRect(item))
     editDrawing(item.id)
   })
+}
+
+/**
+ * A drawing just made and left with nothing drawn goes away again, card and all, and so does the
+ * undo step that made it: opening and closing it leaves no trace.
+ */
+export function discardDrawing(itemId: string, step: number): void {
+  canvasHistory.remove(step)
+  useCanvasStore.getState().apply([{ op: 'delete', id: itemId }], { record: false })
 }

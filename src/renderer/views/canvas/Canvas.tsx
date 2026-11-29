@@ -115,9 +115,7 @@ export function Canvas() {
   const dotsRef = useRef<HTMLDivElement>(null)
   const ready = useCanvasStore((s) => s.ready)
   const grab = useCanvasStore((s) => s.tool === 'hand' || s.spaceHeld)
-  const crosshair = useCanvasStore(
-    (s) => s.tool === 'note' || s.tool === 'drawing' || s.tool === 'link',
-  )
+  const crosshair = useCanvasStore((s) => s.tool === 'note' || s.tool === 'link')
   const panning = useCanvasStore((s) => s.panning)
   const drawing = useDrawingStore((s) => s.editing !== null)
 

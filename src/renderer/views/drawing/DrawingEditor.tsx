@@ -14,6 +14,7 @@ import './drawing.css'
 import { registerFlush } from '@/lib/flushes'
 import { useCanvasStore } from '@/stores/canvasStore'
 import { onDrawingEnd, useDrawingStore } from '@/stores/drawingStore'
+import { discardDrawing } from '../canvas/drawings'
 import { clampZoom, type Point } from '../canvas/Viewport'
 import { createDrawingSaver } from './drawingSave'
 import {
@@ -162,7 +163,12 @@ export default function DrawingEditor({
         const api = apiRef.current
         const card = useCanvasStore.getState().items.get(itemId)
         const live = api?.getSceneElements() ?? []
-        if (!api || !card || live.length === 0) return saver.finish()
+        if (!api || !card || live.length === 0) {
+          await saver.finish()
+          const step = useDrawingStore.getState().created
+          if (card && live.length === 0 && step !== null) discardDrawing(itemId, step)
+          return
+        }
         const from = view.origin()
         const snap = snapCard(from, getCommonBounds(live))
         const dx = from.x - snap.origin.x
@@ -188,7 +194,7 @@ export default function DrawingEditor({
         const { x, y, w, h } = snap.card
         if (!now || (now.x === x && now.y === y && now.w === w && now.h === h)) return
         useCanvasStore.getState().apply([{ op: 'update', id: itemId, patch: snap.card }], {
-          record: !useDrawingStore.getState().created,
+          record: useDrawingStore.getState().created === null,
         })
       }),
     [itemId, saver, view],

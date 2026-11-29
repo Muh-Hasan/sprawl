@@ -54,7 +54,7 @@ test.describe('drawings on the canvas', () => {
     await canvas.ready()
   })
 
-  test('D and a drag start a drawing over the whole canvas; the card snaps to what was drawn', async ({
+  test('D opens a drawing over the whole canvas at once; the card snaps to what was drawn', async ({
     window: page,
     consoleProblems,
   }) => {
@@ -65,18 +65,28 @@ test.describe('drawings on the canvas', () => {
     // Up and left of the empty canvas's start tiles, which take presses of their own.
     const from = await canvas.background()
     await page.mouse.click(from.x, from.y)
+    const editor = page.getByTestId('drawing-editor')
+
+    // D opens a drawing straight away. Leaving it with nothing drawn leaves nothing behind: no
+    // card, no drawing, no undo step.
     await page.keyboard.press('KeyD')
-    await expect(page.getByTestId('tool-drawing')).toHaveAttribute('data-active', 'true')
-    await canvas.dragBetween(from, { x: from.x + 480, y: from.y + 320 })
+    await expect(page.getByTestId('drawing-tool-pen')).toHaveAttribute('aria-pressed', 'true')
+    await expect.poll(async () => (await storedDrawings(canvas)).length).toBe(1)
+    await page.keyboard.press('Escape')
+    await expect(editor).toHaveCount(0)
+    await expect.poll(async () => (await storedDrawings(canvas)).length).toBe(0)
+    await expect(page.getByTestId('drawing-card')).toHaveCount(0)
+    await page.keyboard.press('Control+KeyZ')
+    await expect(page.getByTestId('drawing-card')).toHaveCount(0)
 
     // The drawing and its card are made together; the drawing covers the canvas under its top
     // bar, and the canvas's own controls step aside.
-    const editor = page.getByTestId('drawing-editor')
+    await page.keyboard.press('KeyD')
     await expect(editor).toBeVisible()
     await expect(page.getByTestId('tool-select')).toHaveAttribute('data-active', 'true')
     await expect.poll(async () => (await storedDrawings(canvas)).length).toBe(1)
     const [item] = await storedDrawings(canvas)
-    expect(item).toMatchObject({ w: 480, h: 320 })
+    expect(item).toMatchObject({ w: 640, h: 420 })
     const drawingId = item!.refId!
     const root = (await canvas.root.boundingBox())!
     const bar = (await page.locator('[data-canvas-top-bar]').boundingBox())!
@@ -136,9 +146,9 @@ test.describe('drawings on the canvas', () => {
     window: page,
     consoleProblems,
   }) => {
+    // The toolbar's Drawing opens a drawing at once, in the middle of the view.
     await page.getByTestId('tool-drawing').click()
-    const at = await canvas.pagePoint(400, 300)
-    await page.mouse.click(at.x, at.y)
+    const at = await canvas.center()
     await expect(page.getByTestId('drawing-tool-pen')).toHaveAttribute('aria-pressed', 'true')
 
     // The wheel pans the canvas, not Excalidraw on its own.
@@ -182,15 +192,14 @@ test.describe('drawings on the canvas', () => {
     window: page,
     consoleProblems,
   }) => {
-    // A click with the Drawing tool starts a 640×420 drawing centered there.
+    // The Drawing tool starts a 640×420 drawing in the middle of the view.
     await page.getByTestId('tool-drawing').click()
-    const at = await canvas.pagePoint(400, 300)
-    await page.mouse.click(at.x, at.y)
+    const at = await canvas.center()
     const editor = page.getByTestId('drawing-editor')
     await expect(editor).toBeVisible()
     await expect
       .poll(async () => (await storedDrawings(canvas))[0])
-      .toMatchObject({ x: 80, y: 88, w: 640, h: 420 })
+      .toMatchObject({ w: 640, h: 420 })
     const drawingId = (await storedDrawings(canvas))[0]!.refId!
     // Excalidraw is up once the tool bar shows its tool.
     await expect(page.getByTestId('drawing-tool-pen')).toHaveAttribute('aria-pressed', 'true')

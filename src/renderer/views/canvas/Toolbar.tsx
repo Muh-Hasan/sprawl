@@ -16,6 +16,7 @@ import { CANVAS_SHORTCUTS, shortcutLabel } from '@/lib/shortcuts'
 import { cn } from '@/lib/utils'
 import { useCanvasStore, type CanvasTool } from '@/stores/canvasStore'
 import { viewCenter } from './actions'
+import { newDrawing } from './drawings'
 import { pickImages } from './addFiles'
 
 interface ToolDef {
@@ -23,9 +24,12 @@ interface ToolDef {
   label: string
   icon: TablerIcon
   shortcut: string
-  /** A tool that stays on until it's used (Select, Hand, Note, Drawing, Link). */
+  /** A tool that stays on until it's used (Select, Hand, Note, Link). */
   tool?: CanvasTool
-  /** A tool that acts at once instead of staying on (Image opens the file picker). */
+  /**
+   * A tool that acts at once instead of staying on: Drawing starts drawing over the canvas, Image
+   * opens the file picker.
+   */
   action?: () => void
   /** A dot in the color the next sticky note gets. */
   dot?: boolean
@@ -62,7 +66,7 @@ const CREATE_TOOLS: readonly ToolDef[] = [
     label: 'Drawing',
     icon: IconScribble,
     shortcut: shortcutLabel(CANVAS_SHORTCUTS.toolDrawing),
-    tool: 'drawing',
+    action: newDrawing,
   },
   {
     id: 'image',

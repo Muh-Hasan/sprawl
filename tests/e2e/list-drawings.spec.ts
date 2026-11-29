@@ -153,11 +153,12 @@ test.describe('drawings in the List', () => {
     await page.getByTestId('palette-command-new-drawing').click()
     await expect(page.getByTestId('drawing-editor')).toBeVisible()
     await expect.poll(async () => (await storedDrawings(canvas)).length).toBe(2)
-    // Ctrl+Shift+D does nothing while a drawing is open.
+    // Ctrl+Shift+D does nothing while a drawing is open. Leaving the new one empty takes it
+    // away again.
     await page.keyboard.press('Control+Shift+KeyD')
     await page.keyboard.press('Escape')
     await expect(page.getByTestId('drawing-editor')).toHaveCount(0)
-    expect((await storedDrawings(canvas)).length).toBe(2)
+    await expect.poll(async () => (await storedDrawings(canvas)).length).toBe(1)
     expect(consoleProblems).toEqual([])
   })
 })

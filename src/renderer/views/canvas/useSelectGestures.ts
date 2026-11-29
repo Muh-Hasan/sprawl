@@ -128,12 +128,11 @@ export function useSelectGestures(ref: RefObject<HTMLElement | null>): void {
         useLinkDraft.getState().open(linkRectAt(startWorld))
         canvas.getState().setTool('select')
         return
-      } else if (canvas.getState().tool === 'note' || canvas.getState().tool === 'drawing') {
+      } else if (canvas.getState().tool === 'note') {
         // Cancelling the press keeps the browser from moving focus away from the new card.
         e.preventDefault()
         s.clear()
-        const shape = canvas.getState().tool === 'note' ? 'note' : 'drawing'
-        drag = { kind: 'draw', pointer, startScreen: local(e), startWorld, drawn: false, shape }
+        drag = { kind: 'draw', pointer, startScreen: local(e), startWorld, drawn: false }
       } else {
         const base = e.shiftKey ? s.selected : new Set<string>()
         if (!e.shiftKey) s.clear()

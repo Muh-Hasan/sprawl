@@ -4,7 +4,7 @@ import { onDrawingEnd, useDrawingStore } from '../../../../src/renderer/stores/d
 describe('drawingStore', () => {
   beforeEach(() => {
     vi.useFakeTimers()
-    useDrawingStore.setState({ editing: null, created: false, fullScreen: false, closing: false })
+    useDrawingStore.setState({ editing: null, created: null, fullScreen: false, closing: false })
   })
   afterEach(() => {
     vi.useRealTimers()
@@ -14,8 +14,8 @@ describe('drawingStore', () => {
     let release!: () => void
     const settle = vi.fn(() => new Promise<void>((resolve) => (release = resolve)))
     const off = onDrawingEnd(settle)
-    useDrawingStore.getState().start('card-1', { created: true })
-    expect(useDrawingStore.getState()).toMatchObject({ editing: 'card-1', created: true })
+    useDrawingStore.getState().start('card-1', { created: 7 })
+    expect(useDrawingStore.getState()).toMatchObject({ editing: 'card-1', created: 7 })
 
     useDrawingStore.getState().stop()
     useDrawingStore.getState().stop()
@@ -26,7 +26,7 @@ describe('drawingStore', () => {
     await vi.runAllTimersAsync()
     expect(useDrawingStore.getState()).toMatchObject({
       editing: null,
-      created: false,
+      created: null,
       closing: false,
     })
     off()

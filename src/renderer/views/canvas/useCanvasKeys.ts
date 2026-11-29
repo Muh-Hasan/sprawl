@@ -18,6 +18,7 @@ import {
 import { addFilesToCanvas, pickImages, transferFiles } from './addFiles'
 import { pasteText } from './links'
 import { zoomReset, zoomStep, zoomToFit } from './camera'
+import { newDrawing } from './drawings'
 import { pointerWorld } from './pointer'
 import { seedCards, SEED_SHORTCUT } from './devSeed'
 
@@ -66,7 +67,7 @@ export function useCanvasKeys(): void {
       [CANVAS_SHORTCUTS.toolSelect, () => canvas.getState().setTool('select')],
       [CANVAS_SHORTCUTS.toolHand, () => canvas.getState().setTool('hand')],
       [CANVAS_SHORTCUTS.toolNote, () => canvas.getState().setTool('note')],
-      [CANVAS_SHORTCUTS.toolDrawing, () => canvas.getState().setTool('drawing')],
+      [CANVAS_SHORTCUTS.toolDrawing, newDrawing],
       [CANVAS_SHORTCUTS.toolImage, () => pickImages(viewCenter)],
       [CANVAS_SHORTCUTS.toolLink, () => canvas.getState().setTool('link')],
       [CANVAS_SHORTCUTS.newNote, () => createNoteAt(viewCenter(), { edit: true })],
@@ -102,7 +103,7 @@ export function useCanvasKeys(): void {
         if (useUiStore.getState().openNoteId !== null) return
         const { gesture, cancelGesture, clear } = sel.getState()
         if (gesture === 'move' || gesture === 'resize') cancelGesture()
-        else if (s.tool === 'note' || s.tool === 'drawing' || s.tool === 'link') s.setTool('select')
+        else if (s.tool === 'note' || s.tool === 'link') s.setTool('select')
         else clear()
         return
       }
