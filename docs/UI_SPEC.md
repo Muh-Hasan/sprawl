@@ -95,7 +95,8 @@ When the canvas has no cards at all, a start screen floats in the middle of the 
 - Six 44×44 tool buttons with 22px icons and an 11px radius: Select, Hand │ Sticky note, Drawing, Image, Link. There's a 1px × 24px divider after Hand.
 - The **active tool** is filled white: `--primary` background with a `--primary-foreground` icon. The others are `--muted-foreground` and get a `--muted` background on hover.
 - The Sticky note tool has an 8px dot (radius 3, a 2px `--popover` ring) at its bottom right in the color a new note gets (stone).
-- Tools that aren't built yet (Drawing in phase 8, Image and Link in phase 7) are dimmed to 40% and `aria-disabled`, and stay hoverable: their tooltip says "Image · coming soon".
+- Tools that aren't built yet (Drawing in phase 8, Link in phase 7) are dimmed to 40% and `aria-disabled`, and stay hoverable: their tooltip says "Link · coming soon".
+- **Image tool** (I, testid `tool-image`): opens the Windows file picker for images (several at once). The chosen images become image cards in the middle of the view, the first centered and the rest 40px down and right. It doesn't stay on: the tool stays Select.
 - **Note tool:** a click places a default-size note there; a click-and-drag draws the note at the dragged size (snapped, within the note size limits), shown as a dashed card-shaped outline while dragging. Either way the title is focused and the tool goes back to Select.
 - Each tooltip opens above the button and shows the label and its single-key shortcut.
 
@@ -142,9 +143,13 @@ When the canvas has no cards at all, a start screen floats in the middle of the 
 - Double-clicking opens the editor.
 
 ### 4.7 Image card
-- Uses the natural aspect ratio, with a default longest side of 320. Radius 10 with overflow hidden, a 1px `--border` and no padding.
-- On hover, a bottom gradient bar (`linear-gradient(transparent, rgb(0 0 0 / .7))`) shows the file name in `text-2xs`.
-- Double-clicking opens a lightbox (a fullscreen overlay with `rgb(0 0 0 / .9)` background and the image fit to the window; Esc closes it).
+- Uses the natural aspect ratio, with a default longest side of 320. Radius 10 with overflow hidden, a 1px `--border` and no padding, on `--inset` while it loads. The image covers the card. testid `image-card` (`image-card-img`).
+- Made by dropping or pasting images on the canvas, or with the Image tool. A drop lands centered on the drop point, a paste under the pointer (or in the middle of the view). An image that's already on the canvas isn't added again: its card is selected and the view glides to it, with the toast "That image is already on the canvas".
+- On hover, a bottom gradient bar (`linear-gradient(transparent, rgb(0 0 0 / .7))`) shows the file name in `text-2xs` (`image-card-name`). Below 40% zoom there's no bar and no shadow.
+- It selects, moves, lifts on hover and pops in like a note card. The corner handles resize it **keeping its aspect ratio** (each side 48–2,000; snapping puts the dragged corner's x on the grid). There's no selection toolbar; the context menu has Bring to front, Send to back and Delete (no Duplicate: an image has one card).
+- Double-clicking opens a lightbox (a fullscreen overlay with `rgb(0 0 0 / .9)` background and the image fit to the window with 40px to spare; Esc or a click closes it). testids `image-lightbox`, `image-lightbox-img`.
+- **File missing** (`image-missing`, PRODUCT §5): when the image can't be loaded (its file left the vault), the card shows `--card` with a 24px `IconPhotoOff` in muted, "File missing" in `text-sm` 500, the file name in `text-2xs` subtle, and two small buttons: **Locate…** (secondary, `image-locate`) opens the Windows file picker and copies the chosen file back into the vault, and the image shows again; **Remove** (ghost, `image-remove`) deletes the card, with "Deleted · Undo".
+- Dropping or pasting any other file on the canvas makes a note titled with the file name whose body is a file block for it (its card shows the attachments chip). A file pasted while writing in a card goes to the canvas the same way.
 
 ### 4.8 Link card
 - 260×56. `--card` background, border, radius 10, padding 10px 12px.
@@ -167,7 +172,7 @@ When the canvas has no cards at all, a start screen floats in the middle of the 
 Artboard: `MenusToasts`. 260px wide, in the shared menu style (DESIGN_SYSTEM §7). Every item has a 16px Tabler icon on the left and, where it has one, its shortcut on the right with spaces between the keys ("Ctrl Enter") in Geist Mono `text-kbd` `--subtle-foreground`.
 
 Items in order: Open (`IconArrowsDiagonal`, Enter) · Mark done (`IconCheck`, Ctrl Enter) · Due date… (`IconCalendar`) · Pin to sidebar (`IconPin`; Unpin from sidebar with `IconPinnedOff`) · Color (`IconPalette`; a label, not an item) with the six swatches inline under it: 18px circles in 26px items, indented to the labels, the selection's own color ringed in `--foreground` · ─ · Duplicate (`IconCopy`, Ctrl D) · Bring to front (`IconArrowUp`, Ctrl ]) · Send to back (`IconArrowDown`, Ctrl [) · ─ · Delete (`IconTrash`, Del, destructive text and icon). testids `menu-open`, `menu-done`, `menu-due`, `menu-pin`, `menu-color` (the label), `menu-color-<color>`, `menu-duplicate`, `menu-front`, `menu-back`, `menu-delete`.
-- Note-only items (Mark done, Color, Due date…, Pin) are hidden for other card kinds; Open, Due date… and Pin only show for a single note (testid `menu-pin`). With a multi-selection, the menu applies to every selected item. Right-clicking an unselected card selects just that card first.
+- Note-only items (Mark done, Color, Due date…, Pin, Duplicate) are hidden for other card kinds; Open, Due date… and Pin only show for a single note (testid `menu-pin`). With a multi-selection, the menu applies to every selected item. Right-clicking an unselected card selects just that card first.
 - Items appear in the phase that makes them work: phase 3 has Color, Duplicate, Bring to front, Send to back and Delete; Open and Due date… come in phase 4, Mark done in phase 5, New drawing here in phase 8. The selection toolbar repeats the quick actions; the menu stays as the full list.
 - **Mark done** applies to every selected note and reads **Mark not done** when they're all done (only possible with "Show done" on). Ctrl+Enter on the canvas does the same. Marking done shows "Marked done · Undo".
 - On empty canvas: New note here (`IconPlus`) · New drawing here · Paste (`IconClipboard`, Ctrl V) · ─ · Zoom to fit (`IconArrowsMaximize`, Shift 1). testids `menu-new-note`, `menu-paste`, `menu-fit`.
@@ -396,6 +401,6 @@ Artboard: `Shortcuts`. It opens with `?` (Shift+/), but only while nothing is be
 - **Header** (22px top, 18px bottom, 28px side padding, a 1px `--border` below): "Keyboard shortcuts" in `text-lg` 600. On the right: "Everything also works with the mouse. Ctrl K finds any action." in `text-xs` subtle, then a 32px close button (`IconX`, tooltip "Close" with Esc; testid `shortcuts-sheet-close`).
 - **Body:** three columns 32px apart (24px top, 28px sides and bottom). Each group has a `text-xs` 600 muted heading 10px above its rows. Rows are 36px with a hairline below: the label in `text-sm`, then each key as a 24px `kbd` (at least 24px wide, 6px radius, `--muted` with a `--border` hairline, Geist Mono `text-kbd`). testid `shortcut-<id>` per row.
   - **Everywhere:** Search and commands (Ctrl K) · New note (Ctrl N) · Quick capture (its current combo, read when the sheet opens) · Canvas · List · Log (Ctrl, 1 2 3) · Toggle sidebar (Ctrl \) · Text size (Ctrl, Shift, + − 0) · Settings (Ctrl ,) · This sheet (?).
-  - **Canvas:** Select · Hand (V, H) · Sticky note (N) · Pan (Space, drag) · Zoom in · out · reset (Ctrl, + − 0) · Zoom to fit (Shift 1) · Select all (Ctrl A) · Duplicate (Ctrl D) · Front · back (Ctrl, ] [) · Undo (Ctrl Z) · Redo (Ctrl Shift Z) · Delete (Del).
+  - **Canvas:** Select · Hand (V, H) · Sticky note (N) · Image (I) · Pan (Space, drag) · Zoom in · out · reset (Ctrl, + − 0) · Zoom to fit (Shift 1) · Select all (Ctrl A) · Duplicate (Ctrl D) · Front · back (Ctrl, ] [) · Undo (Ctrl Z) · Redo (Ctrl Shift Z) · Delete (Del).
   - **Notes and log:** Open selected note (Enter) · Mark done (Ctrl Enter) · Full page (Ctrl Shift Enter) · Close · step back (Esc) · Block menu (/) · Checklist item ([ ]) · Previous · next day (Ctrl, [ ]).
-  - *later: phase-7 adds the Image and Link tools (I, L), phase-8 New drawing (Ctrl Shift D) and the Drawing tool (D), and phase-9 linking with `[[`.*
+  - *later: phase-7 adds the Link tool (L), phase-8 New drawing (Ctrl Shift D) and the Drawing tool (D), and phase-9 linking with `[[`.*
