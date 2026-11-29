@@ -1,5 +1,5 @@
 import { existsSync, readdirSync, readFileSync, rmSync } from 'node:fs'
-import { join } from 'node:path'
+import { join, resolve, sep } from 'node:path'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { openDatabase, type DbHandle } from '../../../../src/main/db/client'
 import {
@@ -141,7 +141,8 @@ describe('paths', () => {
   })
 
   it('keeps paths inside the vault attachments folder', () => {
-    const vault = join('C:', 'Users', 'me', 'Sprawl')
+    // An absolute path on this OS (CI's unit job runs on Linux).
+    const vault = resolve(sep, 'Users', 'me', 'Sprawl')
     expect(insideVault(vault, 'attachments/2026/11/a.png')).toBe(
       join(vault, 'attachments', '2026', '11', 'a.png'),
     )
