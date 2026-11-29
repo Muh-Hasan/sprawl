@@ -3,6 +3,8 @@ import type { CanvasItem } from '@shared/types'
 import { canvasGrid, useCanvasStore } from '@/stores/canvasStore'
 import { useSelectionStore } from '@/stores/selectionStore'
 import { ImageCard } from './items/ImageCard'
+import { LinkCard } from './items/LinkCard'
+import { LinkDraft } from './items/LinkDraft'
 import { NoteCard } from './items/NoteCard'
 import { SelectionBox } from './SelectionBox'
 import { useSimplified } from './useSimplified'
@@ -59,8 +61,10 @@ function Card({ item, simplified }: { item: CanvasItem; simplified: boolean }) {
       return <NoteCard item={item} simplified={simplified} />
     case 'image':
       return <ImageCard item={item} simplified={simplified} />
+    case 'link':
+      return <LinkCard item={item} simplified={simplified} />
     default:
-      // later: phase-7 link cards, phase-8 drawing cards.
+      // later: phase-8 drawing cards.
       return null
   }
 }
@@ -76,6 +80,7 @@ export function ItemLayer() {
         const item = items.get(id)
         return item ? <Card key={id} item={item} simplified={simplified} /> : null
       })}
+      <LinkDraft />
       <SelectionBox />
     </>
   )

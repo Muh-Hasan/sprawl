@@ -39,6 +39,9 @@ export function imageCardSize(natural: { width: number; height: number } | null)
     : { w: fit(longest * ratio), h: longest }
 }
 
+/** A link card's size (UI_SPEC §4.8). It isn't resized. */
+export const LINK_SIZE = { w: 260, h: 60 } as const
+
 /** Moves and resizes snap to the 8px grid unless Alt is held (PRODUCT §3.1). */
 export { SNAP_GRID }
 

@@ -111,8 +111,8 @@ export function createNoteIn(
 
 /**
  * Pasted text becomes a note: the first line is the title, the rest the body. It lands under
- * the pointer (or in the middle of the view), and a paste onto a card fans out from it.
- * later: phase-7 turns a pasted URL into a link card instead.
+ * the pointer (or in the middle of the view), and a paste onto a card fans out from it. A
+ * pasted link is a link card instead (`links.ts pasteText`).
  */
 export function createNoteFromText(text: string, at: Point = pointerWorld() ?? viewCenter()) {
   const lines = text.replace(/\r\n?/g, '\n').split('\n')

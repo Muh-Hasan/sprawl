@@ -48,7 +48,7 @@ const NAV_TOOLS: readonly ToolDef[] = [
   },
 ]
 
-// later: phase-7 Link, phase-8 Drawing.
+// later: phase-8 Drawing.
 const CREATE_TOOLS: readonly ToolDef[] = [
   {
     id: 'note',
@@ -66,7 +66,13 @@ const CREATE_TOOLS: readonly ToolDef[] = [
     shortcut: shortcutLabel(CANVAS_SHORTCUTS.toolImage),
     action: () => pickImages(viewCenter),
   },
-  { id: 'link', label: 'Link', icon: IconLink, shortcut: 'L' },
+  {
+    id: 'link',
+    label: 'Link',
+    icon: IconLink,
+    shortcut: shortcutLabel(CANVAS_SHORTCUTS.toolLink),
+    tool: 'link',
+  },
 ]
 
 /**
