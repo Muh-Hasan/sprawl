@@ -5,6 +5,7 @@ import {
   canvasApplyInput,
   captureHeightInput,
   captureSubmitInput,
+  filesImportBufferInput,
   linksAddInput,
   linksReorderInput,
   linksUpdateInput,
@@ -32,6 +33,7 @@ import {
 } from '@shared/schemas'
 import type { CaptureService } from '../services/capture'
 import type { CanvasService } from '../services/canvas'
+import type { FilesService } from '../services/files'
 import type { LogService } from '../services/log'
 import type { NotesService } from '../services/notes'
 import type { SettingsService } from '../services/settings'
@@ -69,6 +71,7 @@ export interface IpcDeps {
   notes: NotesService
   canvas: CanvasService
   log: LogService
+  files: FilesService
   /** The renderer of `sender`'s window has saved everything (the close handshake). */
   onReadyToClose: (sender: Electron.WebContents) => void
   capture: CaptureService
@@ -100,6 +103,7 @@ export function registerIpc({
   notes,
   canvas,
   log,
+  files,
   onReadyToClose,
   capture,
   isCaptureWindow,
@@ -208,6 +212,11 @@ export function registerIpc({
   handle(IPC.log.daysWithEntries, logMonthInput, (month) => log.daysWithEntries(month))
   handle(IPC.log.carriedOver, logDayInput, (day) => log.carriedOver(day))
   handle(IPC.log.streak, logDayInput, (day) => log.streak(day))
+
+  // files --------------------------------------------------------------------------------
+  handle(IPC.files.importFromBuffer, filesImportBufferInput, ({ name, mime, data }) =>
+    files.importFromBuffer(name, mime, data),
+  )
 
   // quick capture ------------------------------------------------------------------------
   captureOnly(IPC.capture.submit, captureSubmitInput, ({ mode, text }) => {

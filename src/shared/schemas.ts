@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { MAX_ATTACHMENT_BYTES } from './attachments'
 import { NOTE_COLORS, PANEL_WIDTH, REMIND_OPTIONS } from './constants'
 import { isValidAccelerator } from './accelerator'
 import { DEFAULT_TEXT_SIZE, TEXT_SIZES } from './textSize'
@@ -400,3 +401,22 @@ export const pauseNotificationsInput = z
   .max(24 * 60)
 
 export const shortcutPausedInput = z.boolean()
+
+// files ------------------------------------------------------------------------------------
+
+/**
+ * `files.importFromBuffer`: a pasted or dropped file's bytes, its name and the type the browser
+ * gave it (often empty; main then goes by the extension).
+ */
+export const filesImportBufferInput = z
+  .object({
+    name: z.string().trim().min(1).max(255),
+    mime: z.string().max(255),
+    data: z
+      .instanceof(Uint8Array)
+      .refine((d) => d.byteLength > 0, { message: 'The file is empty' })
+      .refine((d) => d.byteLength <= MAX_ATTACHMENT_BYTES, {
+        message: 'Files can be up to 100 MB',
+      }),
+  })
+  .strict()

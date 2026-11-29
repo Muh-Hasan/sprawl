@@ -1,5 +1,6 @@
 import type { SettingKey, Settings } from './schemas'
 import type {
+  Attachment,
   CanvasApplyResult,
   CanvasItem,
   CanvasOp,
@@ -101,6 +102,14 @@ export interface CanvasAPI {
   apply(ops: CanvasOp[]): Promise<CanvasApplyResult>
 }
 
+export interface FilesAPI {
+  /**
+   * Copies a pasted or dropped file into the vault's attachments (or reuses the attachment that
+   * already has the same bytes). Its `url` is what an image or file block points at.
+   */
+  importFromBuffer(name: string, mime: string, data: Uint8Array): Promise<Attachment>
+}
+
 export interface LogAPI {
   /** A day's entries (`YYYY-MM-DD`), in time order. */
   day(day: string): Promise<LogDay>
@@ -169,6 +178,7 @@ export interface SprawlAPI {
   notes: NotesAPI
   canvas: CanvasAPI
   log: LogAPI
+  files: FilesAPI
   capture: CaptureAPI
   system: SystemAPI
   /** Subscribes to a main-process event. Returns the unsubscribe function. */
@@ -222,6 +232,9 @@ export const IPC = {
     daysWithEntries: 'log:daysWithEntries',
     carriedOver: 'log:carriedOver',
     streak: 'log:streak',
+  },
+  files: {
+    importFromBuffer: 'files:importFromBuffer',
   },
   capture: {
     submit: 'capture:submit',
