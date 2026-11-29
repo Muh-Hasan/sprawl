@@ -20,6 +20,8 @@ export interface TestHooks {
   captureVisible(): boolean
   /** The attachments asked to open, in order, and how (E2E never opens them for real). */
   openedFiles(): { id: string; how: 'open' | 'reveal' }[]
+  /** The links asked to open in the browser, in order (E2E never opens them for real). */
+  openedUrls(): string[]
 }
 
 declare global {

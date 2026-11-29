@@ -1,5 +1,5 @@
 import { join } from 'node:path'
-import { BrowserWindow, screen, shell } from 'electron'
+import { BrowserWindow, screen } from 'electron'
 import { parseAttachmentUrl } from '@shared/attachments'
 import { APP_BG, TITLE_BAR_HEIGHT, TITLE_BAR_SYMBOL, WINDOW_MIN } from '@shared/constants'
 import { isAllowedExternalUrl } from '@shared/schemas'
@@ -19,6 +19,8 @@ export interface MainWindowOptions {
   textSize: TextSize
   /** Opens an attachment's file in its app (a file block's Open button `window.open`s its URL). */
   openAttachment: (id: string) => void
+  /** Opens an allowed URL in the browser (a link `window.open`ed by the renderer). */
+  openExternal: (url: string) => Promise<void>
 }
 
 /** How much of an E2E window shows at the right edge of the screen; the rest hangs past it. */
@@ -41,6 +43,7 @@ export function createMainWindow({
   hidden = false,
   textSize,
   openAttachment,
+  openExternal,
 }: MainWindowOptions): BrowserWindow {
   const restored = initialBounds(
     saved,
@@ -90,7 +93,7 @@ export function createMainWindow({
   win.webContents.setWindowOpenHandler(({ url }) => {
     const attachmentId = parseAttachmentUrl(url)
     if (attachmentId) openAttachment(attachmentId)
-    else if (isAllowedExternalUrl(url)) void shell.openExternal(url)
+    else if (isAllowedExternalUrl(url)) void openExternal(url)
     return { action: 'deny' }
   })
   win.webContents.on('will-navigate', (event, url) => {
