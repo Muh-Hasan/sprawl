@@ -4,7 +4,7 @@ import { onDrawingEnd, useDrawingStore } from '../../../../src/renderer/stores/d
 describe('drawingStore', () => {
   beforeEach(() => {
     vi.useFakeTimers()
-    useDrawingStore.setState({ editing: null, created: null, fullScreen: false, closing: false })
+    useDrawingStore.setState({ editing: null, created: null, closing: false })
   })
   afterEach(() => {
     vi.useRealTimers()

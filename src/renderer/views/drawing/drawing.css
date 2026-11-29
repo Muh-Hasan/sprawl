@@ -1,43 +1,55 @@
 /*
  * Excalidraw, themed to Sprawl (UI_SPEC §4.6). Every color comes from the theme variables in
- * globals.css; this file only maps Excalidraw's own variables onto them and hides its UI, which
- * Sprawl's drawing tool bar replaces. Loaded with the lazy drawing chunk.
+ * globals.css; this file maps Excalidraw's own variables onto them, so its tool bar, properties
+ * panel, zoom and menus look like Sprawl's: monochrome, with white for what's picked. Its dark
+ * mode inverts the scene as on excalidraw.com, so drawings look as they do there. Loaded with
+ * the drawing chunk.
  */
 
 .sprawl-drawing .excalidraw,
 .sprawl-drawing .excalidraw.theme--dark {
-  /*
-   * No dark-mode inversion: the scene is drawn in the colors it stores, so the inks show as
-   * picked and the thumbnail matches the scene.
-   */
-  --theme-filter: none;
-  /* The selection box and handles: white, like a card's (DESIGN_SYSTEM §8). */
-  --color-selection: var(--selection);
+  /* What's picked: white, like the canvas toolbar's active tool (DESIGN_SYSTEM §8). */
   --color-primary: var(--foreground);
   --color-primary-darker: var(--foreground);
   --color-primary-darkest: var(--foreground);
   --color-primary-light: var(--muted);
-  --ui-font: var(--font-sans);
+  --color-primary-hover: var(--foreground);
+  --color-brand-hover: var(--foreground);
+  --color-brand-active: var(--foreground);
+  --color-surface-primary-container: var(--foreground);
+  --color-on-primary-container: var(--background);
+  --color-selection: var(--selection);
+  --focus-highlight-color: var(--ring);
+  /* Its islands (tool bar, properties panel, menus) on Sprawl's popover surface. */
   --island-bg-color: var(--popover);
   --popup-bg-color: var(--popover);
+  --color-surface-lowest: var(--background);
+  --color-surface-low: var(--popover);
+  --color-surface-mid: var(--muted);
+  --color-surface-high: var(--muted);
   --default-border-color: var(--border);
   --button-hover-bg: var(--muted);
+  --button-gray-1: var(--muted);
+  --button-gray-2: var(--muted);
+  --ui-font: var(--font-sans);
+  --border-radius-lg: 12px;
   background: transparent;
   font-family: var(--font-sans);
 }
 
 /*
- * Excalidraw's menus, tool bar, footer, hints and welcome screen: in its desktop layout
- * (`layer-ui__wrapper`) and in the compact one it switches to in a small card (top and bottom
- * bars).
+ * What Sprawl does itself or leaves out: its main menu (theme, background, files, export), the
+ * library (it fetches from the web), its help button and its loading screen (the editor fades
+ * in once the scene is up instead).
  */
-.sprawl-drawing .excalidraw .layer-ui__wrapper,
-.sprawl-drawing .excalidraw .FixedSideContainer,
-.sprawl-drawing .excalidraw .App-bottom-bar {
+.sprawl-drawing .excalidraw .LoadingMessage,
+.sprawl-drawing .excalidraw .main-menu-trigger,
+.sprawl-drawing .excalidraw .default-sidebar-trigger,
+.sprawl-drawing .excalidraw .help-icon {
   display: none;
 }
 
-/* Its focus ring: the drawing frame already shows where the keys go. */
+/* Its focus ring: the frame already shows where the keys go. */
 .sprawl-drawing .excalidraw:focus-visible {
   outline: none;
 }

@@ -10,7 +10,7 @@ async function storedDrawings(canvas: CanvasPage): Promise<CanvasItem[]> {
 
 /** Draws a short pen stroke around a page point, then ends drawing with Done. */
 async function sketchAndFinish(page: Page, at: { x: number; y: number }): Promise<void> {
-  await expect(page.getByTestId('drawing-tool-pen')).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByTestId('toolbar-freedraw')).toBeChecked()
   await page.mouse.move(at.x - 60, at.y - 30)
   await page.mouse.down()
   await page.mouse.move(at.x + 60, at.y + 30, { steps: 10 })
@@ -65,7 +65,7 @@ test.describe('drawings in the List', () => {
     // A click opens it on the canvas, drawing.
     await tile.click()
     await expect(page.getByTestId('drawing-editor')).toBeVisible()
-    await expect(page.getByTestId('drawing-tool-select')).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.getByTestId('toolbar-selection')).toBeChecked()
     await page.keyboard.press('Escape')
     await expect(page.getByTestId('drawing-editor')).toHaveCount(0)
     expect(consoleProblems).toEqual([])

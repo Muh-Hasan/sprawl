@@ -6,7 +6,6 @@ import {
   thumbDimensions,
   type DrawingSnapshot,
 } from '../../../../../src/renderer/views/drawing/drawingSave'
-import { inkOfColor, toolOfType } from '../../../../../src/renderer/views/drawing/inks'
 
 describe('thumbDimensions', () => {
   it('scales a big scene down to 480px on its longest side', () => {
@@ -21,16 +20,6 @@ describe('thumbDimensions', () => {
     expect(thumbDimensions(200, 144)).toEqual({ width: 200, height: 144, scale: 1 })
     expect(thumbDimensions(480, 10)).toEqual({ width: 480, height: 10, scale: 1 })
     expect(thumbDimensions(0, 0)).toEqual({ width: 1, height: 1, scale: 1 })
-  })
-})
-
-describe('inks and tools', () => {
-  it('maps the active tool and stroke color to the tool bar', () => {
-    expect(toolOfType('freedraw')).toBe('pen')
-    expect(toolOfType('selection')).toBe('select')
-    expect(toolOfType('diamond')).toBeNull()
-    expect(inkOfColor('#E9C46A')).toBe('sand')
-    expect(inkOfColor('#1e1e1e')).toBeNull()
   })
 })
 

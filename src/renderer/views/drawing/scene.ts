@@ -3,31 +3,15 @@ import type {
   AppState,
   BinaryFiles,
   ExcalidrawInitialDataState,
-  NormalizedZoomValue,
 } from '@excalidraw/excalidraw/types'
 import type { OrderedExcalidrawElement } from '@excalidraw/excalidraw/element/types'
 import { thumbDimensions, type DrawingSnapshot } from './drawingSave'
-import { DRAWING_INKS } from './inks'
-import { SCENE_PADDING, type SceneScroll } from './sceneFrame'
+import { SCENE_PADDING } from './sceneFrame'
 
 /*
  * The open drawing's scene going in and out of Excalidraw (part of the lazy drawing chunk):
- * loading it in view, and taking snapshots to save.
+ * loading it, and taking snapshots to save.
  */
-
-/** Scene styling for new elements: clean lines in the white ink (UI_SPEC §4.6). */
-const NEW_ELEMENTS: Partial<AppState> = {
-  currentItemStrokeColor: DRAWING_INKS[0].color,
-  currentItemBackgroundColor: 'transparent',
-  currentItemRoughness: 0,
-  currentItemStrokeWidth: 2,
-  currentItemRoundness: 'round',
-}
-
-/** Excalidraw's scroll and zoom, as its app state takes them. */
-export function scrollState({ scrollX, scrollY, zoom }: SceneScroll) {
-  return { scrollX, scrollY, zoom: { value: zoom as NormalizedZoomValue } }
-}
 
 /** Waits (briefly) for an image to be decoded, so it shows the moment it's put on screen. */
 export async function decoded(url: string | null | undefined): Promise<void> {
@@ -39,13 +23,15 @@ export async function decoded(url: string | null | undefined): Promise<void> {
 }
 
 /**
- * The saved scene, ready for Excalidraw, in view where the canvas shows its card (`view`, read
- * once it's loaded). The background is transparent, so the canvas shows through.
+ * A drawing just made: empty, so Excalidraw opens with it at once instead of waiting for main.
+ * The background is transparent, so the editor's own shows through.
  */
-export async function loadScene(
-  drawingId: string,
-  view: () => SceneScroll,
-): Promise<ExcalidrawInitialDataState> {
+export function emptyScene(): ExcalidrawInitialDataState {
+  return { elements: [], files: {}, appState: { viewBackgroundColor: 'transparent' } }
+}
+
+/** The saved scene, ready for Excalidraw, centered in view. */
+export async function loadScene(drawingId: string): Promise<ExcalidrawInitialDataState> {
   const drawing = await window.sprawl.drawings.get(drawingId)
   let scene: ExcalidrawInitialDataState = {}
   try {
@@ -58,11 +44,12 @@ export async function loadScene(
     elements: scene.elements ?? [],
     files: scene.files ?? {},
     appState: {
-      ...(fresh ? NEW_ELEMENTS : { ...NEW_ELEMENTS, ...scene.appState }),
+      // Excalidraw's own defaults for what's drawn next (its hand-drawn style), or what the
+      // drawing last used.
+      ...(fresh ? {} : scene.appState),
       viewBackgroundColor: 'transparent',
-      ...scrollState(view()),
     },
-    scrollToContent: false,
+    scrollToContent: !fresh,
   }
 }
 
@@ -78,7 +65,8 @@ export function snapshotOf(
     thumb: async () => {
       const blob = await exportToBlob({
         elements: live,
-        appState: { ...appState, exportBackground: false, exportWithDarkMode: false },
+        // In Excalidraw's dark mode, as the scene shows: the card's thumbnail matches it.
+        appState: { ...appState, exportBackground: false, exportWithDarkMode: true },
         files,
         mimeType: 'image/png',
         exportPadding: SCENE_PADDING,

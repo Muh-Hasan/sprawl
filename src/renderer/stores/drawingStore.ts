@@ -24,8 +24,6 @@ interface DrawingState {
    * it, and a drawing left empty goes away with it.
    */
   created: number | null
-  /** The same scene, filling the window (F, or the tool bar's Full screen). */
-  fullScreen: boolean
   /** Drawing is ending: the last save and the card's snap are going in. */
   closing: boolean
   /** Starts drawing in a card. */
@@ -36,24 +34,21 @@ interface DrawingState {
    * canvas is going away).
    */
   stop(options?: { now?: boolean }): void
-  setFullScreen(on: boolean): void
 }
 
 /** Drawing on the canvas (PRODUCT §3.5, UI_SPEC §4.6): which drawing card is open in Excalidraw. */
 export const useDrawingStore = create<DrawingState>()((set, get) => ({
   editing: null,
   created: null,
-  fullScreen: false,
   closing: false,
   start: (editing, { created = null } = {}) => {
-    if (get().editing !== editing) set({ editing, created, fullScreen: false, closing: false })
+    if (get().editing !== editing) set({ editing, created, closing: false })
   },
   stop: ({ now = false } = {}) => {
     const { editing, closing } = get()
     if (editing === null) return
     const end = (): void => {
-      if (get().editing === editing)
-        set({ editing: null, created: null, fullScreen: false, closing: false })
+      if (get().editing === editing) set({ editing: null, created: null, closing: false })
     }
     if (!closing) {
       const run = settle
@@ -64,8 +59,5 @@ export const useDrawingStore = create<DrawingState>()((set, get) => ({
       void Promise.race([settled, timeout]).then(end)
     }
     if (now) end()
-  },
-  setFullScreen: (fullScreen) => {
-    if (get().editing !== null) set({ fullScreen })
   },
 }))
