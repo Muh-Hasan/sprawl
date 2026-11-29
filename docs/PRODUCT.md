@@ -70,7 +70,7 @@ An infinite, pannable and zoomable board with a dotted background.
 - A new note gets its title focused. If it's off screen or the view is zoomed out, the view glides to it at 100%.
 - Pasting text on the canvas creates a note with that text, under the pointer (or in the middle of the view). If a card already sits there, the note goes 40px down and right of it, so repeated pastes fan out instead of stacking. Pasting a URL creates a link card. Pasting an image creates an image card.
 - Dropping files from the OS: images become image cards, and other files become a note with a file block.
-- The Drawing tool: click (or drag out an area) where to start, and draw right there on the canvas (§3.5).
+- The Drawing tool opens a drawing at once: draw right there on the canvas (§3.5). Closing it with nothing drawn leaves nothing behind.
 
 **Selecting and moving**
 - Click to select. Shift+click adds to the selection. Dragging on empty space draws a marquee selection.

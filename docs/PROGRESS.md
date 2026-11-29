@@ -26,7 +26,7 @@ A running log of the build, one phase per session (see `PHASES.md`). Read this f
 - **Drawings service** (`services/drawings.ts`): the `drawings` table, `window.sprawl.drawings` (list, get, create, duplicate, placeOnCanvas, save, rename, remove, restore). A canvas `create` op can carry a new drawing, so the Drawing tool makes the drawing and its card in one undoable step. Thumbnails are served from `sprawl-file://thumb/<id>?v=<updated_at>`.
 - **Excalidraw**, lazy-loaded as its own chunk (`DrawingEditor-*.js`, 1,061 kB; the main bundle is 465 kB). Its fonts are served from the app (`excalidraw-assets/`) with the CDN source stripped, so opening a drawing makes no network requests. It's dark, with no color inversion and Sprawl's compact tool bar instead of its own UI.
 - **Drawing on the canvas** (UI_SPEC §4.6):
-  - The Drawing tool (D, a click or a drag), a double-click on a card, Ctrl+Shift+D, "New drawing here" and the palette's New drawing open Excalidraw transparent over the whole visible canvas.
+  - The Drawing tool (D), a double-click on a card, Ctrl+Shift+D, "New drawing here" and the palette's New drawing open Excalidraw transparent over the whole visible canvas.
   - The canvas stays in charge of pan and zoom: wheel input is handed to the canvas's own handler, and Excalidraw's view follows the canvas viewport.
   - Saves 1s after the last change, with a thumbnail (at most 480px).
   - Done, Esc or a click outside snaps the card around what was drawn, so the thumbnail lines up 1:1 with the strokes.
@@ -42,7 +42,7 @@ A running log of the build, one phase per session (see `PHASES.md`). Read this f
 - ✅ `npm run check` is green: 542 unit tests, 120 e2e tests.
 
 ### "It should" (checked by automation, screenshots and `npm run dev`)
-- ✅ Hit D, drag out a space and sketch right there on the canvas, then click away and see it settle into a card (`drawings.spec.ts`, and by hand in `npm run dev`).
+- ✅ Hit D and sketch right there on the canvas, then click away and see it settle into a card (`drawings.spec.ts`, and by hand in `npm run dev`). You asked for D to open drawing at once rather than first dragging out a space.
 - ✅ All your drawings are also in List under Drawings (`list-drawings.spec.ts`, and a screenshot of the grid checked against the `List` artboard).
 - ⏳ **`tests/MANUAL.md`, phase 8:** a real mouse, pen and touchpad, and how drawing feels in the built app.
 
@@ -54,11 +54,11 @@ A running log of the build, one phase per session (see `PHASES.md`). Read this f
 - The canvas toolbar, zoom control and status pill fade out while drawing; a press on the sidebar, the top bar or a note panel ends it.
 - The List's Notes / Drawings pick isn't remembered across launches. Picking a notes tab from elsewhere shows Notes.
 - Ctrl+Shift+D works in every view, but not while a drawing is open.
+- The Drawing tool (D) opens a drawing at once in the middle of the view; there's no area to drag out (your call after trying it). A drawing just made and closed with nothing drawn goes away with its undo step.
 
 ### Open / carried forward
 - The palette doesn't list drawings by title yet: drawing search (titles and text) comes with phase 10's search.
 - `[[drawing]]` links come in phase 9.
-- An empty drawing left by clicking away stays as a card at its starting size.
 
 ---
 
