@@ -295,3 +295,39 @@ describe('done cards', () => {
     expect(useLogStore.getState().rev).toBe(rev + 1)
   })
 })
+
+describe('drawing cards', () => {
+  const createDrawing: CanvasOp = {
+    op: 'create',
+    item: {
+      id: 'd',
+      kind: 'drawing',
+      refId: 'dr',
+      url: null,
+      title: null,
+      x: 0,
+      y: 0,
+      w: 640,
+      h: 420,
+      z: 1,
+    },
+    drawing: { id: 'dr' },
+  }
+
+  it('shows a saved thumbnail on the card, and keeps it through a delete and its undo', async () => {
+    const { apply: storeApply, syncDrawing } = useCanvasStore.getState()
+    storeApply([createDrawing])
+    await tick()
+    const saved = { title: 'Flow', updatedAt: 9, thumbUrl: 'sprawl-file://thumb/dr?v=9' }
+    syncDrawing('dr', saved)
+    expect(items().get('d')?.drawing).toEqual(saved)
+    // A drawing with no card on the canvas is left alone.
+    syncDrawing('elsewhere', { ...saved, title: 'Other' })
+    expect(items().get('d')?.drawing).toEqual(saved)
+
+    storeApply([{ op: 'delete', id: 'd' }])
+    expect(items().has('d')).toBe(false)
+    useCanvasStore.getState().undo()
+    expect(items().get('d')?.drawing).toEqual(saved)
+  })
+})

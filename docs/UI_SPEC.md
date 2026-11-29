@@ -95,10 +95,10 @@ When the canvas has no cards at all, a start screen floats in the middle of the 
 - Six 44×44 tool buttons with 22px icons and an 11px radius: Select, Hand │ Sticky note, Drawing, Image, Link. There's a 1px × 24px divider after Hand.
 - The **active tool** is filled white: `--primary` background with a `--primary-foreground` icon. The others are `--muted-foreground` and get a `--muted` background on hover.
 - The Sticky note tool has an 8px dot (radius 3, a 2px `--popover` ring) at its bottom right in the color a new note gets (stone).
-- Tools that aren't built yet (Drawing in phase 8) are dimmed to 40% and `aria-disabled`, and stay hoverable: their tooltip says "Drawing · coming soon".
 - **Image tool** (I, testid `tool-image`): opens the Windows file picker for images (several at once). The chosen images become image cards in the middle of the view, the first centered and the rest 40px down and right. It doesn't stay on: the tool stays Select.
 - **Link tool** (L, testid `tool-link`): a click places a link card asking for its URL there (§4.8), then the tool goes back to Select. Esc with the tool on goes back to Select too.
 - **Note tool:** a click places a default-size note there; a click-and-drag draws the note at the dragged size (snapped, within the note size limits), shown as a dashed card-shaped outline while dragging. Either way the title is focused and the tool goes back to Select.
+- **Drawing tool** (D, testid `tool-drawing`): the same click or drag makes a drawing and its card (a click: 640×420 centered there; a drag: the dragged size, 200×140 to 2,000×2,000), and drawing starts in it right away (§4.6). The tool goes back to Select; Esc with the tool on does too. One Ctrl+Z takes the drawing and its card away.
 - Each tooltip opens above the button and shows the label and its single-key shortcut.
 
 ### 4.3 Bottom-left status pill
@@ -137,11 +137,27 @@ When the canvas has no cards at all, a start screen floats in the middle of the 
 - **Editing the title on the card:** double-clicking the title text (not the card) edits it inline: a textarea that grows with the text, with the old title selected. Enter saves (one `notes.update`) and moves on to writing the body; clicking away saves; Esc puts the old title back.
 - **Writing in the card:** double-clicking anywhere else on the card replaces the preview with the note editor's quick `card` variant, styled exactly like the preview (`text-xs`, 18px line height, the note's text color at 70%, no gap between lines). Plain text: no markdown shortcuts except `[] ` (an 11px checkbox in the text color), no `/` menu, no toolbar, no drag handle, and pasted markdown stays text. A heading made in the panel shows as bold card-size text. The card grows with the text to its 320 max and then scrolls (the wheel scrolls the text, not the canvas, until it reaches the end). Esc or focus going elsewhere ends it, and the preview comes back. An open panel stays open and follows the typing live.
 
-### 4.6 Drawing card
-- Default 280×200. `--card` background with a 1px `--border` and radius 10, plus 6px padding.
-- **Thumbnail:** fills the card minus a 28px footer, radius 6, `object-fit: contain`, on an `--inset` background. The image source is `sprawl-file://thumb/<drawingId>?v=<updated_at>` (ARCHITECTURE §3).
-- **Footer:** `IconScribble` 12px plus the title in `text-xs` 500, ellipsis, and the muted "Open" text on hover.
-- Double-clicking opens the editor.
+### 4.6 Drawing card and drawing in place
+Built to the `Main` (card) and `DrawInPlace` mockups.
+
+**Card** (testid `drawing-card`)
+- 640×420 from the Drawing tool, or the dragged size; it resizes from its corners within 200×140 and 2,000×2,000 (`DRAWING_SIZE`). `--card` background with a 1px `--border`, radius 12, 6px padding. It selects, moves, lifts on hover and pops in like a note card; there's no selection toolbar.
+- **Thumbnail** (`drawing-card-thumb`): fills the card above the footer on an `--inset` background, radius 8. `object-fit: scale-down`, so a small sketch shows at the size it was drawn and a big one shrinks to fit. Its source is `sprawl-file://thumb/<drawingId>?v=<updated_at>` (ARCHITECTURE §3). Before anything is drawn, a 24px `IconScribble` in subtle sits in its middle.
+- **Footer:** 34px tall, 8px side padding: `IconScribble` 15px in muted, the title (`drawing-card-title`) in 13px 500 with an ellipsis ("Untitled drawing" until it's renamed), and "Double-click to draw" in `text-xs` subtle at the right. Below 40% zoom the hint and the shadow go.
+- Double-clicking anywhere on it opens it to draw in, in place.
+
+**Drawing in place** (testid `drawing-editor`)
+- Excalidraw opens over the card, at the card's place and size on screen (it follows panning and zooming): the frame (`drawing-frame`) is `--inset` at 95% with radius 14, a 1.5px `--selection` ring and `--shadow-lift`, and grows in from 97% (260ms). The card itself hides under it, except its corner handles: dragging one makes room, and the frame follows.
+- Excalidraw is dark, with its own tool bar, menus, hints and footer hidden (Sprawl's tool bar replaces them) and no dark-mode color inversion, so the inks show as picked. Its selection box and handles are white. A new drawing starts with the pen, an existing one with Select.
+- Under the frame, 14px down, in 13px muted: "Drawing in place. `Esc` or click outside to finish. Drag a corner to make room."
+- **Tool bar** (`drawing-toolbar`): 16px above the frame, left-aligned with it (never higher than 52px from the top of the canvas). 48px tall, `--popover` with a 1px border, radius 14, 6px side padding, 2px gap, `--shadow-toolbar`. In order:
+  - Seven 36×36 tools, radius 9, 19px icons: Select (V), Pen (P), Rectangle (R), Ellipse (O), Arrow (A), Text (T), Eraser (E) (`drawing-tool-<id>`). The active one is filled white like the canvas toolbar's. The keys are Excalidraw's own.
+  - A 1px × 24px divider (6px margin), then six inks as 16px dots in 26px buttons (`drawing-ink-<id>`): white (`--drawing-ink-white`), sand, sage, sky, lilac and rose (the note swatches). The current one has a 1.5px white ring 2px out. An ink is for what's drawn next, and recolors what's selected.
+  - A divider, Full screen (`drawing-fullscreen`, F; 18px icon, ghost) and **Done** (`drawing-done`): 34px tall, white, 13px 600, radius 9.
+  - Pressing a tool bar button leaves the keyboard in the scene.
+- **Full screen** (F, or the button): the same scene fills the window on `--background`, with the tool bar centered 16px from the top. Going in or out centers the drawing. Esc goes back to the card.
+- **Ending:** Done, Esc (unless Excalidraw is using it, for text being typed or a line being drawn) or a press anywhere outside the frame. Done and Esc leave the card selected. The card shows the new thumbnail once the last save is in.
+- **Saving:** a second after the last change (ARCHITECTURE §6), and at once when drawing ends.
 
 ### 4.7 Image card
 - Uses the natural aspect ratio, with a default longest side of 320. Radius 10 with overflow hidden, a 1px `--border` and no padding, on `--inset` while it loads. The image covers the card. testid `image-card` (`image-card-img`).

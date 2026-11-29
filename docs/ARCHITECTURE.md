@@ -382,7 +382,8 @@ src/
                    MetaSection.tsx, MetaRow.tsx, LinksSection.tsx, PanelFooter.tsx, RefInline.tsx
       log/         LogView.tsx, LogHeader.tsx, WeekStrip.tsx, MonthPicker.tsx, Entry.tsx, Composer.tsx, CarriedOver.tsx,
                    days.ts (week strip and day stepping), useLogData.ts
-      drawings/    DrawingsGrid.tsx, DrawingEditor.tsx (lazy Excalidraw)
+      drawing/     DrawInPlace.tsx (the open drawing over its card), DrawingToolbar.tsx, DrawingEditor.tsx
+                   (lazy Excalidraw) + drawing.css, drawingLoader.ts, drawingSave.ts, inks.ts
       search/      CommandPalette.tsx
       settings/    SettingsView.tsx, SettingsLayout.tsx, useSettings.ts, VaultSection.tsx, NotificationsSection.tsx,
                    CaptureSection.tsx (Quick capture and System)
@@ -434,10 +435,11 @@ src/
   - **One note, two editors:** the note store holds a note by reference count (`acquire` / `release`), so the panel and a card can hold the same note; the last release saves and drops it. Every body edit records its editor as the live source and bumps `bodyRev`; the other editor copies the live document in once per frame (`replaceBlocks`, not reported back as an edit). A newly mounted editor starts from the live editor's document, or the latest body (`currentBody`); an editor that goes away hands its document to the store (`detachBody`), so nothing reads from a destroyed editor.
 
 ### Excalidraw notes
-- Lazy import with `React.lazy`, so it doesn't load until a drawing opens.
-- **No CDN:** by default Excalidraw loads its fonts from a CDN, which breaks the CSP and the no-network rule. Copy its font assets into the renderer build (`public/excalidraw-assets/`) and set `window.EXCALIDRAW_ASSET_PATH` to that local path before the lazy import.
-- `theme="dark"`, with Excalidraw's background set to match the app's background variable. Use `UIOptions` to hide the canvas actions that don't apply, such as save to file (keep export image).
-- `onChange` → debounce 1s → `exportToBlob({ mimeType: 'image/png', maxWidthOrHeight: 480 })` for the thumbnail → `drawings.save`.
+- **Its own chunk** (`views/drawing/DrawingEditor.tsx`, with its CSS), loaded the first time a drawing opens (`drawingLoader.ts`). The editor renders only once the chunk is in: rendered through `React.lazy` while loading, it would mount once lazily and again as the loaded component on the next render, and Excalidraw would throw the first scene away mid-edit.
+- **No CDN:** Excalidraw loads its fonts from `window.EXCALIDRAW_ASSET_PATH`, set to `excalidraw-assets/` next to the page just before the import. A Vite plugin in `electron.vite.config.ts` serves `node_modules/@excalidraw/excalidraw/dist/prod/fonts` there in dev and copies it into `out/renderer/excalidraw-assets/fonts` in a build. Excalidraw also appends its CDN (esm.sh) to every font face's sources, with no option to leave it out: the CSP blocks it, but Chromium would still log (and the network panel list) a blocked request for each of its ~230 faces, so the loader subclasses `FontFace` to drop that source. Opening a drawing makes no network requests (`drawings.spec.ts` checks).
+- **Look:** `theme="dark"` with a transparent scene background (the frame's `--inset` shows), and `views/drawing/drawing.css` maps Excalidraw's variables onto the theme: no dark-mode filter (`--theme-filter: none`, so inks are stored and shown as the color picked and the thumbnail matches), white selection, and its UI hidden in both its desktop and compact layouts. `UIOptions` turns off the canvas actions and the image tool.
+- **Drawing in place** (`views/drawing/DrawInPlace.tsx`): a portal on `document.body`, clipped to the canvas's box and laid over the card's screen rect (or the whole window in full screen; the same Excalidraw instance either way). It's marked `data-canvas-chrome` and `data-drawing-editor`, so the canvas's gestures, menu and keys leave it alone. The drawing store (`stores/drawingStore.ts`) holds which card is open and full screen.
+- **Saving** (`views/drawing/drawingSave.ts`): `onChange` fires for every pointer move, so a save is queued only when `hashElementsVersion` changes. A second after the last change, the scene (`serializeAsJSON`) and a thumbnail (`exportToBlob`, PNG, no background, `getDimensions` scaling it down to 480px on its longest side but never up) go to `drawings.save`, one at a time, and the card takes the returned title and thumbnail URL (`canvasStore.syncDrawing`). Ending drawing, leaving the canvas and window blur save at once. The close handshake can't wait for a thumbnail to render, so its flush sends the scene with the latest thumbnail there is (one is made of the scene as it opened), and a slower save still rendering is dropped rather than land after it.
 
 ---
 

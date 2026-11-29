@@ -1,6 +1,6 @@
 # Sprawl — Design System
 
-**Dark only. Strictly monochrome:** black, white and zinc. The **only color in the app is on the sticky notes** (the user's own color tags), plus red reserved for overdue dates and destructive actions. White is the accent.
+**Dark only. Strictly monochrome:** black, white and zinc. The **only color in the app is on the sticky notes** (the user's own color tags) and the inks of drawings (the same swatches plus white, `--drawing-ink-white`), plus red reserved for overdue dates and destructive actions. White is the accent.
 
 Built on **shadcn/ui + Tailwind v4**. Everything below maps to CSS variables in `src/renderer/styles/globals.css` (full file in §9). Components never use raw hex values.
 
@@ -210,6 +210,7 @@ In React, the **`motion`** library (`motion/react`) runs real springs (`SPRING` 
 - **Mark done:** a small pop to 103%, then it shrinks to 92% and fades (300ms, `DONE_EXIT_MS`) and hides. The log gets a one-time row highlight (`--muted` fading out over 600ms).
 - **Selection:** the outline's color fades in over 120ms.
 - **Toolbar:** the active tool's white fill is one highlight that slides from tool to tool (`snappy`). The icons' colors change over 240ms, so mid-slide they're a gray that reads on both the bar and the highlight. Tools press to 94%.
+- **Drawing in place:** the drawing's frame grows in from 97% and 40% opacity over the card (260ms ease-out, `animate-drawing-open`).
 - **Empty canvas:** the three sticky notes are dealt onto the pile one by one (50ms apart, from 80% and 12px up, `--ease-bounce`); the start tiles rise 10px in after them, 50ms apart (`animate-rise`). Tiles lift 2px on hover with a bounce.
 
 ### Note panel
@@ -382,6 +383,8 @@ Never edit `components/ui/*`. Theme shadcn components through the CSS variables,
   --note-rose-border: #552733;
   --note-rose-text: #fad3dc;
   --note-rose-swatch: #ec7a95;
+  /* drawing: the white ink (the other five inks are the note swatches) */
+  --drawing-ink-white: #e4e4e7;
   /* card hover: the note border one step up, +12% white (DESIGN_SYSTEM §8) */
   --note-stone-border-hover: color-mix(in srgb, var(--note-stone-border), white 12%);
   --note-sand-border-hover: color-mix(in srgb, var(--note-sand-border), white 12%);
@@ -486,6 +489,7 @@ Never edit `components/ui/*`. Theme shadcn components through the CSS variables,
   --color-note-rose-text: var(--note-rose-text);
   --color-note-rose-swatch: var(--note-rose-swatch);
   --color-note-rose-border-hover: var(--note-rose-border-hover);
+  --color-drawing-ink-white: var(--drawing-ink-white);
 
   --radius-sm: calc(var(--radius) - 2px);
   --radius-md: calc(var(--radius) - 2px);
@@ -497,6 +501,15 @@ Never edit `components/ui/*`. Theme shadcn components through the CSS variables,
 
   /* the 140px the native caption buttons take (UI_SPEC §1): they don't zoom with the page */
   --spacing-caption: calc(140px / var(--app-zoom));
+
+  /* a drawing opening in place grows into its frame (DESIGN_SYSTEM §6) */
+  --animate-drawing-open: drawing-open 260ms var(--ease-out);
+  @keyframes drawing-open {
+    from {
+      opacity: 0.4;
+      scale: 0.97;
+    }
+  }
 
   /* the daily log's one-time row highlight (DESIGN_SYSTEM §6) */
   --animate-row-highlight: row-highlight 600ms var(--ease-out);

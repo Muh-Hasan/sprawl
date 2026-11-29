@@ -32,15 +32,18 @@ const ARROWS: Record<string, [number, number]> = {
 const NUDGE_BIG = 8
 
 /**
- * Not for the canvas: typing, keys meant for an open menu or dialog, or anything in the note
- * panel (Delete on a focused panel button mustn't delete the selected card). A menu that's
- * closing (playing its exit animation) can still hold focus; it no longer wants keys.
+ * Not for the canvas: typing, keys meant for an open menu or dialog, anything in the note panel
+ * (Delete on a focused panel button mustn't delete the selected card), or a drawing being drawn
+ * in (Excalidraw has its own keys). A menu that's closing (playing its exit animation) can still
+ * hold focus; it no longer wants keys.
  */
 function ignored(target: EventTarget | null): boolean {
   if (isTypingTarget(target)) return true
   if (!(target instanceof Element)) return false
   return (
-    target.closest('[role="menu"][data-state="open"], [role="dialog"], [data-note-panel]') !== null
+    target.closest(
+      '[role="menu"][data-state="open"], [role="dialog"], [data-note-panel], [data-drawing-editor]',
+    ) !== null
   )
 }
 
@@ -63,6 +66,7 @@ export function useCanvasKeys(): void {
       [CANVAS_SHORTCUTS.toolSelect, () => canvas.getState().setTool('select')],
       [CANVAS_SHORTCUTS.toolHand, () => canvas.getState().setTool('hand')],
       [CANVAS_SHORTCUTS.toolNote, () => canvas.getState().setTool('note')],
+      [CANVAS_SHORTCUTS.toolDrawing, () => canvas.getState().setTool('drawing')],
       [CANVAS_SHORTCUTS.toolImage, () => pickImages(viewCenter)],
       [CANVAS_SHORTCUTS.toolLink, () => canvas.getState().setTool('link')],
       [CANVAS_SHORTCUTS.newNote, () => createNoteAt(viewCenter(), { edit: true })],
@@ -98,7 +102,7 @@ export function useCanvasKeys(): void {
         if (useUiStore.getState().openNoteId !== null) return
         const { gesture, cancelGesture, clear } = sel.getState()
         if (gesture === 'move' || gesture === 'resize') cancelGesture()
-        else if (s.tool === 'note' || s.tool === 'link') s.setTool('select')
+        else if (s.tool === 'note' || s.tool === 'drawing' || s.tool === 'link') s.setTool('select')
         else clear()
         return
       }

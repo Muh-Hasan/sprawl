@@ -146,9 +146,9 @@ A separate page per calendar day (using the local timezone).
 ### 3.5 Drawings
 There's no separate Drawings page. A drawing is a canvas item, drawn and edited in place:
 - **Drawing in place:** the Drawing tool (D), "New drawing here" on the canvas menu, or Ctrl+Shift+D opens Excalidraw inside the card's bounds on the canvas, with a compact tool bar above it (select, pen, rectangle, ellipse, arrow, text, eraser, the six ink colors, Full screen, Done). Esc, Done or a click outside ends editing and the card shows its thumbnail again. Double-clicking a drawing card edits it again. Dragging a corner while editing makes room.
-- **Full screen** (the button, or F while editing) shows the same scene filling the main area, for big sketches. Esc goes back to the canvas.
-  - Excalidraw runs in dark theme. Its own library and export menu are fine to keep.
-  - The scene autosaves after a 1s pause. A thumbnail (PNG, roughly 480px wide) is regenerated on save and used by the canvas card and the list.
+- **Full screen** (the button, or F while editing) shows the same scene filling the window, for big sketches. Esc goes back to the canvas.
+  - Excalidraw runs in dark theme, with its own menus and tool bar hidden: the compact tool bar is the whole UI.
+  - The scene autosaves after a 1s pause. A thumbnail (PNG, at most 480px on its longest side) is regenerated on save and used by the canvas card and the list.
   - Images pasted into Excalidraw are stored inside the scene's `files` (Excalidraw's native way). v1 doesn't need to move them to attachments.
 - **Finding drawings:** List has a Notes / Drawings switch. The Drawings side is a grid of every drawing (thumbnail, title, last edited) with a New drawing tile. Search finds drawings by title and text.
 - A drawing whose card was removed from the canvas stays in that grid. "Place on canvas" in its menu adds a card at the center of the view.

@@ -3,60 +3,31 @@ import type { CanvasRect } from '@shared/types'
 import { isTypingTarget } from '@/lib/shortcuts'
 import { canvasGrid, useCanvasStore } from '@/stores/canvasStore'
 import { useSelectionStore } from '@/stores/selectionStore'
-import { createNoteAt, createNoteIn, editCardBody } from './actions'
+import { createNoteAt } from './actions'
+import { cardDoubleClick } from './cardDoubleClick'
 import { dragTilt } from './dragTilt'
-import { useLightbox } from './lightbox'
 import { linkRectAt, openLink, useLinkDraft } from './links'
 import { renderedRect } from './measure'
 import {
   intersects,
-  NOTE_SIZE,
   rectFromPoints,
   resizeKeepingRatio,
   resizeRect,
   snapMove,
   type Corner,
-  drawnNoteRect,
 } from './ops'
+import { DRAG_THRESHOLD, drawnRect, placeDrawn, resizeLimits, type Drag } from './selectDrag'
 import { screenToWorld, worldToScreen, type Point } from './Viewport'
-
-/** A press turns into a drag after this many screen px, so a click never moves a card. */
-const DRAG_THRESHOLD = 3
-
-type Drag =
-  | {
-      kind: 'press' | 'move'
-      pointer: number
-      startScreen: Point
-      startWorld: Point
-      /** The grabbed card: its top-left is what snaps to the grid. */
-      anchor: string
-      origins: ReadonlyMap<string, CanvasRect>
-      /** A plain click on a card of a multi-selection selects just that card. */
-      selectOnlyOnClick: boolean
-    }
-  | {
-      kind: 'resize'
-      pointer: number
-      startWorld: Point
-      id: string
-      corner: Corner
-      origin: CanvasRect
-      /** Image cards keep their aspect ratio. */
-      keepRatio: boolean
-    }
-  | { kind: 'marquee'; pointer: number; startWorld: Point; base: ReadonlySet<string> }
-  /** The Note tool: a click places a default note, a drag draws one at that size. */
-  | { kind: 'draw'; pointer: number; startScreen: Point; startWorld: Point; drawn: boolean }
 
 const sameSet = (a: ReadonlySet<string>, b: ReadonlySet<string>) =>
   a.size === b.size && [...a].every((id) => b.has(id))
 
 /**
- * Left-button input on the board with the Select, Note and Link tools (PRODUCT §3.1): click
- * and Shift+click select, drags move the selection (snapped unless Alt is held), corner handles
- * resize, a drag on empty space draws a marquee, Ctrl+click opens a link card, and double-clicks
- * create notes or edit a title or label. Panning (Hand, space, middle button) is `useViewportGestures`.
+ * Left-button input on the board with the Select, Note, Drawing and Link tools (PRODUCT §3.1):
+ * click and Shift+click select, drags move the selection (snapped unless Alt is held), corner
+ * handles resize, a drag on empty space draws a marquee, Ctrl+click opens a link card, and
+ * double-clicks create notes or open a card (`cardDoubleClick.ts`). Panning (Hand, space,
+ * middle button) is `useViewportGestures`.
  *
  * Moves and resizes only change the transient rects; one `canvas.apply` goes out on pointerup.
  */
@@ -125,7 +96,7 @@ export function useSelectGestures(ref: RefObject<HTMLElement | null>): void {
           id: hit.id,
           corner: hit.handle,
           origin: renderedRect(item),
-          keepRatio: item.kind === 'image',
+          limits: resizeLimits(item.kind),
         }
         s.beginGesture('resize', new Map([[hit.id, drag.origin]]))
       } else if (hit && e.ctrlKey && !e.shiftKey && canvas.getState().items.get(hit.id)?.url) {
@@ -157,11 +128,12 @@ export function useSelectGestures(ref: RefObject<HTMLElement | null>): void {
         useLinkDraft.getState().open(linkRectAt(startWorld))
         canvas.getState().setTool('select')
         return
-      } else if (canvas.getState().tool === 'note') {
-        // Cancelling the press keeps the browser from moving focus away from the new title.
+      } else if (canvas.getState().tool === 'note' || canvas.getState().tool === 'drawing') {
+        // Cancelling the press keeps the browser from moving focus away from the new card.
         e.preventDefault()
         s.clear()
-        drag = { kind: 'draw', pointer, startScreen: local(e), startWorld, drawn: false }
+        const shape = canvas.getState().tool === 'note' ? 'note' : 'drawing'
+        drag = { kind: 'draw', pointer, startScreen: local(e), startWorld, drawn: false, shape }
       } else {
         const base = e.shiftKey ? s.selected : new Set<string>()
         if (!e.shiftKey) s.clear()
@@ -199,9 +171,10 @@ export function useSelectGestures(ref: RefObject<HTMLElement | null>): void {
           return
         }
         case 'resize': {
-          const rect = drag.keepRatio
-            ? resizeKeepingRatio(drag.origin, drag.corner, dx, dy, snapping)
-            : resizeRect(drag.origin, drag.corner, dx, dy, NOTE_SIZE, snapping)
+          const rect =
+            drag.limits === 'ratio'
+              ? resizeKeepingRatio(drag.origin, drag.corner, dx, dy, snapping)
+              : resizeRect(drag.origin, drag.corner, dx, dy, drag.limits, snapping)
           s.setTransient(new Map([[drag.id, rect]]))
           return
         }
@@ -212,7 +185,7 @@ export function useSelectGestures(ref: RefObject<HTMLElement | null>): void {
               return
             drag.drawn = true
           }
-          const r = drawnNoteRect(drag.startWorld, now, snapping)
+          const r = drawnRect(drag, now, snapping)
           const a = worldToScreen(viewport, r)
           s.setMarquee({ x: a.x, y: a.y, w: r.w * viewport.zoom, h: r.h * viewport.zoom }, 'draft')
           return
@@ -270,12 +243,8 @@ export function useSelectGestures(ref: RefObject<HTMLElement | null>): void {
         case 'draw': {
           s.setMarquee(null)
           if (cancelled) break
-          const { snap } = canvas.getState()
-          const end = world(e)
-          if (done.drawn)
-            createNoteIn(drawnNoteRect(done.startWorld, end, snap && !e.altKey), { edit: true })
-          else createNoteAt(done.startWorld, { edit: true })
           canvas.getState().setTool('select')
+          placeDrawn(done, world(e), canvas.getState().snap && !e.altKey)
           break
         }
       }
@@ -291,25 +260,8 @@ export function useSelectGestures(ref: RefObject<HTMLElement | null>): void {
       // A card's own buttons (Open) take their clicks; a double-click on one isn't for the card.
       if (target?.closest('[data-card-action]')) return
       const hit = cardAt(target)
-      if (!hit) {
-        createNoteAt(world(e), { edit: true })
-        return
-      }
-      sel.getState().select([hit.id])
-      // An image opens in the lightbox (UI_SPEC §4.7).
-      const kind = canvas.getState().items.get(hit.id)?.kind
-      if (kind === 'image') {
-        if (!target?.closest('[data-missing]')) useLightbox.getState().open(hit.id)
-        return
-      }
-      // A link card edits its label (UI_SPEC §4.8).
-      if (kind === 'link') {
-        sel.getState().setEditing(hit.id)
-        return
-      }
-      // The title text edits the title; anywhere else on a note card, the body (UI_SPEC §4.5).
-      if (target?.closest('[data-card-title-text]')) sel.getState().setEditing(hit.id)
-      else editCardBody(hit.id)
+      if (hit) cardDoubleClick(hit.id, target)
+      else createNoteAt(world(e), { edit: true })
     }
 
     el.addEventListener('pointerdown', onPointerDown)

@@ -1,0 +1,43 @@
+/*
+ * Excalidraw, themed to Sprawl (UI_SPEC §4.6). Every color comes from the theme variables in
+ * globals.css; this file only maps Excalidraw's own variables onto them and hides its UI, which
+ * Sprawl's drawing tool bar replaces. Loaded with the lazy drawing chunk.
+ */
+
+.sprawl-drawing .excalidraw,
+.sprawl-drawing .excalidraw.theme--dark {
+  /*
+   * No dark-mode inversion: the scene is drawn in the colors it stores, so the inks show as
+   * picked and the thumbnail matches the scene.
+   */
+  --theme-filter: none;
+  /* The selection box and handles: white, like a card's (DESIGN_SYSTEM §8). */
+  --color-selection: var(--selection);
+  --color-primary: var(--foreground);
+  --color-primary-darker: var(--foreground);
+  --color-primary-darkest: var(--foreground);
+  --color-primary-light: var(--muted);
+  --ui-font: var(--font-sans);
+  --island-bg-color: var(--popover);
+  --popup-bg-color: var(--popover);
+  --default-border-color: var(--border);
+  --button-hover-bg: var(--muted);
+  background: transparent;
+  font-family: var(--font-sans);
+}
+
+/*
+ * Excalidraw's menus, tool bar, footer, hints and welcome screen: in its desktop layout
+ * (`layer-ui__wrapper`) and in the compact one it switches to in a small card (top and bottom
+ * bars).
+ */
+.sprawl-drawing .excalidraw .layer-ui__wrapper,
+.sprawl-drawing .excalidraw .FixedSideContainer,
+.sprawl-drawing .excalidraw .App-bottom-bar {
+  display: none;
+}
+
+/* Its focus ring: the drawing frame already shows where the keys go. */
+.sprawl-drawing .excalidraw:focus-visible {
+  outline: none;
+}

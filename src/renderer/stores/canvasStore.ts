@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import type { CanvasItem, CanvasOp, CardNote } from '@shared/types'
+import type { CanvasItem, CanvasOp, CardDrawing, CardNote } from '@shared/types'
 import { debounce } from '@/lib/debounce'
 import { markFresh, markRemoved } from '@/views/canvas/fresh'
 import { invertOps, reduceOps, type Items } from '@/views/canvas/ops'
@@ -11,7 +11,7 @@ import { useListStore } from './listStore'
 import { useLogStore } from './logStore'
 import { reducedMotion } from './motionStore'
 
-export type CanvasTool = 'select' | 'hand' | 'note' | 'link'
+export type CanvasTool = 'select' | 'hand' | 'note' | 'drawing' | 'link'
 
 /** The viewport is saved this long after it stops moving (and on blur or close). */
 const VIEWPORT_SAVE_MS = 400
@@ -56,6 +56,11 @@ interface CanvasState {
    * note itself was saved through `notes.update`.
    */
   syncNote(noteId: string, fields: Partial<CardNote>): void
+  /**
+   * Shows a drawing's latest save (title, thumbnail) on its card. Local only: the drawing
+   * itself was saved through `drawings.save` or `drawings.rename`.
+   */
+  syncDrawing(drawingId: string, fields: CardDrawing): void
   /** The card of a note, if it's on the canvas. */
   cardOf(noteId: string): string | null
   /** Moves the view (not animated). Saving is debounced. */
@@ -83,6 +88,18 @@ export const canvasGrid = new SpatialGrid()
  * without waiting for main.
  */
 const deletedNotes = new Map<string, CardNote>()
+
+/** The same for deleted drawing cards, by drawing id. */
+const deletedDrawings = new Map<string, CardDrawing>()
+
+/** Looks a drawing up among the live cards or the deleted ones. */
+function drawingLookup(items: Items): (drawingId: string) => CardDrawing | undefined {
+  return (drawingId) => {
+    for (const item of items.values())
+      if (item.drawing && item.refId === drawingId) return item.drawing
+    return deletedDrawings.get(drawingId)
+  }
+}
 
 /**
  * True if the card is on show: anything but a done note, unless "Show done" is on or it's still
@@ -183,7 +200,12 @@ export const useCanvasStore = create<CanvasState>()((set, get) => {
         for (const row of created) {
           const local = items.get(row.id)
           if (local) {
-            items.set(row.id, { ...local, createdAt: row.createdAt, note: local.note ?? row.note })
+            items.set(row.id, {
+              ...local,
+              createdAt: row.createdAt,
+              note: local.note ?? row.note,
+              drawing: local.drawing ?? row.drawing,
+            })
           }
         }
         set({ items })
@@ -213,8 +235,9 @@ export const useCanvasStore = create<CanvasState>()((set, get) => {
       const item = before.get(op.id)
       if (item) markRemoved(op.id)
       if (item?.note && item.refId) deletedNotes.set(item.refId, item.note)
+      if (item?.drawing && item.refId) deletedDrawings.set(item.refId, item.drawing)
     }
-    const items = reduceOps(before, ops, clockNow(), noteLookup(before))
+    const items = reduceOps(before, ops, clockNow(), noteLookup(before), drawingLookup(before))
     // A card marked done with "Show done" off fades out first, then hides.
     const done = get().showDone
       ? []
@@ -333,6 +356,16 @@ export const useCanvasStore = create<CanvasState>()((set, get) => {
       if (keys.every((k) => note[k] === item.note?.[k])) return
       const items = new Map(get().items)
       items.set(item.id, { ...item, note })
+      set({ items })
+    },
+
+    syncDrawing: (drawingId, drawing) => {
+      const item = [...get().items.values()].find(
+        (i) => i.kind === 'drawing' && i.refId === drawingId,
+      )
+      if (!item) return
+      const items = new Map(get().items)
+      items.set(item.id, { ...item, drawing })
       set({ items })
     },
 

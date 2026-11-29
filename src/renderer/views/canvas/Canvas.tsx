@@ -5,7 +5,9 @@ import { TopBar } from '@/components/TopBar'
 import { registerFlush } from '@/lib/flushes'
 import { cn } from '@/lib/utils'
 import { useCanvasStore } from '@/stores/canvasStore'
+import { useDrawingStore } from '@/stores/drawingStore'
 import { useSelectionStore } from '@/stores/selectionStore'
+import { DrawInPlace } from '../drawing/DrawInPlace'
 import { CanvasContextMenu } from './ContextMenu'
 import { EmptyCanvas } from './EmptyCanvas'
 import { ImageLightbox } from './ImageLightbox'
@@ -65,8 +67,8 @@ function useCanvasSize(ref: React.RefObject<HTMLDivElement | null>): void {
 
 /**
  * Loads the canvas on mount, and sends pending writes on blur, close and unmount. Leaving the
- * canvas also ends writing in a card: its editor is gone without a blur, and a stale edit would
- * reopen it (and take the note store from the panel) when the canvas comes back.
+ * canvas also ends writing in a card (its editor is gone without a blur, and a stale edit would
+ * reopen it and take the note store from the panel when the canvas comes back) and drawing.
  */
 function useCanvasLifecycle(): void {
   useEffect(() => {
@@ -83,6 +85,8 @@ function useCanvasLifecycle(): void {
       const selection = useSelectionStore.getState()
       selection.setEditing(null)
       selection.setBodyEditing(null)
+      // A drawing open in place closes (and saves) with the canvas.
+      useDrawingStore.getState().stop()
     }
   }, [])
 }
@@ -111,7 +115,9 @@ export function Canvas() {
   const dotsRef = useRef<HTMLDivElement>(null)
   const ready = useCanvasStore((s) => s.ready)
   const grab = useCanvasStore((s) => s.tool === 'hand' || s.spaceHeld)
-  const crosshair = useCanvasStore((s) => s.tool === 'note' || s.tool === 'link')
+  const crosshair = useCanvasStore(
+    (s) => s.tool === 'note' || s.tool === 'drawing' || s.tool === 'link',
+  )
   const panning = useCanvasStore((s) => s.panning)
 
   useCanvasLifecycle()
@@ -165,6 +171,7 @@ export function Canvas() {
         <StatusPill />
         <ZoomControls />
         <ImageLightbox />
+        {ready && <DrawInPlace canvasRef={rootRef} />}
       </div>
     </CanvasContextMenu>
   )

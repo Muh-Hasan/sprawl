@@ -1,4 +1,5 @@
-import { resolve } from 'node:path'
+import { cpSync, createReadStream, existsSync } from 'node:fs'
+import { resolve, sep } from 'node:path'
 import { defineConfig } from 'electron-vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
@@ -37,6 +38,39 @@ function cspPlugin(): Plugin {
   }
 }
 
+/** Where Excalidraw's fonts are served from, next to the renderer's pages (ARCHITECTURE §6). */
+const EXCALIDRAW_ASSETS = 'excalidraw-assets'
+const excalidrawFonts = resolve(__dirname, 'node_modules/@excalidraw/excalidraw/dist/prod/fonts')
+
+/**
+ * Serves Excalidraw's fonts locally, so drawing never reaches for its CDN (no network, and the
+ * CSP allows only `'self'` fonts). Dev serves them from node_modules; a build copies them into
+ * the renderer output as `excalidraw-assets/fonts/`.
+ */
+function excalidrawAssetsPlugin(): Plugin {
+  let outDir = ''
+  return {
+    name: 'sprawl-excalidraw-assets',
+    configResolved(config) {
+      outDir = config.build.outDir
+    },
+    configureServer(server) {
+      server.middlewares.use(`/${EXCALIDRAW_ASSETS}/fonts/`, (req, res, next) => {
+        const path = resolve(
+          excalidrawFonts,
+          decodeURIComponent((req.url ?? '').split('?')[0]!).slice(1),
+        )
+        if (!path.startsWith(excalidrawFonts + sep) || !existsSync(path)) return next()
+        res.setHeader('Content-Type', 'font/woff2')
+        createReadStream(path).pipe(res)
+      })
+    },
+    closeBundle() {
+      cpSync(excalidrawFonts, resolve(outDir, EXCALIDRAW_ASSETS, 'fonts'), { recursive: true })
+    },
+  }
+}
+
 export default defineConfig({
   main: {
     resolve: { alias: sharedAlias },
@@ -48,7 +82,7 @@ export default defineConfig({
     resolve: {
       alias: { ...sharedAlias, '@': resolve(__dirname, 'src/renderer') },
     },
-    plugins: [react(), tailwindcss(), cspPlugin()],
+    plugins: [react(), tailwindcss(), cspPlugin(), excalidrawAssetsPlugin()],
     build: {
       // electron-vite doesn't minify by default; a smaller bundle parses faster on cold start.
       minify: true,
