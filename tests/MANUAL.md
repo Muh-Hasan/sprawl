@@ -10,7 +10,8 @@ Run from `npm run dev`, and once from `npm run build` (the dev Excalidraw bundle
 
 - [ ] Press **D** (and click the toolbar's Drawing): the editor opens at once and smoothly, with no loading screen or flash. Sketch with a **real mouse**, and with a **pen or touchscreen** if you have one: strokes follow the pointer with no lag, and pen pressure works.
 - [ ] In the editor, pan with the **mouse wheel**, **Space and drag** and a **middle drag**, and zoom with **Ctrl+wheel** and a **touchpad pinch**: the drawing moves, and the canvas is where you left it after Done.
-- [ ] Try Excalidraw's properties panel (colors, fill, stroke, sloppiness, fonts): it looks like Sprawl, and the card's thumbnail matches what you drew. Press **Done**: the card fits what you drew. Double-click it: the same scene opens.
+- [ ] The editor covers the whole canvas, top bar included: no dots or cards show through. Collapse and expand the sidebar (its button and Ctrl+\): the drawing stays open and the editor follows.
+- [ ] Try Excalidraw's tool bar (bottom middle) and properties panel (colors, fill, stroke, sloppiness, fonts): they look like the canvas's toolbar and panels, and the card's thumbnail matches what you drew. Press **Done**: the card fits what you drew. Double-click it: the same scene opens.
 - [ ] Open the Network panel (Ctrl+Shift+I) and open a drawing: no requests leave the app.
 - [ ] List → Drawings: your drawings are there; rename one, duplicate it, place the copy and delete one (Undo brings it back).
 

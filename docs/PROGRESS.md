@@ -27,14 +27,14 @@ A running log of the build, one phase per session (see `PHASES.md`). Read this f
 - **Excalidraw**, lazy-loaded as its own chunk (`DrawingEditor-*.js`, 1,061 kB; the main bundle is 465 kB). Its fonts are served from the app (`excalidraw-assets/`) with the CDN source stripped, so opening a drawing makes no network requests. It's dark, with no color inversion and Sprawl's compact tool bar instead of its own UI.
 - **The drawing editor** (UI_SPEC §4.6):
   - The Drawing tool (D), a double-click on a card, Ctrl+Shift+D, "New drawing here", the palette's New drawing and a List tile open Excalidraw at once, on an empty canvas of its own that fills the canvas area.
-  - It's Excalidraw's own UI (tool bar, properties panel, zoom, undo) and hand-drawn look in its dark mode, themed monochrome, with Done in its top-right corner.
+  - It's Excalidraw's tools and hand-drawn look in its dark mode, laid out and styled like the canvas (tool bar at the bottom middle, zoom and undo pills at the bottom right), with a top bar of its own holding the title and Done. Nothing of the board shows through, and it follows the canvas when the sidebar collapses.
   - Excalidraw is preloaded when the canvas is idle; a new drawing opens in about 150ms.
   - Saves 1s after the last change, with a thumbnail (at most 480px).
   - Done, Esc or a click outside puts it on the board as a card that fits what was drawn. A drawing left empty goes away again.
 - **Drawings in List** (UI_SPEC §7): a Notes / Drawings switch. The Drawings side is a grid of tiles (thumbnail, title, "On canvas · edited 2h ago") with a menu (Rename, Place or Show on canvas, Duplicate, Delete with confirmation and Undo), a dashed New drawing tile, and an empty state.
 - **Tests:**
   - Unit: the drawings service, schemas, canvas ops with drawings, the debounced saver and thumbnail size, scene coordinates and the snap, the drawing store, the tile label and the List's switch.
-  - E2E: `drawings.spec.ts` (3) and `list-drawings.spec.ts` (3).
+  - E2E: `drawings.spec.ts` (4) and `list-drawings.spec.ts` (3).
 
 ### Exit check
 - ✅ Excalidraw isn't in the main bundle: the build output has it as `DrawingEditor-*.js` (1,061 kB) next to the 465 kB `index-*.js`.
