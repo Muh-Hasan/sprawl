@@ -5,7 +5,12 @@ import type { ListSort, ListTab } from '@shared/types'
 
 type ListFilter = Settings['listFilter']
 
+/** The List's two sides: notes, or the drawings grid. */
+export type ListKind = 'notes' | 'drawings'
+
 interface ListState {
+  /** Notes or Drawings (the header's switch; not remembered across launches). */
+  kind: ListKind
   /** The tab, colors and sort, remembered in the `listFilter` setting. */
   filter: ListFilter
   /** The filter has been read from settings. */
@@ -21,6 +26,7 @@ interface ListState {
    */
   edits: number
   load(): Promise<void>
+  setKind(kind: ListKind): void
   setTab(tab: ListTab): void
   toggleColor(color: NoteColor): void
   setSort(sort: ListSort): void
@@ -41,6 +47,7 @@ export const useListStore = create<ListState>()((set, get) => {
     void window.sprawl.settings.set('listFilter', filter)
   }
   return {
+    kind: 'notes',
     filter: defaultSettings().listFilter,
     loaded: false,
     text: '',
@@ -51,7 +58,10 @@ export const useListStore = create<ListState>()((set, get) => {
       const filter = await window.sprawl.settings.get('listFilter')
       if (!get().loaded) set({ filter, loaded: true })
     },
+    setKind: (kind) => set({ kind }),
     setTab: (tab) => {
+      // A tab is a Notes tab: picking one shows the notes.
+      set({ kind: 'notes' })
       const apply = (): void => {
         if (get().filter.tab !== tab) save({ ...get().filter, tab })
       }
