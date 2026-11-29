@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { CanvasItem, CanvasOp } from '../../../../../src/shared/types'
 import {
+  DRAWING_SIZE,
   drawnNoteRect,
   IMAGE_SIZE,
   imageCardSize,
@@ -318,5 +319,70 @@ describe('image cards', () => {
     expect(newCardNote({ id: 'n1', title: 'a.pdf', color: 'stone', file: 'a1' }).attachCount).toBe(
       1,
     )
+  })
+})
+
+describe('drawing cards', () => {
+  const createDrawing: CanvasOp = {
+    op: 'create',
+    item: {
+      id: 'd',
+      kind: 'drawing',
+      refId: 'dr',
+      url: null,
+      title: null,
+      x: 0,
+      y: 0,
+      w: 640,
+      h: 420,
+      z: 1,
+    },
+    drawing: { id: 'dr' },
+  }
+
+  it('shows a new drawing as untitled, with no thumbnail yet', () => {
+    expect(reduceOps(new Map(), [createDrawing], 50).get('d')).toMatchObject({
+      kind: 'drawing',
+      note: undefined,
+      drawing: { title: 'Untitled drawing', updatedAt: 50, thumbUrl: null },
+    })
+    const named: CanvasOp = { ...createDrawing, drawing: { id: 'dr', title: 'Flow' } }
+    expect(reduceOps(new Map(), [named]).get('d')?.drawing?.title).toBe('Flow')
+  })
+
+  it('brings a deleted drawing card back as it was', () => {
+    const drawing = { title: 'Flow', updatedAt: 9, thumbUrl: 'sprawl-file://thumb/dr?v=9' }
+    const before = itemsOf(card('d', { kind: 'drawing', refId: 'dr', note: undefined, drawing }))
+    const ops: CanvasOp[] = [{ op: 'delete', id: 'd' }]
+    const inverse = invertOps(before, ops)
+    const after = reduceOps(before, ops)
+    // The note lookup would answer for any ref; a drawing card never asks it.
+    const back = reduceOps(after, inverse, 0, lookup(before), (id) =>
+      id === 'dr' ? drawing : undefined,
+    )
+    expect(shape(back)).toEqual(shape(before))
+  })
+
+  it('draws and resizes within the drawing limits', () => {
+    expect(DRAWING_SIZE).toMatchObject({ w: 640, h: 420 })
+    expect(drawnNoteRect({ x: 0, y: 0 }, { x: 900, y: 700 }, true, DRAWING_SIZE)).toEqual({
+      x: 0,
+      y: 0,
+      w: 904,
+      h: 704,
+    })
+    expect(drawnNoteRect({ x: 0, y: 0 }, { x: 20, y: 20 }, false, DRAWING_SIZE)).toEqual({
+      x: 0,
+      y: 0,
+      w: DRAWING_SIZE.minW,
+      h: DRAWING_SIZE.minH,
+    })
+    const rect = { x: 0, y: 0, w: 640, h: 420 }
+    expect(resizeRect(rect, 'se', 5000, 5000, DRAWING_SIZE, false)).toEqual({
+      x: 0,
+      y: 0,
+      w: DRAWING_SIZE.maxW,
+      h: DRAWING_SIZE.maxH,
+    })
   })
 })

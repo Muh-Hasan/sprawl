@@ -1,10 +1,11 @@
-import { NOTE_CARD, SNAP_GRID } from '@shared/constants'
+import { DRAWING_CARD, DRAWING_DEFAULT_TITLE, NOTE_CARD, SNAP_GRID } from '@shared/constants'
 import type {
   CanvasItem,
   CanvasItemInput,
   CanvasItemPatch,
   CanvasOp,
   CanvasRect,
+  CardDrawing,
   CardNote,
   NewNote,
 } from '@shared/types'
@@ -39,6 +40,18 @@ export function imageCardSize(natural: { width: number; height: number } | null)
     : { w: fit(longest * ratio), h: longest }
 }
 
+/**
+ * Drawing card sizes (UI_SPEC §4.6): a click with the Drawing tool makes a 640×420 area, and a
+ * drag or a resize keeps each side within these limits.
+ */
+export const DRAWING_SIZE = {
+  ...DRAWING_CARD,
+  minW: 200,
+  maxW: 2000,
+  minH: 140,
+  maxH: 2000,
+} as const
+
 /** A link card's size (UI_SPEC §4.8). It isn't resized. */
 export const LINK_SIZE = { w: 260, h: 60 } as const
 
@@ -56,6 +69,9 @@ export function inputOf(item: CanvasItem): CanvasItemInput {
 
 /** The note a card shows, looked up when a card comes back (restore) or is copied. */
 export type NoteLookup = (noteId: string) => CardNote | undefined
+
+/** The same for a drawing card's drawing. */
+export type DrawingLookup = (drawingId: string) => CardDrawing | undefined
 
 /** What the card of a new note shows: blank, a paste's text, or a copy (not the due date). */
 export function newCardNote(note: NewNote, source?: CardNote): CardNote {
@@ -75,17 +91,36 @@ export function newCardNote(note: NewNote, source?: CardNote): CardNote {
 }
 
 /** Applies one op to `items` in place. */
-function applyOp(items: Map<string, CanvasItem>, op: CanvasOp, now: number, notes: NoteLookup) {
+function applyOp(
+  items: Map<string, CanvasItem>,
+  op: CanvasOp,
+  now: number,
+  notes: NoteLookup,
+  drawings: DrawingLookup,
+) {
   switch (op.op) {
     case 'create': {
-      const { note } = op
+      const { note, drawing } = op
       const cardNote = note && newCardNote(note, note.copyOf ? notes(note.copyOf) : undefined)
-      items.set(op.item.id, { ...op.item, createdAt: now, updatedAt: now, note: cardNote })
+      const cardDrawing: CardDrawing | undefined = drawing && {
+        title: drawing.title ?? DRAWING_DEFAULT_TITLE,
+        updatedAt: now,
+        thumbUrl: null,
+      }
+      items.set(op.item.id, {
+        ...op.item,
+        createdAt: now,
+        updatedAt: now,
+        note: cardNote,
+        drawing: cardDrawing,
+      })
       break
     }
     case 'restore': {
-      const note = op.item.refId === null ? undefined : notes(op.item.refId)
-      items.set(op.item.id, { ...op.item, createdAt: now, updatedAt: now, note })
+      const { refId, kind } = op.item
+      const note = refId === null || kind !== 'note' ? undefined : notes(refId)
+      const drawing = refId === null || kind !== 'drawing' ? undefined : drawings(refId)
+      items.set(op.item.id, { ...op.item, createdAt: now, updatedAt: now, note, drawing })
       break
     }
     case 'update': {
@@ -116,9 +151,10 @@ export function reduceOps(
   ops: readonly CanvasOp[],
   now = Date.now(),
   notes: NoteLookup = () => undefined,
+  drawings: DrawingLookup = () => undefined,
 ): Items {
   const next = new Map(items)
-  for (const op of ops) applyOp(next, op, now, notes)
+  for (const op of ops) applyOp(next, op, now, notes, drawings)
   return next
 }
 
@@ -161,7 +197,13 @@ export function invertOps(items: Items, ops: readonly CanvasOp[]): CanvasOp[] {
   for (const op of ops) {
     const inv = invertOp(state, op)
     if (inv) inverse.push(inv)
-    applyOp(state, op, 0, () => undefined)
+    applyOp(
+      state,
+      op,
+      0,
+      () => undefined,
+      () => undefined,
+    )
   }
   return inverse.reverse()
 }
@@ -265,20 +307,21 @@ export function resizeKeepingRatio(
 }
 
 /**
- * The note drawn with the Note tool from `a` to `b` (world), within the note size limits. It
- * grows from the corner where the drag started, whichever way the drag goes.
+ * The card drawn with the Note or Drawing tool from `a` to `b` (world), within `limits` (the
+ * note's by default). It grows from the corner where the drag started, whichever way it goes.
  */
 export function drawnNoteRect(
   a: { x: number; y: number },
   b: { x: number; y: number },
   snap: boolean,
+  limits: SizeLimits = NOTE_SIZE,
 ): CanvasRect {
   const s = (v: number) => (snap ? snapTo(v) : v)
   const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v))
   const ax = s(a.x)
   const ay = s(a.y)
-  const w = clamp(Math.abs(s(b.x) - ax), NOTE_SIZE.minW, NOTE_SIZE.maxW)
-  const h = clamp(Math.abs(s(b.y) - ay), NOTE_SIZE.minH, NOTE_SIZE.maxH)
+  const w = clamp(Math.abs(s(b.x) - ax), limits.minW, limits.maxW)
+  const h = clamp(Math.abs(s(b.y) - ay), limits.minH, limits.maxH)
   return { x: b.x < a.x ? ax - w : ax, y: b.y < a.y ? ay - h : ay, w, h }
 }
 

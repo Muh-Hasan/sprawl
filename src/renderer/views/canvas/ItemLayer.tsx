@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { CanvasItem } from '@shared/types'
 import { canvasGrid, useCanvasStore } from '@/stores/canvasStore'
 import { useSelectionStore } from '@/stores/selectionStore'
+import { DrawingCard } from './items/DrawingCard'
 import { ImageCard } from './items/ImageCard'
 import { LinkCard } from './items/LinkCard'
 import { LinkDraft } from './items/LinkDraft'
@@ -63,8 +64,9 @@ function Card({ item, simplified }: { item: CanvasItem; simplified: boolean }) {
       return <ImageCard item={item} simplified={simplified} />
     case 'link':
       return <LinkCard item={item} simplified={simplified} />
+    case 'drawing':
+      return <DrawingCard item={item} simplified={simplified} />
     default:
-      // later: phase-8 drawing cards.
       return null
   }
 }

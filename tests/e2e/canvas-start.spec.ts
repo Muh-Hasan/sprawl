@@ -91,9 +91,6 @@ test.describe('the canvas toolbar', () => {
     expect(await toolbar.evaluate((el) => el.clientHeight)).toBe(56)
 
     await expect(window.getByTestId('tool-note-dot')).toBeVisible()
-    await expect(window.getByTestId('tool-drawing')).toHaveAttribute('aria-disabled', 'true')
-    await expect(window.getByTestId('tool-image')).not.toHaveAttribute('aria-disabled')
-    await expect(window.getByTestId('tool-link')).not.toHaveAttribute('aria-disabled')
     // Each tool is hovered from off the toolbar, once no tooltip shows: going straight from one
     // tool to the next leans on Radix's skip-delay and grace area, which a slow CI runner can
     // miss. The move is stepped, as a real pointer makes.
@@ -104,9 +101,7 @@ test.describe('the canvas toolbar', () => {
       await window.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 8 })
     }
     await hover('tool-drawing')
-    await expect(
-      window.getByRole('tooltip').filter({ hasText: 'Drawing · coming soon' }),
-    ).toBeVisible()
+    await expect(window.getByRole('tooltip').filter({ hasText: 'DrawingD' })).toBeVisible()
     await hover('tool-link')
     await expect(window.getByRole('tooltip').filter({ hasText: 'LinkL' })).toBeVisible()
     await hover('tool-image')

@@ -107,6 +107,8 @@
   --note-rose-border: #552733;
   --note-rose-text: #fad3dc;
   --note-rose-swatch: #ec7a95;
+  /* drawing: the white ink (the other five inks are the note swatches) */
+  --drawing-ink-white: #e4e4e7;
   /* card hover: the note border one step up, +12% white (DESIGN_SYSTEM §8) */
   --note-stone-border-hover: color-mix(in srgb, var(--note-stone-border), white 12%);
   --note-sand-border-hover: color-mix(in srgb, var(--note-sand-border), white 12%);
@@ -253,6 +255,7 @@
   --color-note-rose-text: var(--note-rose-text);
   --color-note-rose-swatch: var(--note-rose-swatch);
   --color-note-rose-border-hover: var(--note-rose-border-hover);
+  --color-drawing-ink-white: var(--drawing-ink-white);
 
   --radius-sm: calc(var(--radius) - 2px);
   --radius-md: calc(var(--radius) - 2px);
@@ -271,6 +274,15 @@
     from {
       opacity: 0;
       translate: 0 10px;
+    }
+  }
+
+  /* a drawing opening in place grows into its frame (DESIGN_SYSTEM §6) */
+  --animate-drawing-open: drawing-open 260ms var(--ease-out);
+  @keyframes drawing-open {
+    from {
+      opacity: 0.4;
+      scale: 0.97;
     }
   }
 
