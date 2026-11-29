@@ -12,8 +12,48 @@ A running log of the build, one phase per session (see `PHASES.md`). Read this f
 | 5 — Done and the daily log | ✅ Done | 2026-11-25 |
 | 6 — Daily driver: list view, quick capture and reminders | ✅ Merged (PR #7) | 2026-11-26 |
 | Design refresh | ✅ Done (`docs/DESIGN_REFRESH.md`) | 2026-11-29 |
-| 7 — Attachments, images and links | In progress: attachments in notes | |
+| 7 — Attachments, images and links | ✅ Done | 2026-11-29 |
 | 8–12 | Not started | |
+
+---
+
+## Phase 7 — Attachments, images and links ✅
+
+**Branches:** three PRs, one per session: `feat/attachments` (PR #28), `feat/image-cards` (PR #29) and `feat/link-cards`.
+
+### Built
+- **Attachments** (`services/files.ts`, `main/fileProtocol.ts`):
+  - Files are copied into the vault's `attachments/YYYY/MM/` and stored once per SHA-256 (the `attachments` table). Only bytes cross IPC (`files.importFromBuffer`), never a path.
+  - `sprawl-file://attachment/<id>` serves only files inside the vault's attachments folder.
+  - A `window.open` of an attachment URL opens the vault copy in its app; programs are shown in Explorer instead of run. E2E records it (`openedFiles`).
+- **Editor:** paste, drop or choose images and files in a note. The `/` menu has Image and File, an empty block opens a small Choose popover, and file blocks are a card-like row with Open file.
+- **Image cards** (UI_SPEC §4.7): dropped, pasted or picked with the Image tool (I). Natural aspect ratio (longest side 320), ratio-locked resize, the name bar on hover, a lightbox on double-click, and one card per attachment (dropping it again selects the card). Any other file becomes a note holding a file block. A missing file shows "File missing" with Locate… (`files.locate` copies the chosen file back) and Remove.
+- **Link cards** (UI_SPEC §4.8, to the `Main` artboard):
+  - Pasting a link on the canvas (one http, https or mailto URL, or a `www.` address) makes a link card instead of a note; dropping a link from a browser (`text/uri-list`) does too.
+  - The Link tool (L) places a draft card with a "Paste a URL" field; Enter makes the card, a link Sprawl can't open is marked, Esc or clicking away drops it.
+  - The card shows the domain's letter, the label (the address until it's given one) and the domain. Ctrl+click, the open button on hover and the menu's Open link open it in the browser. A double-click or the menu's Edit label edits the label (one undoable update).
+  - Main's `openExternal` is shared by `app.openExternal` and the window-open handler, and is recorded in E2E mode (test hook `openedUrls`).
+- **Tests:** unit tests for hash de-duplication, path building, the protocol handler, the URL allow-list, `pastedUrl` and `linkLabel`. E2E: `attachments.spec.ts` (6) and `links.spec.ts` (3).
+
+### Exit check
+- ✅ The same image dropped twice gives one file on disk (`attachments.spec.ts`).
+- ✅ `npm run check` is green: CHECK_SUMMARY.
+
+### "It should" (checked by automation and screenshots)
+- ✅ Drag a screenshot onto the canvas or into a note and see it appear, saved in the vault's attachments folder (`attachments.spec.ts`).
+- ✅ Pasting a link gives a neat link card (`links.spec.ts`, and screenshots of the card and the Link tool's draft checked against `Main`).
+- ⏳ **`tests/MANUAL.md`, phase 7:** real drags from Explorer and a browser, and Ctrl+click opening your real browser.
+
+### Decisions and findings (the docs are updated)
+- `files.importFromPaths` was dropped from ARCHITECTURE: only bytes cross IPC, so a renderer can't make main read any path.
+- An image card's file name lives in `canvas_items.title`.
+- The link card follows the `Main` artboard over the old spec: 60px tall, a 28px letter square and a 13px label (UI_SPEC §4.8 is rewritten).
+- Pasted text only becomes a link card when it's clearly a link (a scheme or `www.`), so "notes.txt" is still a note. The Link tool's field is looser: a bare "github.com/x" gets https://.
+- The menu's Edit label starts on the next frame: the closing menu's focus trap would otherwise take the field's focus back.
+
+### Open / carried forward
+- Link cards on the canvas aren't searched in v1 (PRODUCT §3.6).
+- Your request from phase 2, writing on the canvas without a note (a `text` card kind), is still to be placed in a phase.
 
 ---
 

@@ -30,3 +30,35 @@ export function domainOf(url: string): string {
 export function domainLetter(url: string): string {
   return (domainOf(url)[0] ?? '?').toUpperCase()
 }
+
+/**
+ * The link in text pasted on the canvas, which then becomes a link card instead of a note: one
+ * http, https or mailto URL, or a `www.` address. A bare "notes.txt" stays text.
+ */
+export function pastedUrl(text: string): string | null {
+  const t = text.trim()
+  if (t.length > 4096 || /\s/.test(t)) return null
+  if (isAllowedExternalUrl(t)) return t
+  return /^www\.[^/?#]+\.[^/?#]+/i.test(t) ? normalizeUrl(t) : null
+}
+
+/**
+ * What a link card says until it's given a label: the address without its scheme, `www.` or a
+ * trailing slash ("github.com/sprawl"), and the address of a mailto.
+ */
+export function linkLabel(url: string): string {
+  try {
+    const u = new URL(url)
+    if (u.protocol === 'mailto:') return u.pathname
+    const rest = `${u.pathname}${u.search}${u.hash}`.replace(/\/$/, '')
+    let path = rest
+    try {
+      path = decodeURI(rest)
+    } catch {
+      // Not valid percent-encoding: show it as it is.
+    }
+    return `${u.host.replace(/^www\./, '')}${path}`
+  } catch {
+    return url
+  }
+}

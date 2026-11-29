@@ -8,6 +8,8 @@ import {
   IconCheck,
   IconClipboard,
   IconCopy,
+  IconExternalLink,
+  IconPencil,
   IconPin,
   IconPinnedOff,
   IconPlus,
@@ -23,7 +25,6 @@ import { useSelectionStore } from '@/stores/selectionStore'
 import { pinLabel, setNotePinned } from '../note/pinActions'
 import {
   createNoteAt,
-  createNoteFromText,
   deleteSelection,
   duplicateSelection,
   openSelectedNote,
@@ -31,6 +32,7 @@ import {
   toggleSelectionDone,
 } from './actions'
 import { zoomToFit } from './camera'
+import { openLink, pasteText } from './links'
 import { ColorItems } from './MenuColors'
 import { screenToWorld, type Point } from './Viewport'
 
@@ -43,6 +45,8 @@ type CardsTarget = {
   color: NoteColor | null
   /** The single selected note's id and whether it's pinned (for Pin / Unpin). */
   pin: { noteId: string; pinned: boolean } | null
+  /** A single selected link card: its id and URL (for Open link and Edit label). */
+  link: { itemId: string; url: string } | null
 }
 type Target = CardsTarget | { kind: 'canvas'; at: Point }
 
@@ -50,7 +54,8 @@ type Target = CardsTarget | { kind: 'canvas'; at: Point }
  * The right-click menu (UI_SPEC §4.10). On a card it acts on the whole selection (right-clicking
  * an unselected card selects just that one); on empty space it offers to create and paste.
  * Open, Due date… and Pin to sidebar act on a single note; Mark done on every selected note (Mark
- * not done when they're all done, shown with "Show done"). later: phase-8 adds New drawing here.
+ * not done when they're all done, shown with "Show done"); a single link card adds Open link and
+ * Edit label. later: phase-8 adds New drawing here.
  */
 export function CanvasContextMenu({ children }: { children: ReactNode }) {
   const [target, setTarget] = useState<Target | null>(null)
@@ -79,7 +84,9 @@ export function CanvasContextMenu({ children }: { children: ReactNode }) {
         only?.refId && only.note
           ? { noteId: only.refId, pinned: only.note.pinnedAt !== null }
           : null
-      setTarget({ kind: 'cards', notes, single, allDone, color, pin })
+      const lone = ids.length === 1 ? items.get(ids[0]!) : undefined
+      const link = lone?.kind === 'link' && lone.url ? { itemId: lone.id, url: lone.url } : null
+      setTarget({ kind: 'cards', notes, single, allDone, color, pin, link })
       return
     }
     const r = e.currentTarget.getBoundingClientRect()
@@ -140,9 +147,32 @@ function Item({
   )
 }
 
-function CardItems({ notes, single, allDone, color, pin }: Omit<CardsTarget, 'kind'>) {
+function CardItems({ notes, single, allDone, color, pin, link }: Omit<CardsTarget, 'kind'>) {
   return (
     <>
+      {link && (
+        <>
+          <Item
+            testId="menu-open-link"
+            icon={IconExternalLink}
+            shortcut="Ctrl Click"
+            onSelect={() => openLink(link.url)}
+          >
+            Open link
+          </Item>
+          <Item
+            testId="menu-edit-label"
+            icon={IconPencil}
+            // On the next frame: the closing menu's focus trap would take the field's focus back.
+            onSelect={() =>
+              requestAnimationFrame(() => useSelectionStore.getState().setEditing(link.itemId))
+            }
+          >
+            Edit label
+          </Item>
+          <ContextMenuSeparator />
+        </>
+      )}
       {single && (
         <Item
           testId="menu-open"
@@ -229,7 +259,7 @@ function CardItems({ notes, single, allDone, color, pin }: Omit<CardsTarget, 'ki
 function CanvasItems({ at }: { at: Point }) {
   const paste = async (): Promise<void> => {
     const text = await navigator.clipboard.readText()
-    if (text.trim()) createNoteFromText(text, at)
+    if (text.trim()) pasteText(text, at)
   }
   return (
     <>

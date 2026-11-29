@@ -112,6 +112,7 @@ export const CANVAS_SHORTCUTS = {
   toolHand: key('KeyH'),
   toolNote: key('KeyN'),
   toolImage: key('KeyI'),
+  toolLink: key('KeyL'),
   newNote: { codes: ['KeyN'], ctrl: true },
   undo: { codes: ['KeyZ'], ctrl: true },
   redo: { codes: ['KeyZ'], ctrl: true, shift: true },

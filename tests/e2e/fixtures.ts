@@ -144,6 +144,7 @@ interface Hooks {
   captureVisible(): boolean
   trayState(): { shortcut: string | null; paused: boolean; overdue: number }
   openedFiles(): { id: string; how: 'open' | 'reveal' }[]
+  openedUrls(): string[]
 }
 
 /** Calls one of main's E2E test hooks (ARCHITECTURE §10.3). */
@@ -178,6 +179,9 @@ export const trayState = (app: ElectronApplication) => hook(app, 'trayState')
 
 /** The attachments main was asked to open (E2E mode records instead of opening). */
 export const openedFiles = (app: ElectronApplication) => hook(app, 'openedFiles')
+
+/** The links main was asked to open in the browser (E2E mode records instead of opening). */
+export const openedUrls = (app: ElectronApplication) => hook(app, 'openedUrls')
 
 /**
  * Opens quick capture as the global shortcut would, and returns its page (the app's second

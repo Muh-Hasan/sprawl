@@ -27,7 +27,7 @@ const shared = (mods: string[], names: string): string[] => [...mods, names]
 
 /**
  * Every shortcut that works today (PRODUCT §4), grouped as the sheet shows them (UI_SPEC §12).
- * Quick capture's comes from settings, since it can be changed. later: phase-7 (Link tool),
+ * Quick capture's comes from settings, since it can be changed. later:
  * phase-8 (New drawing, the Drawing tool), phase-9 (`[[` links).
  */
 export function shortcutGroups(captureShortcut: string | null): ShortcutGroup[] {
@@ -57,6 +57,7 @@ export function shortcutGroups(captureShortcut: string | null): ShortcutGroup[] 
         { id: 'tools', label: 'Select · Hand', keys: ['V', 'H'] },
         { id: 'note-tool', label: 'Sticky note', keys: keys(CANVAS_SHORTCUTS.toolNote) },
         { id: 'image-tool', label: 'Image', keys: keys(CANVAS_SHORTCUTS.toolImage) },
+        { id: 'link-tool', label: 'Link', keys: keys(CANVAS_SHORTCUTS.toolLink) },
         { id: 'pan', label: 'Pan', keys: ['Space', 'drag'] },
         { id: 'zoom', label: 'Zoom in · out · reset', keys: shared(['Ctrl'], '+ − 0') },
         { id: 'zoom-fit', label: 'Zoom to fit', keys: keys(CANVAS_SHORTCUTS.zoomFit) },

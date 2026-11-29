@@ -4,6 +4,17 @@ Things automation can't cover (ARCHITECTURE §10.4). Windows only. Each phase th
 
 <!-- Phase 12 adds the installer and high-DPI sections. -->
 
+## Phase 7 — attachments, images and links
+
+Run from `npm run dev`.
+
+- [ ] Drag a screenshot from **Explorer** onto the canvas: an image card appears where you dropped it, and the file is in the vault's `attachments/YYYY/MM/` folder. Drag the same file again: no second card or file, and the first card is selected.
+- [ ] Drag the same screenshot into a note in the panel: an image block, and still one file on disk.
+- [ ] Press **Win+Shift+S**, take a snip, click the canvas and press Ctrl+V: an image card.
+- [ ] In your browser, copy a page's address, click the canvas and press Ctrl+V: a link card. Drag a link from the browser onto the canvas: another one, where you dropped it.
+- [ ] **Ctrl+click** a link card, and click its open button on hover: the page opens in your default browser, and Sprawl stays as it was.
+- [ ] Move an image's file out of the vault, then reload (Ctrl+R): "File missing". Locate… with the file: the image is back.
+
 ## Phase 6 — quick capture, notifications, tray
 
 Run from `npm run dev` unless an item says otherwise. `npm run dev` registers the dev build as the `sprawl://` handler so toasts can be clicked (set `SPRAWL_NO_PROTOCOL=1` to skip that).

@@ -6,6 +6,7 @@ import { useSelectionStore } from '@/stores/selectionStore'
 import { createNoteAt, createNoteIn, editCardBody } from './actions'
 import { dragTilt } from './dragTilt'
 import { useLightbox } from './lightbox'
+import { linkRectAt, openLink, useLinkDraft } from './links'
 import { renderedRect } from './measure'
 import {
   intersects,
@@ -52,10 +53,10 @@ const sameSet = (a: ReadonlySet<string>, b: ReadonlySet<string>) =>
   a.size === b.size && [...a].every((id) => b.has(id))
 
 /**
- * Left-button input on the board with the Select and Note tools (PRODUCT §3.1): click and
- * Shift+click select, drags move the selection (snapped unless Alt is held), corner handles
- * resize, a drag on empty space draws a marquee, and double-clicks create notes or edit a
- * title. Panning (Hand, space, middle button) is `useViewportGestures`.
+ * Left-button input on the board with the Select, Note and Link tools (PRODUCT §3.1): click
+ * and Shift+click select, drags move the selection (snapped unless Alt is held), corner handles
+ * resize, a drag on empty space draws a marquee, Ctrl+click opens a link card, and double-clicks
+ * create notes or edit a title or label. Panning (Hand, space, middle button) is `useViewportGestures`.
  *
  * Moves and resizes only change the transient rects; one `canvas.apply` goes out on pointerup.
  */
@@ -127,6 +128,11 @@ export function useSelectGestures(ref: RefObject<HTMLElement | null>): void {
           keepRatio: item.kind === 'image',
         }
         s.beginGesture('resize', new Map([[hit.id, drag.origin]]))
+      } else if (hit && e.ctrlKey && !e.shiftKey && canvas.getState().items.get(hit.id)?.url) {
+        // Ctrl+click opens a link card in the browser (UI_SPEC §4.8), and selects just it.
+        s.select([hit.id])
+        openLink(canvas.getState().items.get(hit.id)!.url!)
+        return
       } else if (hit) {
         let selectOnlyOnClick = false
         if (e.shiftKey) {
@@ -143,6 +149,14 @@ export function useSelectGestures(ref: RefObject<HTMLElement | null>): void {
           origins: selectedRects(),
           selectOnlyOnClick,
         }
+      } else if (canvas.getState().tool === 'link') {
+        // The Link tool places a card asking for a URL; the press is cancelled so focus can
+        // go to its field.
+        e.preventDefault()
+        s.clear()
+        useLinkDraft.getState().open(linkRectAt(startWorld))
+        canvas.getState().setTool('select')
+        return
       } else if (canvas.getState().tool === 'note') {
         // Cancelling the press keeps the browser from moving focus away from the new title.
         e.preventDefault()
@@ -286,6 +300,11 @@ export function useSelectGestures(ref: RefObject<HTMLElement | null>): void {
       const kind = canvas.getState().items.get(hit.id)?.kind
       if (kind === 'image') {
         if (!target?.closest('[data-missing]')) useLightbox.getState().open(hit.id)
+        return
+      }
+      // A link card edits its label (UI_SPEC §4.8).
+      if (kind === 'link') {
+        sel.getState().setEditing(hit.id)
         return
       }
       // The title text edits the title; anywhere else on a note card, the body (UI_SPEC §4.5).

@@ -1,6 +1,6 @@
 import { readFile, stat } from 'node:fs/promises'
 import { extname } from 'node:path'
-import { BrowserWindow, dialog, ipcMain, shell, type IpcMainInvokeEvent } from 'electron'
+import { BrowserWindow, dialog, ipcMain, type IpcMainInvokeEvent } from 'electron'
 import { z } from 'zod'
 import { IPC, type MainEventName, type MainEvents, type NotificationStatus } from '@shared/api'
 import { MAX_ATTACHMENT_BYTES } from '@shared/attachments'
@@ -78,6 +78,8 @@ export interface IpcDeps {
   files: FilesService
   /** The renderer of `sender`'s window has saved everything (the close handshake). */
   onReadyToClose: (sender: Electron.WebContents) => void
+  /** Opens an allowed (http, https, mailto) URL in the browser; E2E records it instead. */
+  openExternal: (url: string) => Promise<void>
   capture: CaptureService
   /** The quick-capture window's contents (its calls are only taken from there). */
   isCaptureWindow: (sender: Electron.WebContents) => boolean
@@ -109,6 +111,7 @@ export function registerIpc({
   log,
   files,
   onReadyToClose,
+  openExternal,
   capture,
   isCaptureWindow,
   hideCapture,
@@ -162,9 +165,7 @@ export function registerIpc({
     return info
   })
 
-  handle(IPC.app.openExternal, openExternalInput, async (url) => {
-    await shell.openExternal(url)
-  })
+  handle(IPC.app.openExternal, openExternalInput, (url) => openExternal(url))
 
   handle(IPC.app.readyToClose, noInput, (_input, event) => onReadyToClose(event.sender))
 

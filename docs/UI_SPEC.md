@@ -95,8 +95,9 @@ When the canvas has no cards at all, a start screen floats in the middle of the 
 - Six 44×44 tool buttons with 22px icons and an 11px radius: Select, Hand │ Sticky note, Drawing, Image, Link. There's a 1px × 24px divider after Hand.
 - The **active tool** is filled white: `--primary` background with a `--primary-foreground` icon. The others are `--muted-foreground` and get a `--muted` background on hover.
 - The Sticky note tool has an 8px dot (radius 3, a 2px `--popover` ring) at its bottom right in the color a new note gets (stone).
-- Tools that aren't built yet (Drawing in phase 8, Link in phase 7) are dimmed to 40% and `aria-disabled`, and stay hoverable: their tooltip says "Link · coming soon".
+- Tools that aren't built yet (Drawing in phase 8) are dimmed to 40% and `aria-disabled`, and stay hoverable: their tooltip says "Drawing · coming soon".
 - **Image tool** (I, testid `tool-image`): opens the Windows file picker for images (several at once). The chosen images become image cards in the middle of the view, the first centered and the rest 40px down and right. It doesn't stay on: the tool stays Select.
+- **Link tool** (L, testid `tool-link`): a click places a link card asking for its URL there (§4.8), then the tool goes back to Select. Esc with the tool on goes back to Select too.
 - **Note tool:** a click places a default-size note there; a click-and-drag draws the note at the dragged size (snapped, within the note size limits), shown as a dashed card-shaped outline while dragging. Either way the title is focused and the tool goes back to Select.
 - Each tooltip opens above the button and shows the label and its single-key shortcut.
 
@@ -152,10 +153,16 @@ When the canvas has no cards at all, a start screen floats in the middle of the 
 - Dropping or pasting any other file on the canvas makes a note titled with the file name whose body is a file block for it (its card shows the attachments chip). A file pasted while writing in a card goes to the canvas the same way.
 
 ### 4.8 Link card
-- 260×56. `--card` background, border, radius 10, padding 10px 12px.
-- **Left:** a 24×24 rounded square in `--muted` with the first letter of the domain (white, 12px, 600). No remote favicons.
-- **Right:** the label (`text-sm` 500, 1 line) and the domain (`text-2xs`, subtle).
-- Clicking selects it, and **Ctrl+click** or the hover `IconExternalLink` button opens the URL in the browser.
+Artboard: `Main`.
+- 260×60. `--card` background, a 1px `--border`, radius 12, padding 0 12px, a 10px gap, `--shadow-card`. testid `link-card`.
+- **Left:** a 28×28 square (radius 7) in `--muted` with the domain's first letter (`text-xs` 600, `--foreground`). No remote favicons. testid `link-card-letter`.
+- **Middle:** the label (`text-xs` 500, one line with an ellipsis, `link-card-label`) over the domain (`text-2xs` 400, subtle, `link-card-domain`; a mailto shows its address). Until it's given a label, the label is the address without its scheme, `www.` or a trailing slash ("github.com/sprawl").
+- **Right, on hover:** a 28px ghost `IconExternalLink` button (tooltip "Open link" with Ctrl Click, `link-card-open`).
+- A click selects it, and **Ctrl+click** or the open button opens the URL in the browser (`app.openExternal`: http, https and mailto only). It selects, moves, lifts on hover and pops in like a note card. It isn't resized, and has no selection toolbar.
+- **Editing the label:** a double-click (or the menu's Edit label) turns the label into a field with the address as its placeholder (`link-card-label-input`). Enter or clicking away saves it (one undoable `canvas.apply`), Esc keeps the old one, and an empty label goes back to the address.
+- **Made by:** pasting a link on the canvas (one http, https or mailto URL, or a `www.` address; any other text is still a note), under the pointer or in the middle of the view and fanning out 40px from a card already there; dropping a link dragged from a browser (`text/uri-list`), centered on the drop point; or the Link tool.
+- **Link tool** (L, `tool-link`): a click places a draft card centered on the click (`link-draft`) with a "Paste a URL" field (`link-draft-input`) and the hint "Enter to add" (`link-draft-hint`); the letter square follows what's typed. Enter makes the card (a bare "github.com/x" gets https://). Something Sprawl can't open turns the border `--destructive` with the hint "Only http, https and mailto links", and the draft stays for fixing. Esc, or clicking away without a usable URL, drops it. Nothing is stored until there's a URL, and the tool goes back to Select after one click.
+- **Below 40% zoom:** only the letter and the label: no shadow, domain or open button.
 
 ### 4.9 Selection and marquee
 - Selection follows DESIGN_SYSTEM §8: a 1.5px white outline 3.5px outside the card. A click selects, Shift+click toggles, a click on empty space clears; resize handles show at the outline's four corners on a single selected card.
@@ -172,6 +179,7 @@ When the canvas has no cards at all, a start screen floats in the middle of the 
 Artboard: `MenusToasts`. 260px wide, in the shared menu style (DESIGN_SYSTEM §7). Every item has a 16px Tabler icon on the left and, where it has one, its shortcut on the right with spaces between the keys ("Ctrl Enter") in Geist Mono `text-kbd` `--subtle-foreground`.
 
 Items in order: Open (`IconArrowsDiagonal`, Enter) · Mark done (`IconCheck`, Ctrl Enter) · Due date… (`IconCalendar`) · Pin to sidebar (`IconPin`; Unpin from sidebar with `IconPinnedOff`) · Color (`IconPalette`; a label, not an item) with the six swatches inline under it: 18px circles in 26px items, indented to the labels, the selection's own color ringed in `--foreground` · ─ · Duplicate (`IconCopy`, Ctrl D) · Bring to front (`IconArrowUp`, Ctrl ]) · Send to back (`IconArrowDown`, Ctrl [) · ─ · Delete (`IconTrash`, Del, destructive text and icon). testids `menu-open`, `menu-done`, `menu-due`, `menu-pin`, `menu-color` (the label), `menu-color-<color>`, `menu-duplicate`, `menu-front`, `menu-back`, `menu-delete`.
+- A single link card's menu starts with **Open link** (`IconExternalLink`, "Ctrl Click") and **Edit label** (`IconPencil`) and a divider (testids `menu-open-link`, `menu-edit-label`).
 - Note-only items (Mark done, Color, Due date…, Pin, Duplicate) are hidden for other card kinds; Open, Due date… and Pin only show for a single note (testid `menu-pin`). With a multi-selection, the menu applies to every selected item. Right-clicking an unselected card selects just that card first.
 - Items appear in the phase that makes them work: phase 3 has Color, Duplicate, Bring to front, Send to back and Delete; Open and Due date… come in phase 4, Mark done in phase 5, New drawing here in phase 8. The selection toolbar repeats the quick actions; the menu stays as the full list.
 - **Mark done** applies to every selected note and reads **Mark not done** when they're all done (only possible with "Show done" on). Ctrl+Enter on the canvas does the same. Marking done shows "Marked done · Undo".
@@ -401,6 +409,6 @@ Artboard: `Shortcuts`. It opens with `?` (Shift+/), but only while nothing is be
 - **Header** (22px top, 18px bottom, 28px side padding, a 1px `--border` below): "Keyboard shortcuts" in `text-lg` 600. On the right: "Everything also works with the mouse. Ctrl K finds any action." in `text-xs` subtle, then a 32px close button (`IconX`, tooltip "Close" with Esc; testid `shortcuts-sheet-close`).
 - **Body:** three columns 32px apart (24px top, 28px sides and bottom). Each group has a `text-xs` 600 muted heading 10px above its rows. Rows are 36px with a hairline below: the label in `text-sm`, then each key as a 24px `kbd` (at least 24px wide, 6px radius, `--muted` with a `--border` hairline, Geist Mono `text-kbd`). testid `shortcut-<id>` per row.
   - **Everywhere:** Search and commands (Ctrl K) · New note (Ctrl N) · Quick capture (its current combo, read when the sheet opens) · Canvas · List · Log (Ctrl, 1 2 3) · Toggle sidebar (Ctrl \) · Text size (Ctrl, Shift, + − 0) · Settings (Ctrl ,) · This sheet (?).
-  - **Canvas:** Select · Hand (V, H) · Sticky note (N) · Image (I) · Pan (Space, drag) · Zoom in · out · reset (Ctrl, + − 0) · Zoom to fit (Shift 1) · Select all (Ctrl A) · Duplicate (Ctrl D) · Front · back (Ctrl, ] [) · Undo (Ctrl Z) · Redo (Ctrl Shift Z) · Delete (Del).
+  - **Canvas:** Select · Hand (V, H) · Sticky note (N) · Image (I) · Link (L) · Pan (Space, drag) · Zoom in · out · reset (Ctrl, + − 0) · Zoom to fit (Shift 1) · Select all (Ctrl A) · Duplicate (Ctrl D) · Front · back (Ctrl, ] [) · Undo (Ctrl Z) · Redo (Ctrl Shift Z) · Delete (Del).
   - **Notes and log:** Open selected note (Enter) · Mark done (Ctrl Enter) · Full page (Ctrl Shift Enter) · Close · step back (Esc) · Block menu (/) · Checklist item ([ ]) · Previous · next day (Ctrl, [ ]).
-  - *later: phase-7 adds the Link tool (L), phase-8 New drawing (Ctrl Shift D) and the Drawing tool (D), and phase-9 linking with `[[`.*
+  - *later: phase-8 adds New drawing (Ctrl Shift D) and the Drawing tool (D), and phase-9 linking with `[[`.*

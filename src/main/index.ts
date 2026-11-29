@@ -106,6 +106,12 @@ function start(): void {
       else if (how === 'reveal') shell.showItemInFolder(file.path)
       else void shell.openPath(file.path)
     }
+    /** The links E2E runs asked to open in the browser (nothing really opens there). */
+    const openedUrls: string[] = []
+    const openExternal = async (url: string): Promise<void> => {
+      if (env.e2e) openedUrls.push(url)
+      else await shell.openExternal(url)
+    }
 
     // Toasts are recorded in E2E mode (ARCHITECTURE §10.3), never shown.
     const recorder = env.e2e ? new RecordingNotifier() : null
@@ -196,6 +202,7 @@ function start(): void {
       log,
       files,
       onReadyToClose: readyToClose,
+      openExternal,
       capture,
       isCaptureWindow: (sender) => sender === captureWindow.webContents,
       hideCapture: () => captureWindow.hide(),
@@ -236,6 +243,7 @@ function start(): void {
         trayState: () => trayState,
         captureVisible: () => captureWindow.isVisible(),
         openedFiles: () => openedFiles,
+        openedUrls: () => openedUrls,
       })
     }
 
@@ -249,6 +257,7 @@ function start(): void {
         hidden,
         textSize: settings.get('textSize'),
         openAttachment,
+        openExternal,
       })
       guardClose(win, {
         // "Keep Sprawl running in the background": closing hides to the tray. Off in E2E.
