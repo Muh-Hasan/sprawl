@@ -4,4 +4,4 @@
  * column (the list, the log) then centers on what's left, and its scrollbar stays visible.
  */
 export const PANEL_INSET =
-  'pr-[var(--canvas-inset-right,0px)] transition-[padding] duration-240 ease-(--ease-out)'
+  'pr-[var(--canvas-inset-right,0px)] transition-[padding] duration-340 ease-(--ease-glide)'
