@@ -67,6 +67,19 @@
   background: transparent;
   display: grid;
   place-content: center;
+  /* Ticking it (DESIGN_SYSTEM §6): the box fills, and bounces back from a press. */
+  transition:
+    background-color 140ms var(--ease-out),
+    border-color 140ms var(--ease-out),
+    scale 420ms var(--ease-bounce);
+}
+:root:not([data-reduce-motion])
+  .sprawl-editor
+  .bn-block-content[data-content-type='checkListItem']
+  > div
+  > input:active {
+  scale: 0.85;
+  transition-duration: 140ms, 140ms, 80ms;
 }
 .sprawl-editor .bn-block-content[data-content-type='checkListItem'] > div:has(> input) {
   height: auto;
@@ -75,7 +88,8 @@
   background: var(--foreground);
   border-color: var(--foreground);
 }
-.sprawl-editor .bn-block-content[data-content-type='checkListItem'] > div > input:checked::after {
+/* The check draws itself in, short stroke then long, once the box has filled. */
+.sprawl-editor .bn-block-content[data-content-type='checkListItem'] > div > input::after {
   content: '';
   width: 8px;
   height: 4px;
@@ -83,6 +97,15 @@
   border-left: 1.5px solid var(--background);
   border-bottom: 1.5px solid var(--background);
   transform: rotate(-45deg);
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path 100ms var(--ease-in);
+}
+.sprawl-editor .bn-block-content[data-content-type='checkListItem'] > div > input:checked::after {
+  clip-path: inset(0 0 0 0);
+  transition: clip-path 220ms var(--ease-out) 60ms;
+}
+.sprawl-editor .bn-block-content[data-content-type='checkListItem'] .bn-inline-content {
+  transition: color 200ms var(--ease-out);
 }
 .sprawl-editor
   .bn-block-content[data-content-type='checkListItem'][data-checked='true']
@@ -175,10 +198,7 @@
   background: currentColor;
   border-color: currentColor;
 }
-.sprawl-editor-card
-  .bn-block-content[data-content-type='checkListItem']
-  > div
-  > input:checked::after {
+.sprawl-editor-card .bn-block-content[data-content-type='checkListItem'] > div > input::after {
   width: 6px;
   height: 3px;
   margin-top: -1px;

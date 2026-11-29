@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect } from 'react'
 import { Sidebar } from '@/components/sidebar/Sidebar'
 import { matchesShortcut, NAV_SHORTCUTS, PALETTE_SHORTCUT, SIDEBAR_SHORTCUT } from '@/lib/shortcuts'
+import { cn } from '@/lib/utils'
 import { useSidebarStore } from '@/stores/sidebarStore'
 import { useUiStore, type View } from '@/stores/uiStore'
 import { Canvas } from '@/views/canvas/Canvas'
@@ -78,13 +79,17 @@ export function Shell() {
   const ViewComponent = VIEW_COMPONENTS[view]
   if (!sidebarLoaded) return <div className="h-11 [-webkit-app-region:drag]" />
   return (
-    <div data-testid="shell" className="flex h-full">
+    <div data-testid="shell" className="flex h-full overflow-hidden">
       <Sidebar />
       <PanelFrame>
         <main
           key={view}
           data-testid={`view-${view}`}
-          className="h-full min-w-0 animate-in duration-[260ms] fade-in-0"
+          className={cn(
+            'h-full min-w-0 animate-in animation-duration-300 ease-(--ease-glide) fade-in-50',
+            // The board only fades: moving it would move what the pointer is aimed at.
+            view !== 'canvas' && 'slide-in-from-bottom-1',
+          )}
         >
           <Suspense fallback={null}>
             <ViewComponent />

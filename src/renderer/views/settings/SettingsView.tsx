@@ -39,7 +39,10 @@ export function SettingsView() {
           className="mx-auto flex w-full max-w-[920px] gap-10 px-10 py-9"
         >
           <SettingsNav current={section} onPick={setSection} />
-          <div className="min-w-0 flex-1 pt-[52px]">
+          <div
+            key={section}
+            className="min-w-0 flex-1 animate-in pt-[52px] animation-duration-300 ease-(--ease-glide) fade-in-0 slide-in-from-bottom-1"
+          >
             <Section {...settingsProps} />
           </div>
         </div>

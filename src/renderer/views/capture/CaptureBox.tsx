@@ -8,7 +8,9 @@ import markLight from '@/assets/brand/sprawl-mark-light.svg'
 import { Button } from '@/components/ui/button'
 import { SegmentedControl } from '@/components/SegmentedControl'
 import { ShortcutKbd } from '@/components/ShortcutKbd'
+import { cssEasing } from '@/lib/motion'
 import { clockNow, useClockStore } from '@/stores/clockStore'
+import { reducedMotion } from '@/stores/motionStore'
 import { CaptureText } from './CaptureText'
 import { useShowStore } from './showStore'
 
@@ -66,6 +68,14 @@ export function CaptureBox() {
         setSaved(null)
         setError(false)
         if ((input.current?.value ?? '') === '') setMode(s.mode)
+        // It pops in from 97% each time it shows, like Spotlight (DESIGN_SYSTEM §6).
+        card.current?.animate(
+          [
+            { opacity: 0, scale: reducedMotion() ? 1 : 0.97 },
+            { opacity: 1, scale: 1 },
+          ],
+          { duration: 320, easing: cssEasing('--ease-glide') },
+        )
         requestAnimationFrame(() => {
           const el = input.current
           el?.focus()
@@ -130,7 +140,7 @@ export function CaptureBox() {
           data-testid="capture-saved"
           className="flex h-[148px] flex-col items-center justify-center gap-2.5 text-base font-medium animate-in fade-in-0 motion-safe:zoom-in-95"
         >
-          <span className="flex size-10 items-center justify-center rounded-full bg-foreground text-background">
+          <span className="flex size-10 animate-in items-center justify-center rounded-full bg-foreground text-background animation-duration-500 ease-(--ease-bounce) zoom-in-50">
             <IconCheck className="size-[22px]" stroke={2.5} aria-hidden />
           </span>
           {saved}
@@ -138,7 +148,7 @@ export function CaptureBox() {
       ) : (
         <div
           key={showRev}
-          className="flex flex-col p-4 animate-in duration-[120ms] fade-in-0 motion-safe:slide-in-from-bottom-1.5"
+          className="flex flex-col p-4 animate-in animation-duration-200 ease-(--ease-out) fade-in-0"
         >
           <div className="flex items-center gap-2.5">
             <img src={markLight} alt="" aria-hidden className="size-4" draggable={false} />

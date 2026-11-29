@@ -1,6 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './styles/globals.css'
+import { AppMotion } from './components/AppMotion'
 import { startClock } from './stores/clockStore'
 import { startMotion, useMotionStore } from './stores/motionStore'
 import { CaptureBox } from './views/capture/CaptureBox'
@@ -21,6 +22,8 @@ if (!root) throw new Error('#root is missing from capture.html')
 
 createRoot(root).render(
   <StrictMode>
-    <CaptureBox />
+    <AppMotion>
+      <CaptureBox />
+    </AppMotion>
   </StrictMode>,
 )
