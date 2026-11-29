@@ -1,6 +1,12 @@
 import { and, eq, isNull, sql } from 'drizzle-orm'
 import { nanoid } from 'nanoid'
-import { NOTE_CARD, PREVIEW_CHARS, SNAP_GRID, type NoteColor } from '@shared/constants'
+import {
+  DRAWING_CARD,
+  NOTE_CARD,
+  PREVIEW_CHARS,
+  SNAP_GRID,
+  type NoteColor,
+} from '@shared/constants'
 import { cascadeSpot } from '@shared/placement'
 import type {
   CanvasApplyResult,
@@ -9,10 +15,12 @@ import type {
   CanvasItemKind,
   CanvasItemPatch,
   CanvasOp,
+  NewDrawing,
   NewNote,
 } from '@shared/types'
 import type { DbHandle } from '../db/client'
 import { canvasItems, drawings, notes } from '../db/schema'
+import { cardDrawing, insertDrawing, toCardDrawing } from './drawings'
 import { setNoteDone } from './log'
 import { insertNote } from './notes'
 
@@ -41,28 +49,41 @@ export class CanvasService {
     return handle
   }
 
-  /** Every card, with its note's card fields for note cards. Cards of deleted notes are skipped. */
+  /**
+   * Every card, with its note's card fields for note cards and its drawing's for drawing cards.
+   * Cards of deleted notes and drawings are skipped.
+   */
   load(): CanvasItem[] {
     const { db } = this.handle()
     const rows = db
-      .select({ item: canvasItems, ...CARD_NOTE_FIELDS })
+      .select({ item: canvasItems, drawing: CARD_DRAWING_FIELDS, ...CARD_NOTE_FIELDS })
       .from(canvasItems)
       .leftJoin(notes, and(eq(canvasItems.kind, 'note'), eq(canvasItems.refId, notes.id)))
-      .where(isNull(notes.deletedAt))
+      .leftJoin(drawings, and(eq(canvasItems.kind, 'drawing'), eq(canvasItems.refId, drawings.id)))
+      .where(and(isNull(notes.deletedAt), isNull(drawings.deletedAt)))
       .orderBy(canvasItems.z)
       .all()
-    return rows.map(({ item, ...note }) => toItem(item, toCardNote(note)))
+    return rows.map(({ item, drawing, ...note }) =>
+      toItem(
+        item,
+        toCardNote(note),
+        drawing ? toCardDrawing(item.refId ?? '', drawing) : undefined,
+      ),
+    )
   }
 
-  /** The card of a note, or null if it isn't on the canvas. */
-  cardOf(noteId: string): CanvasItem | null {
-    const { db } = this.handle()
-    const row = db
+  /** The card of a note or drawing, or null if it isn't on the canvas. */
+  cardOf(kind: 'note' | 'drawing', refId: string): CanvasItem | null {
+    const handle = this.handle()
+    const row = handle.db
       .select()
       .from(canvasItems)
-      .where(and(eq(canvasItems.kind, 'note'), eq(canvasItems.refId, noteId)))
+      .where(and(eq(canvasItems.kind, kind), eq(canvasItems.refId, refId)))
       .get()
-    return row ? toItem(row, this.cardNote(noteId)) : null
+    if (!row) return null
+    return kind === 'note'
+      ? toItem(row, this.cardNote(refId))
+      : toItem(row, undefined, cardDrawing(handle, refId))
   }
 
   /**
@@ -72,27 +93,41 @@ export class CanvasService {
    * it, where it is.
    */
   placeNote(noteId: string, center: { x: number; y: number }): CanvasItem {
+    return this.place('note', noteId, center, NOTE_CARD)
+  }
+
+  /** The same for a drawing (the List's Place on canvas), at the Drawing tool's default size. */
+  placeDrawing(drawingId: string, center: { x: number; y: number }): CanvasItem {
+    return this.place('drawing', drawingId, center, DRAWING_CARD)
+  }
+
+  private place(
+    kind: 'note' | 'drawing',
+    refId: string,
+    center: { x: number; y: number },
+    size: { w: number; h: number },
+  ): CanvasItem {
     const handle = this.handle()
     return handle.sqlite.transaction(() => {
-      const existing = this.cardOf(noteId)
+      const existing = this.cardOf(kind, refId)
       if (existing) return existing
-      assertRefExists(handle, 'note', noteId)
+      assertRefExists(handle, kind, refId)
       const top = handle.sqlite.prepare('SELECT max(z) FROM canvas_items').pluck().get() as
         number | null
       const snap = (v: number): number => Math.round(v / SNAP_GRID) * SNAP_GRID
-      const start = { x: snap(center.x - NOTE_CARD.w / 2), y: snap(center.y - NOTE_CARD.h / 2) }
+      const start = { x: snap(center.x - size.w / 2), y: snap(center.y - size.h / 2) }
       const { x, y } = cascadeSpot(start, this.load())
       return this.insertItem(
         {
           id: nanoid(),
-          kind: 'note',
-          refId: noteId,
+          kind,
+          refId,
           url: null,
           title: null,
           x,
           y,
-          w: NOTE_CARD.w,
-          h: NOTE_CARD.h,
+          w: size.w,
+          h: size.h,
           z: (top ?? -1) + 1,
         },
         this.now(),
@@ -108,7 +143,7 @@ export class CanvasService {
       for (const op of ops) {
         switch (op.op) {
           case 'create':
-            created.push(this.create(op.item, op.note, now))
+            created.push(this.create(op.item, op.note, op.drawing, now))
             break
           case 'update':
             this.update(op.id, op.patch, now)
@@ -131,9 +166,15 @@ export class CanvasService {
     return { created }
   }
 
-  private create(item: CanvasItemInput, note: NewNote | undefined, now: number): CanvasItem {
+  private create(
+    item: CanvasItemInput,
+    note: NewNote | undefined,
+    drawing: NewDrawing | undefined,
+    now: number,
+  ): CanvasItem {
     const handle = this.handle()
     if (note) insertNote(handle, note, now)
+    else if (drawing) insertDrawing(handle, drawing, now)
     else if (item.refId !== null) assertRefExists(handle, item.kind, item.refId)
     return this.insertItem(item, now)
   }
@@ -157,15 +198,16 @@ export class CanvasService {
   }
 
   private insertItem(item: CanvasItemInput, now: number): CanvasItem {
-    const { db } = this.handle()
-    const row = db
+    const handle = this.handle()
+    const row = handle.db
       .insert(canvasItems)
       .values({ ...item, createdAt: now, updatedAt: now })
       .returning()
       .get()
-    const cardNote =
-      item.kind === 'note' && item.refId !== null ? this.cardNote(item.refId) : undefined
-    return toItem(row, cardNote)
+    if (item.refId === null) return toItem(row, undefined)
+    if (item.kind === 'note') return toItem(row, this.cardNote(item.refId))
+    if (item.kind === 'drawing') return toItem(row, undefined, cardDrawing(handle, item.refId))
+    return toItem(row, undefined)
   }
 
   /** Sets a note card's note color. A card that's gone is a no-op; any other kind fails. */
@@ -219,6 +261,13 @@ export class CanvasService {
     const row = db.select(CARD_NOTE_FIELDS).from(notes).where(eq(notes.id, noteId)).get()
     return row ? toCardNote(row) : undefined
   }
+}
+
+/** The drawing columns a card shows (UI_SPEC §4.6). Null for a card that isn't a drawing's. */
+const CARD_DRAWING_FIELDS = {
+  title: drawings.title,
+  updatedAt: drawings.updatedAt,
+  hasThumb: sql<number>`${drawings.thumbPng} IS NOT NULL`,
 }
 
 /** The note columns a card shows (UI_SPEC §4.5). */
@@ -284,7 +333,11 @@ function assertRefExists(handle: DbHandle, kind: CanvasItemKind, refId: string):
   }
 }
 
-function toItem(row: ItemRow, note: CanvasItem['note']): CanvasItem {
+function toItem(
+  row: ItemRow,
+  note: CanvasItem['note'],
+  drawing?: CanvasItem['drawing'],
+): CanvasItem {
   return {
     id: row.id,
     kind: row.kind as CanvasItemKind,
@@ -299,5 +352,6 @@ function toItem(row: ItemRow, note: CanvasItem['note']): CanvasItem {
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
     ...(note ? { note } : {}),
+    ...(drawing ? { drawing } : {}),
   }
 }

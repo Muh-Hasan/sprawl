@@ -74,3 +74,15 @@ export const TOAST_TITLE_MAX = 60
 
 /** The sidebar's width in px (UI_SPEC §2), open and collapsed: the canvas is the window minus this. */
 export const SIDEBAR_WIDTH = { open: 248, collapsed: 60 } as const
+
+/**
+ * A new drawing's area in world px: what a click with the Drawing tool makes, and the size of a
+ * card placed from the List (PRODUCT §3.5).
+ */
+export const DRAWING_CARD = { w: 640, h: 420 } as const
+
+/** What a drawing is called until it's renamed. */
+export const DRAWING_DEFAULT_TITLE = 'Untitled drawing'
+
+/** A drawing's thumbnail is a PNG this many px on its longest side (ARCHITECTURE §11). */
+export const DRAWING_THUMB_PX = 480

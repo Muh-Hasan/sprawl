@@ -49,7 +49,7 @@ describe('a note capture', () => {
       remindAt: localInstant('2026-11-27', '10:00'),
       onCanvas: true,
     })
-    expect(canvas.cardOf(noteId!)).toMatchObject({ x: 280, y: 272, w: 240, h: 64 })
+    expect(canvas.cardOf('note', noteId!)).toMatchObject({ x: 280, y: 272, w: 240, h: 64 })
   })
 
   it('sets no reminder for a day without a time, and nothing without a token', () => {
@@ -62,7 +62,7 @@ describe('a note capture', () => {
   it('fans captures out 40px down and right instead of stacking them', () => {
     const spots: { x: number; y: number }[] = []
     for (let i = 0; i < 10; i++) {
-      const { x, y } = canvas.cardOf(capture.submit('note', `n${i}`).noteId!)!
+      const { x, y } = canvas.cardOf('note', capture.submit('note', `n${i}`).noteId!)!
       spots.push({ x, y })
     }
     expect(spots.slice(0, 3)).toEqual([
@@ -74,14 +74,17 @@ describe('a note capture', () => {
   })
 
   it('goes back to the middle once the spot there is free again', () => {
-    const first = canvas.cardOf(capture.submit('note', 'a').noteId!)!
+    const first = canvas.cardOf('note', capture.submit('note', 'a').noteId!)!
     canvas.apply([{ op: 'update', id: first.id, patch: { x: 1000, y: 1000 } }])
-    expect(canvas.cardOf(capture.submit('note', 'b').noteId!)).toMatchObject({ x: 280, y: 272 })
+    expect(canvas.cardOf('note', capture.submit('note', 'b').noteId!)).toMatchObject({
+      x: 280,
+      y: 272,
+    })
   })
 
   it('stacks new captures on top', () => {
-    const a = canvas.cardOf(capture.submit('note', 'a').noteId!)!
-    const b = canvas.cardOf(capture.submit('note', 'b').noteId!)!
+    const a = canvas.cardOf('note', capture.submit('note', 'a').noteId!)!
+    const b = canvas.cardOf('note', capture.submit('note', 'b').noteId!)!
     expect(b.z).toBeGreaterThan(a.z)
   })
 })

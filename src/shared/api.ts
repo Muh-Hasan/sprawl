@@ -4,6 +4,8 @@ import type {
   CanvasApplyResult,
   CanvasItem,
   CanvasOp,
+  Drawing,
+  DrawingSummary,
   LogDay,
   LogEntry,
   LogEntryPatch,
@@ -102,6 +104,33 @@ export interface CanvasAPI {
   apply(ops: CanvasOp[]): Promise<CanvasApplyResult>
 }
 
+/** Drawings (PRODUCT §3.5). The Drawing tool makes a drawing and its card with `canvas.apply`. */
+export interface DrawingsAPI {
+  /** Every live drawing, the most recently edited first (the List's Drawings grid). */
+  list(): Promise<DrawingSummary[]>
+  /** The drawing with its scene, deleted or not. */
+  get(id: string): Promise<Drawing>
+  /** An empty drawing that isn't on the canvas. */
+  create(title?: string): Promise<Drawing>
+  /** A copy of the title, scene and thumbnail, not placed on the canvas. */
+  duplicate(id: string): Promise<Drawing>
+  /**
+   * Gives a drawing without a card one at the default size, centered on `at` (world), or on the
+   * middle of the last canvas view. A drawing that already has one keeps it.
+   */
+  placeOnCanvas(id: string, at?: { x: number; y: number }): Promise<CanvasItem>
+  /**
+   * Saves the scene (JSON) and its thumbnail PNG (at most 480px on its longest side; null when
+   * nothing is drawn). Resolves to the summary with the new thumbnail URL.
+   */
+  save(id: string, scene: string, thumb: Uint8Array | null): Promise<DrawingSummary>
+  /** A blank title goes back to "Untitled drawing". */
+  rename(id: string, title: string): Promise<DrawingSummary>
+  /** Soft delete; purged for good after 30 days. Its card hides until it's restored. */
+  remove(id: string): Promise<void>
+  restore(id: string): Promise<void>
+}
+
 export interface FilesAPI {
   /**
    * Copies a pasted or dropped file into the vault's attachments (or reuses the attachment that
@@ -183,6 +212,7 @@ export interface SprawlAPI {
   notes: NotesAPI
   canvas: CanvasAPI
   log: LogAPI
+  drawings: DrawingsAPI
   files: FilesAPI
   capture: CaptureAPI
   system: SystemAPI
@@ -237,6 +267,17 @@ export const IPC = {
     daysWithEntries: 'log:daysWithEntries',
     carriedOver: 'log:carriedOver',
     streak: 'log:streak',
+  },
+  drawings: {
+    list: 'drawings:list',
+    get: 'drawings:get',
+    create: 'drawings:create',
+    duplicate: 'drawings:duplicate',
+    placeOnCanvas: 'drawings:placeOnCanvas',
+    save: 'drawings:save',
+    rename: 'drawings:rename',
+    remove: 'drawings:remove',
+    restore: 'drawings:restore',
   },
   files: {
     importFromBuffer: 'files:importFromBuffer',

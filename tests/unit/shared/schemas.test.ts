@@ -13,7 +13,11 @@ import {
   canvasOpSchema,
   dayKeySchema,
   defaultSettings,
+  drawingsCreateInput,
+  drawingsRenameInput,
+  drawingsSaveInput,
   filesImportBufferInput,
+  MAX_SCENE_JSON,
   linksAddInput,
   linksReorderInput,
   linksUpdateInput,
@@ -209,6 +213,16 @@ describe('canvas op schemas', () => {
     invalid({ op: 'create', item, note: { ...note, body: 'a' } })
     invalid({ op: 'create', item, note: { ...note, copyOf: 'n0' } })
     invalid({ op: 'create', item, note: { ...note, file: '../a' } })
+  })
+
+  it("creates a drawing with its card, only as that card's ref", () => {
+    const card = { ...item, kind: 'drawing', refId: 'd1' }
+    valid({ op: 'create', item: card, drawing: { id: 'd1' } })
+    valid({ op: 'create', item: card, drawing: { id: 'd1', title: 'Flow' } })
+    invalid({ op: 'create', item: card, drawing: { id: 'd2' } })
+    invalid({ op: 'create', item, drawing: { id: 'n1' } })
+    invalid({ op: 'create', item: card, drawing: { id: 'd1', title: 'x'.repeat(201) } })
+    invalid({ op: 'create', item: card, drawing: { id: 'd1', scene: '{}' } })
   })
 
   it('takes batches of 1 to 5,000 ops', () => {
@@ -418,5 +432,37 @@ describe('files.importFromBuffer input', () => {
       mime: '',
       data: new Uint8Array(MAX_ATTACHMENT_BYTES + 1),
     })
+  })
+})
+
+describe('drawings inputs', () => {
+  const scene = JSON.stringify({ elements: [], appState: {}, files: {} })
+  const thumb = Uint8Array.from([0x89, 0x50, 0x4e, 0x47])
+
+  it('saves a JSON scene with an elements array, and a thumbnail or none', () => {
+    expect(drawingsSaveInput.safeParse({ id: 'd1', scene, thumb }).success).toBe(true)
+    expect(drawingsSaveInput.safeParse({ id: 'd1', scene, thumb: null }).success).toBe(true)
+    for (const bad of ['', '[]', '{"elements":{}}', 'not json', '{"appState":{}}']) {
+      expect(drawingsSaveInput.safeParse({ id: 'd1', scene: bad, thumb }).success, bad).toBe(false)
+    }
+    const big = `{"elements":[],"pad":"${'x'.repeat(MAX_SCENE_JSON)}"}`
+    expect(drawingsSaveInput.safeParse({ id: 'd1', scene: big, thumb }).success).toBe(false)
+  })
+
+  it('takes thumbnails of 1 byte to 2 MB', () => {
+    expect(drawingsSaveInput.safeParse({ id: 'd1', scene, thumb: new Uint8Array() }).success).toBe(
+      false,
+    )
+    const huge = new Uint8Array(2_000_001)
+    expect(drawingsSaveInput.safeParse({ id: 'd1', scene, thumb: huge }).success).toBe(false)
+    expect(drawingsSaveInput.safeParse({ id: 'd1', scene, thumb: [1, 2] }).success).toBe(false)
+  })
+
+  it('takes titles up to 200 characters, optional on create', () => {
+    expect(drawingsCreateInput.safeParse(undefined).success).toBe(true)
+    expect(drawingsCreateInput.safeParse('Flow').success).toBe(true)
+    expect(drawingsRenameInput.safeParse({ id: 'd1', title: '' }).success).toBe(true)
+    expect(drawingsRenameInput.safeParse({ id: 'd1', title: 'x'.repeat(201) }).success).toBe(false)
+    expect(drawingsRenameInput.safeParse({ id: 'd1' }).success).toBe(false)
   })
 })

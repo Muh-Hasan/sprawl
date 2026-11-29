@@ -52,6 +52,17 @@ const api: SprawlAPI = {
     carriedOver: (day) => ipcRenderer.invoke(IPC.log.carriedOver, day),
     streak: (day) => ipcRenderer.invoke(IPC.log.streak, day),
   },
+  drawings: {
+    list: () => ipcRenderer.invoke(IPC.drawings.list),
+    get: (id) => ipcRenderer.invoke(IPC.drawings.get, id),
+    create: (title) => ipcRenderer.invoke(IPC.drawings.create, title),
+    duplicate: (id) => ipcRenderer.invoke(IPC.drawings.duplicate, id),
+    placeOnCanvas: (id, at) => ipcRenderer.invoke(IPC.drawings.placeOnCanvas, { id, at }),
+    save: (id, scene, thumb) => ipcRenderer.invoke(IPC.drawings.save, { id, scene, thumb }),
+    rename: (id, title) => ipcRenderer.invoke(IPC.drawings.rename, { id, title }),
+    remove: (id) => ipcRenderer.invoke(IPC.drawings.remove, id),
+    restore: (id) => ipcRenderer.invoke(IPC.drawings.restore, id),
+  },
   files: {
     importFromBuffer: (name, mime, data) =>
       ipcRenderer.invoke(IPC.files.importFromBuffer, { name, mime, data }),

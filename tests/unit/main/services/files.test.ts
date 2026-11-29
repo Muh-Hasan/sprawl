@@ -201,7 +201,11 @@ describe('types and opening', () => {
 
 describe('routeFileRequest', () => {
   const file = { path: 'C:\\v\\attachments\\a.png', mime: 'image/png' }
-  const resolve = (id: string) => (id === 'abc' ? file : null)
+  const png = Uint8Array.from([0x89, 0x50, 0x4e, 0x47])
+  const resolve = {
+    attachment: (id: string) => (id === 'abc' ? file : null),
+    thumb: (id: string) => (id === 'd1' ? png : null),
+  }
 
   it('serves a known attachment', () => {
     expect(routeFileRequest('GET', 'sprawl-file://attachment/abc', resolve)).toEqual({ file })
@@ -213,11 +217,22 @@ describe('routeFileRequest', () => {
     })
   })
 
-  it('rejects anything that is not an attachment URL', () => {
+  it("serves a drawing's thumbnail, whatever its version", () => {
+    expect(routeFileRequest('GET', 'sprawl-file://thumb/d1?v=42', resolve)).toEqual({ png })
+  })
+
+  it('answers 404 for a drawing without a thumbnail', () => {
+    expect(routeFileRequest('GET', 'sprawl-file://thumb/d2?v=1', resolve)).toEqual({
+      status: 404,
+    })
+  })
+
+  it('rejects anything that is not an attachment or thumbnail URL', () => {
     for (const url of [
       'sprawl-file://attachment/..%2F..%2Fsprawl.db',
       'sprawl-file://attachment/a/b',
-      'sprawl-file://thumb/abc',
+      'sprawl-file://thumb/..%2Fsprawl.db',
+      'sprawl-file://other/abc',
       'sprawl-file://attachment/',
       'file:///C:/Windows/win.ini',
     ]) {
