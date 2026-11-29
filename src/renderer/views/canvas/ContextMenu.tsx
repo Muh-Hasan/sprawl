@@ -13,13 +13,19 @@ import {
   IconPin,
   IconPinnedOff,
   IconPlus,
+  IconScribble,
   IconTrash,
   type TablerIcon,
 } from '@tabler/icons-react'
 import type { NoteColor } from '@shared/constants'
 import { ContextMenuContent, ContextMenuItem, MenuShortcut } from '@/components/Menu'
 import { ContextMenu, ContextMenuSeparator, ContextMenuTrigger } from '@/components/ui/context-menu'
-import { CANVAS_SHORTCUTS, shortcutHint, type Shortcut } from '@/lib/shortcuts'
+import {
+  CANVAS_SHORTCUTS,
+  NEW_DRAWING_SHORTCUT,
+  shortcutHint,
+  type Shortcut,
+} from '@/lib/shortcuts'
 import { useCanvasStore } from '@/stores/canvasStore'
 import { useSelectionStore } from '@/stores/selectionStore'
 import { pinLabel, setNotePinned } from '../note/pinActions'
@@ -32,6 +38,7 @@ import {
   toggleSelectionDone,
 } from './actions'
 import { zoomToFit } from './camera'
+import { createDrawingAt } from './drawings'
 import { openLink, pasteText } from './links'
 import { ColorItems } from './MenuColors'
 import { screenToWorld, type Point } from './Viewport'
@@ -55,7 +62,7 @@ type Target = CardsTarget | { kind: 'canvas'; at: Point }
  * an unselected card selects just that one); on empty space it offers to create and paste.
  * Open, Due date… and Pin to sidebar act on a single note; Mark done on every selected note (Mark
  * not done when they're all done, shown with "Show done"); a single link card adds Open link and
- * Edit label. later: phase-8 adds New drawing here.
+ * Edit label. On empty space, New drawing here starts a drawing at the clicked point.
  */
 export function CanvasContextMenu({ children }: { children: ReactNode }) {
   const [target, setTarget] = useState<Target | null>(null)
@@ -269,6 +276,14 @@ function CanvasItems({ at }: { at: Point }) {
         onSelect={() => createNoteAt(at, { edit: true })}
       >
         New note here
+      </Item>
+      <Item
+        testId="menu-new-drawing"
+        icon={IconScribble}
+        shortcut={NEW_DRAWING_SHORTCUT}
+        onSelect={() => createDrawingAt(at)}
+      >
+        New drawing here
       </Item>
       <Item
         testId="menu-paste"

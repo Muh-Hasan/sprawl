@@ -8,6 +8,7 @@ import {
   IconMaximize,
   IconNotebook,
   IconPlus,
+  IconScribble,
   IconSettings,
   IconTextDecrease,
   IconTextIncrease,
@@ -18,6 +19,7 @@ import type { NoteListRow } from '@shared/types'
 import {
   CANVAS_SHORTCUTS,
   NAV_SHORTCUTS,
+  NEW_DRAWING_SHORTCUT,
   SHEET_SHORTCUT,
   shortcutKeys,
   SIDEBAR_SHORTCUT,
@@ -29,6 +31,7 @@ import { useTextSizeStore } from '@/stores/textSizeStore'
 import { useUiStore, type View } from '@/stores/uiStore'
 import { createNoteAt, showNoteOnCanvas, viewCenter, whenCanvasReady } from '@/views/canvas/actions'
 import { zoomToFit } from '@/views/canvas/camera'
+import { newDrawing } from '@/views/canvas/drawings'
 import { createListNote } from '@/views/list/listActions'
 import { matchesWords } from './paletteQuery'
 
@@ -85,6 +88,14 @@ export function paletteCommands({
       keys: keys(CANVAS_SHORTCUTS.newNote),
       keywords: 'sticky create add',
       run: () => newNote(),
+    },
+    {
+      id: 'new-drawing',
+      label: 'New drawing',
+      icon: IconScribble,
+      keys: keys(NEW_DRAWING_SHORTCUT),
+      keywords: 'sketch draw excalidraw create add',
+      run: newDrawing,
     },
     {
       id: 'go-canvas',

@@ -41,6 +41,12 @@ export const NAV_SHORTCUTS = {
 /** Collapses or expands the sidebar (PRODUCT §4). It works in every view. */
 export const SIDEBAR_SHORTCUT: Shortcut = { codes: ['Backslash'], ctrl: true }
 
+/**
+ * A new drawing in the middle of the canvas view, ready to draw in (PRODUCT §3.5). It works in
+ * every view (switching to the canvas), but not while a drawing is open.
+ */
+export const NEW_DRAWING_SHORTCUT: Shortcut = { codes: ['KeyD'], ctrl: true, shift: true }
+
 /** The command palette (PRODUCT §3.6). It works everywhere, even in the note editor. */
 export const PALETTE_SHORTCUT: Shortcut = { codes: ['KeyK'], ctrl: true }
 

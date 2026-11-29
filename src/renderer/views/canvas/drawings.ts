@@ -3,8 +3,10 @@ import type { CanvasRect } from '@shared/types'
 import { useCanvasStore } from '@/stores/canvasStore'
 import { useDrawingStore } from '@/stores/drawingStore'
 import { useSelectionStore } from '@/stores/selectionStore'
-import { revealRect } from './camera'
+import { viewCenter, whenCanvasReady } from './actions'
+import { centerOnRect, revealRect } from './camera'
 import { markFresh } from './fresh'
+import { renderedRect } from './measure'
 import { DRAWING_SIZE, snapTo, topZ } from './ops'
 import type { Point } from './Viewport'
 
@@ -59,4 +61,32 @@ export function editDrawing(itemId: string, options?: { created?: boolean }): vo
   selection.setEditing(null)
   selection.setBodyEditing(null)
   useDrawingStore.getState().start(itemId, options)
+}
+
+/**
+ * A new drawing in the middle of the view, ready to draw in (Ctrl+Shift+D, the palette, the
+ * List's New drawing). From another view, it switches to the canvas first.
+ */
+export function newDrawing(): void {
+  whenCanvasReady(() => createDrawingAt(viewCenter()))
+}
+
+/**
+ * Opens a drawing from outside the canvas (a List tile): switches to the canvas, glides to its
+ * card and starts drawing in it. A drawing with no card gets one in the middle of the last view
+ * first (the canvas loads it as it opens).
+ */
+export async function openDrawingOnCanvas(drawingId: string, onCanvas: boolean): Promise<void> {
+  if (!onCanvas) {
+    const { size } = useCanvasStore.getState()
+    await window.sprawl.drawings.placeOnCanvas(drawingId, size.width > 0 ? viewCenter() : undefined)
+  }
+  whenCanvasReady(() => {
+    const item = [...useCanvasStore.getState().items.values()].find(
+      (i) => i.kind === 'drawing' && i.refId === drawingId,
+    )
+    if (!item) return
+    centerOnRect(renderedRect(item))
+    editDrawing(item.id)
+  })
 }

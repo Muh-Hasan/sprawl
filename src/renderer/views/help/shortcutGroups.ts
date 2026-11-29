@@ -1,6 +1,7 @@
 import {
   CANVAS_SHORTCUTS,
   NAV_SHORTCUTS,
+  NEW_DRAWING_SHORTCUT,
   PALETTE_SHORTCUT,
   PANEL_SHORTCUTS,
   SHEET_SHORTCUT,
@@ -27,8 +28,7 @@ const shared = (mods: string[], names: string): string[] => [...mods, names]
 
 /**
  * Every shortcut that works today (PRODUCT §4), grouped as the sheet shows them (UI_SPEC §12).
- * Quick capture's comes from settings, since it can be changed. later:
- * phase-8 (New drawing), phase-9 (`[[` links).
+ * Quick capture's comes from settings, since it can be changed. later: phase-9 (`[[` links).
  */
 export function shortcutGroups(captureShortcut: string | null): ShortcutGroup[] {
   return [
@@ -38,6 +38,7 @@ export function shortcutGroups(captureShortcut: string | null): ShortcutGroup[] 
       rows: [
         { id: 'palette', label: 'Search and commands', keys: keys(PALETTE_SHORTCUT) },
         { id: 'new-note', label: 'New note', keys: keys(CANVAS_SHORTCUTS.newNote) },
+        { id: 'new-drawing', label: 'New drawing', keys: keys(NEW_DRAWING_SHORTCUT) },
         {
           id: 'capture',
           label: 'Quick capture',
