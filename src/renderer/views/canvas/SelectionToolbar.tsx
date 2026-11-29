@@ -55,7 +55,7 @@ function useSelectionScreenBox(): SelectionState | null {
   let allDone = true
   for (const id of selected) {
     const item = items.get(id)
-    if (!item?.note) return null // later: phase-7/8 cards get their own (or no) toolbar
+    if (!item?.note) return null // only notes have quick actions; images use the menu
     colors.add(item.note.color)
     if (item.note.doneAt === null) allDone = false
     rects.push(renderedRect(item, transient?.get(id) ?? item))

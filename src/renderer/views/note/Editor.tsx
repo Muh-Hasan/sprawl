@@ -144,6 +144,11 @@ export interface EditorProps {
    * note is opened asking for it (`uiStore.openNote`'s `focus: 'body'`).
    */
   noteId?: string
+  /**
+   * In a card, files pasted into the text: they go to the canvas (image cards, or notes with a
+   * file block), since a card's text holds no files of its own. Drops are the canvas's already.
+   */
+  onFiles?: (files: File[]) => void
 }
 
 export default function Editor({
@@ -151,6 +156,7 @@ export default function Editor({
   variant = 'panel',
   autoFocus = false,
   noteId,
+  onFiles,
 }: EditorProps) {
   const card = variant === 'card'
   const editor = useCreateBlockNote({
@@ -160,12 +166,19 @@ export default function Editor({
     // latest body. BlockNote accepts partial blocks and fills in the defaults.
     initialContent: (nonEmpty(currentBody()) ?? parseBody(bodyJson)) as never,
     disableExtensions: card ? CARD_DISABLED_EXTENSIONS : undefined,
-    // Pasted, dropped and chosen files go into the vault's attachments. later: phase-7 a file
-    // pasted or dropped on a card goes to the canvas instead.
+    // Pasted, dropped and chosen files go into the vault's attachments, in the panel. A file
+    // pasted into a card goes to the canvas instead (`onFiles`).
     uploadFile: card ? undefined : uploadFile,
     // In a card, pasted text is text (not markdown turned into headings and lists).
     pasteHandler: card
-      ? ({ defaultPasteHandler }) => defaultPasteHandler({ plainTextAsMarkdown: false })
+      ? ({ event, defaultPasteHandler }) => {
+          const files = [...(event.clipboardData?.files ?? [])]
+          if (files.length > 0) {
+            onFiles?.(files)
+            return true
+          }
+          return defaultPasteHandler({ plainTextAsMarkdown: false })
+        }
       : undefined,
   })
   const items = useMemo(

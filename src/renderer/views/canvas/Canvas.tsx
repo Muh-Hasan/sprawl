@@ -8,6 +8,7 @@ import { useCanvasStore } from '@/stores/canvasStore'
 import { useSelectionStore } from '@/stores/selectionStore'
 import { CanvasContextMenu } from './ContextMenu'
 import { EmptyCanvas } from './EmptyCanvas'
+import { ImageLightbox } from './ImageLightbox'
 import { ItemLayer } from './ItemLayer'
 import { Marquee } from './Marquee'
 import { usePointerSpot } from './pointer'
@@ -15,6 +16,7 @@ import { SelectionToolbar } from './SelectionToolbar'
 import { StatusPill } from './StatusPill'
 import { Toolbar } from './Toolbar'
 import { useCanvasKeys } from './useCanvasKeys'
+import { useFileDrop } from './useFileDrop'
 import { useSelectGestures } from './useSelectGestures'
 import { useViewportGestures } from './useViewportGestures'
 import { useViewportDom } from './useViewportDom'
@@ -120,6 +122,7 @@ export function Canvas() {
   useSelectGestures(rootRef)
   useCanvasKeys()
   usePointerSpot(rootRef)
+  useFileDrop(rootRef)
 
   return (
     <CanvasContextMenu>
@@ -161,6 +164,7 @@ export function Canvas() {
         <Toolbar />
         <StatusPill />
         <ZoomControls />
+        <ImageLightbox />
       </div>
     </CanvasContextMenu>
   )

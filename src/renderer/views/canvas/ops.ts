@@ -19,6 +19,26 @@ export type Items = ReadonlyMap<string, CanvasItem>
 /** Note card sizes (UI_SPEC §4.5). The height is a floor: the card grows to fit its content. */
 export const NOTE_SIZE = { ...NOTE_CARD, minW: 160, maxW: 480, minH: 64, maxH: 320 } as const
 
+/**
+ * Image card sizes (UI_SPEC §4.7): a new card's longest side is 320, and a resize keeps the
+ * image's aspect ratio with each side between 48 and 2,000.
+ */
+export const IMAGE_SIZE = { longest: 320, min: 48, max: 2000 } as const
+
+/** A new image card's size: the image's aspect ratio, longest side 320 (4:3 when unknown). */
+export function imageCardSize(natural: { width: number; height: number } | null): {
+  w: number
+  h: number
+} {
+  const { longest } = IMAGE_SIZE
+  if (!natural || natural.width <= 0 || natural.height <= 0) return { w: longest, h: 240 }
+  const ratio = natural.width / natural.height
+  const fit = (v: number) => Math.max(IMAGE_SIZE.min, Math.round(v))
+  return ratio >= 1
+    ? { w: longest, h: fit(longest / ratio) }
+    : { w: fit(longest * ratio), h: longest }
+}
+
 /** Moves and resizes snap to the 8px grid unless Alt is held (PRODUCT §3.1). */
 export { SNAP_GRID }
 
@@ -42,7 +62,7 @@ export function newCardNote(note: NewNote, source?: CardNote): CardNote {
     preview: note.body ?? source?.preview ?? '',
     checkTotal: source?.checkTotal ?? 0,
     checkDone: source?.checkDone ?? 0,
-    attachCount: source?.attachCount ?? 0,
+    attachCount: note.file ? 1 : (source?.attachCount ?? 0),
     linkCount: source?.linkCount ?? 0,
     dueDay: null,
     dueTime: null,
@@ -205,6 +225,40 @@ export function resizeRect(
   const [x, w] = resizeAxis(rect.x, rect.w, dx, corner[1] === 'w', limits.minW, limits.maxW, snap)
   const [y, h] = resizeAxis(rect.y, rect.h, dy, corner[0] === 'n', limits.minH, limits.maxH, snap)
   return { x, y, w, h }
+}
+
+/**
+ * A resize that keeps the rect's aspect ratio (an image card): the dragged corner follows
+ * whichever axis moved further, the other follows the ratio, and the far corner stays put.
+ * Each side stays within `IMAGE_SIZE`; snapping moves the dragged corner's x onto the grid.
+ */
+export function resizeKeepingRatio(
+  rect: CanvasRect,
+  corner: Corner,
+  dx: number,
+  dy: number,
+  snap: boolean,
+): CanvasRect {
+  const ratio = rect.w / rect.h
+  const west = corner[1] === 'w'
+  const north = corner[0] === 'n'
+  const growX = west ? -dx : dx
+  const growY = north ? -dy : dy
+  let w = Math.abs(growX) >= Math.abs(growY * ratio) ? rect.w + growX : (rect.h + growY) * ratio
+  if (snap) {
+    const edge = west ? rect.x + rect.w - w : rect.x + w
+    w = west ? rect.x + rect.w - snapTo(edge) : snapTo(edge) - rect.x
+  }
+  const { min, max } = IMAGE_SIZE
+  w = Math.min(w, max, max * ratio)
+  w = Math.max(w, min, min * ratio)
+  const h = w / ratio
+  return {
+    x: west ? rect.x + rect.w - w : rect.x,
+    y: north ? rect.y + rect.h - h : rect.y,
+    w,
+    h,
+  }
 }
 
 /**

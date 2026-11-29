@@ -5,11 +5,13 @@ import { canvasGrid, useCanvasStore } from '@/stores/canvasStore'
 import { useSelectionStore } from '@/stores/selectionStore'
 import { createNoteAt, createNoteIn, editCardBody } from './actions'
 import { dragTilt } from './dragTilt'
+import { useLightbox } from './lightbox'
 import { renderedRect } from './measure'
 import {
   intersects,
   NOTE_SIZE,
   rectFromPoints,
+  resizeKeepingRatio,
   resizeRect,
   snapMove,
   type Corner,
@@ -39,6 +41,8 @@ type Drag =
       id: string
       corner: Corner
       origin: CanvasRect
+      /** Image cards keep their aspect ratio. */
+      keepRatio: boolean
     }
   | { kind: 'marquee'; pointer: number; startWorld: Point; base: ReadonlySet<string> }
   /** The Note tool: a click places a default note, a drag draws one at that size. */
@@ -120,6 +124,7 @@ export function useSelectGestures(ref: RefObject<HTMLElement | null>): void {
           id: hit.id,
           corner: hit.handle,
           origin: renderedRect(item),
+          keepRatio: item.kind === 'image',
         }
         s.beginGesture('resize', new Map([[hit.id, drag.origin]]))
       } else if (hit) {
@@ -180,7 +185,9 @@ export function useSelectGestures(ref: RefObject<HTMLElement | null>): void {
           return
         }
         case 'resize': {
-          const rect = resizeRect(drag.origin, drag.corner, dx, dy, NOTE_SIZE, snapping)
+          const rect = drag.keepRatio
+            ? resizeKeepingRatio(drag.origin, drag.corner, dx, dy, snapping)
+            : resizeRect(drag.origin, drag.corner, dx, dy, NOTE_SIZE, snapping)
           s.setTransient(new Map([[drag.id, rect]]))
           return
         }
@@ -274,8 +281,14 @@ export function useSelectGestures(ref: RefObject<HTMLElement | null>): void {
         createNoteAt(world(e), { edit: true })
         return
       }
-      // The title text edits the title; anywhere else on a note card, the body (UI_SPEC §4.5).
       sel.getState().select([hit.id])
+      // An image opens in the lightbox (UI_SPEC §4.7).
+      const kind = canvas.getState().items.get(hit.id)?.kind
+      if (kind === 'image') {
+        if (!target?.closest('[data-missing]')) useLightbox.getState().open(hit.id)
+        return
+      }
+      // The title text edits the title; anywhere else on a note card, the body (UI_SPEC §4.5).
       if (target?.closest('[data-card-title-text]')) sel.getState().setEditing(hit.id)
       else editCardBody(hit.id)
     }

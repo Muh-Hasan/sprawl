@@ -16,7 +16,9 @@ import {
   toggleSelectionDone,
   viewCenter,
 } from './actions'
+import { addFilesToCanvas, pickImages, transferFiles } from './addFiles'
 import { zoomReset, zoomStep, zoomToFit } from './camera'
+import { pointerWorld } from './pointer'
 import { seedCards, SEED_SHORTCUT } from './devSeed'
 
 const ARROWS: Record<string, [number, number]> = {
@@ -44,7 +46,8 @@ function ignored(target: EventTarget | null): boolean {
 
 /**
  * Canvas keyboard input while the canvas is showing (PRODUCT §4): tools, zoom, space for
- * temporary Hand mode, the selection commands, undo and redo, and pasting text as a note.
+ * temporary Hand mode, the selection commands, undo and redo, and pasting: text becomes a note,
+ * images image cards and other files notes with a file block.
  * Nothing fires while text is being typed.
  */
 export function useCanvasKeys(): void {
@@ -60,6 +63,7 @@ export function useCanvasKeys(): void {
       [CANVAS_SHORTCUTS.toolSelect, () => canvas.getState().setTool('select')],
       [CANVAS_SHORTCUTS.toolHand, () => canvas.getState().setTool('hand')],
       [CANVAS_SHORTCUTS.toolNote, () => canvas.getState().setTool('note')],
+      [CANVAS_SHORTCUTS.toolImage, () => pickImages(viewCenter)],
       [CANVAS_SHORTCUTS.newNote, () => createNoteAt(viewCenter(), { edit: true })],
       [CANVAS_SHORTCUTS.undo, () => canvas.getState().undo()],
       [CANVAS_SHORTCUTS.redo, () => canvas.getState().redo()],
@@ -124,6 +128,13 @@ export function useCanvasKeys(): void {
 
     const onPaste = (e: ClipboardEvent): void => {
       if (ignored(e.target) || ignored(document.activeElement)) return
+      // A screenshot or files copied in Explorer: images become image cards, the rest notes.
+      const files = transferFiles(e.clipboardData)
+      if (files.length > 0) {
+        e.preventDefault()
+        void addFilesToCanvas(files, pointerWorld() ?? viewCenter())
+        return
+      }
       const text = e.clipboardData?.getData('text/plain')
       if (!text?.trim()) return
       e.preventDefault()

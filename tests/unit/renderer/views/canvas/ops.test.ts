@@ -2,10 +2,14 @@ import { describe, expect, it } from 'vitest'
 import type { CanvasItem, CanvasOp } from '../../../../../src/shared/types'
 import {
   drawnNoteRect,
+  IMAGE_SIZE,
+  imageCardSize,
   inputOf,
+  newCardNote,
   invertOps,
   NOTE_SIZE,
   reduceOps,
+  resizeKeepingRatio,
   resizeRect,
   restackOps,
   snapMove,
@@ -275,5 +279,44 @@ describe('drawnNoteRect', () => {
       w: 480,
       h: 320,
     })
+  })
+})
+
+describe('image cards', () => {
+  it('sizes a new image card to its aspect ratio, longest side 320', () => {
+    expect(imageCardSize({ width: 1600, height: 900 })).toEqual({ w: 320, h: 180 })
+    expect(imageCardSize({ width: 3, height: 2 })).toEqual({ w: 320, h: 213 })
+    expect(imageCardSize({ width: 500, height: 1000 })).toEqual({ w: 160, h: 320 })
+    // A panorama keeps a usable height, and an unknown size gets 4:3.
+    expect(imageCardSize({ width: 10_000, height: 10 })).toEqual({ w: 320, h: IMAGE_SIZE.min })
+    expect(imageCardSize(null)).toEqual({ w: 320, h: 240 })
+  })
+
+  it('resizes keeping the aspect ratio, with the far corner fixed', () => {
+    const rect = { x: 100, y: 100, w: 320, h: 160 }
+    // The axis that moved further leads.
+    expect(resizeKeepingRatio(rect, 'se', 80, 10, false)).toEqual({
+      x: 100,
+      y: 100,
+      w: 400,
+      h: 200,
+    })
+    expect(resizeKeepingRatio(rect, 'se', 0, 40, false)).toEqual({ x: 100, y: 100, w: 400, h: 200 })
+    // Dragging the top-left out grows up and left; the bottom-right stays.
+    expect(resizeKeepingRatio(rect, 'nw', -80, 0, false)).toEqual({ x: 20, y: 60, w: 400, h: 200 })
+    // Snapping puts the dragged edge on the grid (100 + 404 = 504).
+    expect(resizeKeepingRatio(rect, 'se', 83, 0, true)).toMatchObject({ w: 404, h: 202 })
+  })
+
+  it('keeps an image card between the size limits', () => {
+    const rect = { x: 0, y: 0, w: 320, h: 160 }
+    expect(resizeKeepingRatio(rect, 'se', -1000, 0, false)).toMatchObject({ w: 96, h: 48 })
+    expect(resizeKeepingRatio(rect, 'se', 10_000, 0, false)).toMatchObject({ w: 2000, h: 1000 })
+  })
+
+  it("counts a dropped file's note as one attachment on its card", () => {
+    expect(newCardNote({ id: 'n1', title: 'a.pdf', color: 'stone', file: 'a1' }).attachCount).toBe(
+      1,
+    )
   })
 })
