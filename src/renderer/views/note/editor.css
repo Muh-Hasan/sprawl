@@ -280,3 +280,19 @@
   color: currentColor;
   opacity: 0.5;
 }
+
+/* `[[link]]` pills (UI_SPEC §5.1): `--muted`, +4% white on hover. */
+.sprawl-ref {
+  transition: background-color 120ms ease;
+}
+.sprawl-ref:not([data-deleted]):hover {
+  background: color-mix(in srgb, var(--muted), white 4%);
+}
+/* In a card, a pill takes the card's ink, a step up from the card. */
+.sprawl-editor-card .sprawl-ref {
+  background: color-mix(in srgb, currentColor 12%, transparent);
+  color: currentColor;
+}
+.sprawl-editor-card .sprawl-ref:not([data-deleted]):hover {
+  background: color-mix(in srgb, currentColor 18%, transparent);
+}

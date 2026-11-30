@@ -4,6 +4,7 @@ import { matchesShortcut, PANEL_SHORTCUTS } from '@/lib/shortcuts'
 import { cn } from '@/lib/utils'
 import { useNoteStore } from '@/stores/noteStore'
 import { useUiStore } from '@/stores/uiStore'
+import { Backlinks } from './Backlinks'
 import { EditorLoader } from './editorLoader'
 import { MetaSection } from './MetaSection'
 import { NoteTitle } from './NoteTitle'
@@ -92,7 +93,7 @@ function useOpenNote(id: string | null): void {
 
 /**
  * The note panel (UI_SPEC §5): the header, the title with the meta rows under it, the BlockNote
- * body and the save status in the footer. Side mode is a card floating over the view; full page
+ * body, the notes linking here and the save status in the footer. Side mode is a card floating over the view; full page
  * covers the main area with the content in a centered 720px column. It stays the same element
  * either way, so the editor keeps its place.
  */
@@ -163,6 +164,7 @@ export function NotePanel() {
                   <EditorLoader.Component key={note.id} bodyJson={note.bodyJson} noteId={note.id} />
                 </Suspense>
               </div>
+              <Backlinks noteId={note.id} />
             </div>
           </div>
           <PanelFooter />

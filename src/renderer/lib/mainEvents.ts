@@ -1,6 +1,7 @@
 import { useCanvasStore } from '@/stores/canvasStore'
 import { useListStore } from '@/stores/listStore'
 import { useLogStore } from '@/stores/logStore'
+import { refreshRefs } from '@/stores/refStore'
 import { useUiStore } from '@/stores/uiStore'
 
 /**
@@ -18,6 +19,7 @@ export function listenToMain(): void {
   window.sprawl.on('data:changed', () => {
     useListStore.getState().changed()
     useLogStore.getState().changed()
+    refreshRefs()
     const canvas = useCanvasStore.getState()
     if (canvas.ready) {
       canvas.flush()
