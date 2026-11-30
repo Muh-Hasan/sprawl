@@ -32,6 +32,7 @@ const api: SprawlAPI = {
     setPinned: (id, pinned) => ipcRenderer.invoke(IPC.notes.setPinned, { id, pinned }),
     remove: (id) => ipcRenderer.invoke(IPC.notes.remove, id),
     restore: (id) => ipcRenderer.invoke(IPC.notes.restore, id),
+    backlinks: (id) => ipcRenderer.invoke(IPC.notes.backlinks, id),
     links: {
       add: (noteId, url, label) => ipcRenderer.invoke(IPC.notes.links.add, { noteId, url, label }),
       update: (id, patch) => ipcRenderer.invoke(IPC.notes.links.update, { id, patch }),
@@ -62,6 +63,10 @@ const api: SprawlAPI = {
     rename: (id, title) => ipcRenderer.invoke(IPC.drawings.rename, { id, title }),
     remove: (id) => ipcRenderer.invoke(IPC.drawings.remove, id),
     restore: (id) => ipcRenderer.invoke(IPC.drawings.restore, id),
+  },
+  refs: {
+    targets: (term, exclude) => ipcRenderer.invoke(IPC.refs.targets, { term, exclude }),
+    lookup: (targets) => ipcRenderer.invoke(IPC.refs.lookup, targets),
   },
   files: {
     importFromBuffer: (name, mime, data) =>

@@ -37,7 +37,7 @@ const SORT_ORDER: Record<NoteListQuery['sort'], string> = {
 }
 
 /** `LIKE` treats % and _ as wildcards; a typed one should match itself. */
-function likeEscape(text: string): string {
+export function likeEscape(text: string): string {
   return text.replace(/[\\%_]/g, (c) => `\\${c}`)
 }
 

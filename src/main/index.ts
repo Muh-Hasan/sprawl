@@ -15,6 +15,7 @@ import { CanvasService } from './services/canvas'
 import { CaptureService, viewCenterOf } from './services/capture'
 import { Clock } from './services/clock'
 import { DrawingsService } from './services/drawings'
+import { RefsService } from './services/refs'
 import { FilesService, howToOpen } from './services/files'
 import { LogService } from './services/log'
 import { NotesService, purgeDeleted } from './services/notes'
@@ -96,6 +97,7 @@ function start(): void {
     const canvas = new CanvasService({ db, now })
     const log = new LogService({ db, now })
     const drawings = new DrawingsService({ db, now })
+    const refs = new RefsService({ db })
     const files = new FilesService({ db, root: () => vault.info().path, now })
     handleFileProtocol({
       attachment: (id) => files.resolve(id),
@@ -206,6 +208,7 @@ function start(): void {
       canvas,
       log,
       drawings,
+      refs,
       files,
       onReadyToClose: readyToClose,
       openExternal,

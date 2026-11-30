@@ -258,11 +258,43 @@ export interface NoteListRow {
   onCanvas: boolean
 }
 
-/** A note as lists show it (carried over, later backlinks). */
+/** A note as lists show it (carried over, backlinks). */
 export interface NoteSummary {
   id: string
   title: string
   color: NoteColor
+}
+
+/** What an internal `[[link]]` (a `ref` in a note's body) can point at. */
+export const REF_KINDS = ['note', 'drawing'] as const
+export type RefKind = (typeof REF_KINDS)[number]
+
+/** The target of a `[[link]]`: the `ref` inline content's props. */
+export interface RefTarget {
+  kind: RefKind
+  id: string
+}
+
+/**
+ * A `[[link]]` target as a pill shows it, looked up when the pill renders so renames show
+ * everywhere. `color` is null for a drawing. A deleted target (or one purged for good) has
+ * `deleted` set; a purged one's title is empty.
+ */
+export interface RefInfo extends RefTarget {
+  title: string
+  color: NoteColor | null
+  deleted: boolean
+}
+
+/** A target the `[[` picker offers. `color` is null for a drawing. */
+export type RefCandidate = Omit<RefInfo, 'deleted'>
+
+/**
+ * A note that links to the open one ("Linked from"), with the text around the first link, as
+ * the body reads now (linked titles filled in), shortened to stay around it.
+ */
+export interface Backlink extends NoteSummary {
+  snippet: string
 }
 
 /**

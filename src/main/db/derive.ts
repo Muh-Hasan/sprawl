@@ -1,10 +1,19 @@
 import { nanoid } from 'nanoid'
+import { REF_KINDS, type RefKind, type RefTarget } from '@shared/types'
 
 /**
  * Fields derived from a note's body on save (ARCHITECTURE §4): the plain text (for the card
- * preview and, from phase 10, search), and the checklist and attachment counts for the card
- * chips. later: phase-9 collects the `ref` inline nodes into `refs` here too.
+ * preview and, from phase 10, search), the checklist and attachment counts for the card chips,
+ * and the `[[links]]` (the `ref` inline nodes) for the `refs` table.
  */
+
+/**
+ * The title a `[[link]]` reads as in the plain text, so a card's preview says what it links
+ * to. Null (a target that's gone for good) reads as nothing.
+ */
+export type RefTitle = (kind: RefKind, id: string) => string | null
+
+const NO_TITLES: RefTitle = () => null
 
 export interface DerivedBody {
   /** The BlockNote document as JSON. */
@@ -19,6 +28,8 @@ export interface DerivedFields {
   checkDone: number
   /** Image and file blocks. */
   attachCount: number
+  /** The `[[links]]`, each target once, in the order they first appear. */
+  refs: RefTarget[]
 }
 
 /** The parts of a BlockNote block that derivation reads. Anything else is ignored. */
@@ -31,25 +42,48 @@ interface BlockLike {
 
 const ATTACHMENT_BLOCKS = new Set(['image', 'file'])
 
-/** The text of a block's inline content: text runs, link text and custom inline content. */
-function inlineText(content: unknown): string {
+/** The target of a `ref` inline node, or null for anything else (or a malformed one). */
+export function refTarget(node: unknown): RefTarget | null {
+  if (typeof node !== 'object' || node === null) return null
+  const n = node as { type?: unknown; props?: { kind?: unknown; id?: unknown } | null }
+  if (n.type !== 'ref') return null
+  const kind = n.props?.kind
+  const id = n.props?.id
+  if (!REF_KINDS.includes(kind as RefKind) || typeof id !== 'string' || id === '') return null
+  return { kind: kind as RefKind, id }
+}
+
+/**
+ * The text of a block's inline content: text runs, link text and custom inline content. A
+ * `[[link]]` reads as its target's title.
+ */
+export function inlineText(content: unknown, title: RefTitle = NO_TITLES): string {
   if (!Array.isArray(content)) return ''
   let out = ''
   for (const node of content as unknown[]) {
     if (typeof node !== 'object' || node === null) continue
+    const ref = refTarget(node)
+    if (ref) {
+      out += title(ref.kind, ref.id) ?? ''
+      continue
+    }
     const n = node as { type?: unknown; text?: unknown; content?: unknown }
     if (typeof n.text === 'string') out += n.text
-    else if (n.content !== undefined) out += inlineText(n.content)
+    else if (n.content !== undefined) out += inlineText(n.content, title)
   }
   return out
 }
 
-/** Walks a BlockNote document (blocks and their nested children) and derives its fields. */
-export function deriveBody(blocks: readonly unknown[]): DerivedFields {
+/**
+ * Walks a BlockNote document (blocks and their nested children) and derives its fields. `title`
+ * gives the titles `[[links]]` read as in the plain text.
+ */
+export function deriveBody(blocks: readonly unknown[], title: RefTitle = NO_TITLES): DerivedFields {
   const lines: string[] = []
   let checkTotal = 0
   let checkDone = 0
   let attachCount = 0
+  const refs = new Map<string, RefTarget>()
 
   const walk = (list: unknown): void => {
     if (!Array.isArray(list)) return
@@ -62,7 +96,10 @@ export function deriveBody(blocks: readonly unknown[]): DerivedFields {
       }
       if (typeof block.type === 'string' && ATTACHMENT_BLOCKS.has(block.type)) attachCount++
       // Blocks without inline content (divider, image, file) add no line.
-      if (Array.isArray(block.content)) lines.push(inlineText(block.content))
+      if (Array.isArray(block.content)) {
+        lines.push(inlineText(block.content, title))
+        collectRefs(block.content, refs)
+      }
       walk(block.children)
     }
   }
@@ -71,7 +108,27 @@ export function deriveBody(blocks: readonly unknown[]): DerivedFields {
   // Empty paragraphs at either end (BlockNote keeps a trailing one) aren't part of the text.
   while (lines.length > 0 && lines[0]?.trim() === '') lines.shift()
   while (lines.length > 0 && lines.at(-1)?.trim() === '') lines.pop()
-  return { bodyText: lines.join('\n'), checkTotal, checkDone, attachCount }
+  return {
+    bodyText: lines.join('\n'),
+    checkTotal,
+    checkDone,
+    attachCount,
+    refs: [...refs.values()],
+  }
+}
+
+/** Adds the `ref` nodes of some inline content (links included) to `into`, keyed by target. */
+function collectRefs(content: unknown, into: Map<string, RefTarget>): void {
+  if (!Array.isArray(content)) return
+  for (const node of content as unknown[]) {
+    const ref = refTarget(node)
+    if (ref) {
+      const key = `${ref.kind}:${ref.id}`
+      if (!into.has(key)) into.set(key, ref)
+    } else if (typeof node === 'object' && node !== null) {
+      collectRefs((node as { content?: unknown }).content, into)
+    }
+  }
 }
 
 /** Plain text (a paste) as a BlockNote document: one paragraph per line. */

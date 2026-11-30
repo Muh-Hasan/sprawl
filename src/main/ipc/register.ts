@@ -33,6 +33,8 @@ import {
   openExternalInput,
   openVaultInput,
   pauseNotificationsInput,
+  refsLookupInput,
+  refsTargetsInput,
   setShortcutInput,
   settingsGetInput,
   settingsSetInput,
@@ -43,6 +45,7 @@ import {
 import type { CaptureService } from '../services/capture'
 import type { CanvasService } from '../services/canvas'
 import type { DrawingsService } from '../services/drawings'
+import type { RefsService } from '../services/refs'
 import type { FilesService } from '../services/files'
 import type { LogService } from '../services/log'
 import type { NotesService } from '../services/notes'
@@ -82,6 +85,7 @@ export interface IpcDeps {
   canvas: CanvasService
   log: LogService
   drawings: DrawingsService
+  refs: RefsService
   files: FilesService
   /** The renderer of `sender`'s window has saved everything (the close handshake). */
   onReadyToClose: (sender: Electron.WebContents) => void
@@ -117,6 +121,7 @@ export function registerIpc({
   canvas,
   log,
   drawings,
+  refs,
   files,
   onReadyToClose,
   openExternal,
@@ -200,6 +205,7 @@ export function registerIpc({
   handle(IPC.notes.setPinned, notesSetPinnedInput, ({ id, pinned }) => notes.setPinned(id, pinned))
   write(IPC.notes.remove, noteIdInput, (id) => notes.remove(id))
   write(IPC.notes.restore, noteIdInput, (id) => notes.restore(id))
+  handle(IPC.notes.backlinks, noteIdInput, (id) => notes.backlinks(id))
   handle(IPC.notes.links.add, linksAddInput, ({ noteId, url, label }) =>
     notes.addLink(noteId, url, label),
   )
@@ -240,6 +246,10 @@ export function registerIpc({
   handle(IPC.drawings.rename, drawingsRenameInput, ({ id, title }) => drawings.rename(id, title))
   handle(IPC.drawings.remove, drawingIdInput, (id) => drawings.remove(id))
   handle(IPC.drawings.restore, drawingIdInput, (id) => drawings.restore(id))
+
+  // refs ---------------------------------------------------------------------------------
+  handle(IPC.refs.targets, refsTargetsInput, ({ term, exclude }) => refs.targets(term, exclude))
+  handle(IPC.refs.lookup, refsLookupInput, (targets) => refs.lookup(targets))
 
   // files --------------------------------------------------------------------------------
   handle(IPC.files.importFromBuffer, filesImportBufferInput, ({ name, mime, data }) =>

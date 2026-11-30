@@ -1,6 +1,7 @@
 import type { SettingKey, Settings } from './schemas'
 import type {
   Attachment,
+  Backlink,
   CanvasApplyResult,
   CanvasItem,
   CanvasOp,
@@ -19,6 +20,9 @@ import type {
   NoteListRow,
   NotePatch,
   NoteSummary,
+  RefCandidate,
+  RefInfo,
+  RefTarget,
 } from './types'
 
 /**
@@ -84,6 +88,8 @@ export interface NotesAPI {
   /** Soft delete; purged for good after 30 days. */
   remove(id: string): Promise<void>
   restore(id: string): Promise<void>
+  /** The live notes linking to this one ("Linked from"), with the text around each link. */
+  backlinks(id: string): Promise<Backlink[]>
   /** The note's external links (`note_links`), kept in `position` order. */
   links: NoteLinksAPI
 }
@@ -95,6 +101,18 @@ export interface NoteLinksAPI {
   remove(id: string): Promise<void>
   /** `ids` must list every link of the note, in the new order. */
   reorder(noteId: string, ids: string[]): Promise<NoteLink[]>
+}
+
+/** Internal `[[links]]` between notes and drawings (PRODUCT §3.2). */
+export interface RefsAPI {
+  /**
+   * What the `[[` picker offers: live notes and drawings whose title holds `term`, titles that
+   * start with it first, then the most recently edited (8 at most). `exclude` is the note being
+   * written in.
+   */
+  targets(term: string, exclude?: string): Promise<RefCandidate[]>
+  /** The current title, color and state of each target, for the pills that show them. */
+  lookup(targets: RefTarget[]): Promise<RefInfo[]>
 }
 
 export interface CanvasAPI {
@@ -213,6 +231,7 @@ export interface SprawlAPI {
   canvas: CanvasAPI
   log: LogAPI
   drawings: DrawingsAPI
+  refs: RefsAPI
   files: FilesAPI
   capture: CaptureAPI
   system: SystemAPI
@@ -248,6 +267,7 @@ export const IPC = {
     setPinned: 'notes:setPinned',
     remove: 'notes:remove',
     restore: 'notes:restore',
+    backlinks: 'notes:backlinks',
     links: {
       add: 'notes:links:add',
       update: 'notes:links:update',
@@ -278,6 +298,10 @@ export const IPC = {
     rename: 'drawings:rename',
     remove: 'drawings:remove',
     restore: 'drawings:restore',
+  },
+  refs: {
+    targets: 'refs:targets',
+    lookup: 'refs:lookup',
   },
   files: {
     importFromBuffer: 'files:importFromBuffer',
