@@ -145,7 +145,7 @@ A separate page per calendar day (using the local timezone).
 
 ### 3.5 Drawings
 There's no separate Drawings page. A drawing is a canvas item, drawn and edited in place:
-- **Drawing editor:** the Drawing tool (D), "New drawing here" on the canvas menu, or Ctrl+Shift+D opens Excalidraw at once on an empty canvas of its own, filling the canvas area, with Excalidraw's full tool bar and properties panel (themed to Sprawl) and its hand-drawn look. It pans and zooms on its own. Esc, Done or a click outside ends editing: the drawing goes on the board as a card that fits what was drawn, with its thumbnail. Double-clicking a drawing card edits it again. A drawing card isn't resized: its size is its drawing's.
+- **Drawing editor:** the Drawing tool (D), "New drawing here" on the canvas menu, or Ctrl+Shift+D opens Excalidraw at once on an empty canvas of its own, filling the canvas area, with Excalidraw's full tool bar and properties panel (themed to Sprawl) and its hand-drawn look. It pans and zooms on its own. Esc, Done or a click outside ends editing: the drawing goes on the board as a card that fits what was drawn, with its thumbnail. Double-clicking a drawing card (or Enter, or Open drawing in its menu) edits it again. A drawing is renamed by clicking its title in the editor's top bar, with Rename in its card's menu, or from List. A drawing card isn't resized: its size is its drawing's.
   - Excalidraw runs in dark theme, with its own menus and tool bar hidden: the compact tool bar is the whole UI.
   - The scene autosaves after a 1s pause. A thumbnail (PNG, at most 480px on its longest side) is regenerated on save and used by the canvas card and the list.
   - Images pasted into Excalidraw are stored inside the scene's `files` (Excalidraw's native way). v1 doesn't need to move them to attachments.
@@ -222,7 +222,7 @@ Settings has a section menu: General, Appearance, Canvas, Notifications, Quick c
 | Tools: Select, Hand, Note, Link, Drawing, Image | V, H, N, L, D, I |
 | Zoom in / out / reset / fit | Ctrl+= / Ctrl+- / Ctrl+0 / Shift+1 |
 | Undo / redo | Ctrl+Z / Ctrl+Shift+Z |
-| Open selected note | Enter |
+| Open selected note or drawing | Enter |
 | Mark done (in note) | Ctrl+Enter |
 | Expand note to full page | Ctrl+Shift+Enter |
 | Close panel / clear selection | Esc |

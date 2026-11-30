@@ -34,7 +34,7 @@ A running log of the build, one phase per session (see `PHASES.md`). Read this f
 - **Drawings in List** (UI_SPEC §7): a Notes / Drawings switch. The Drawings side is a grid of tiles (thumbnail, title, "On canvas · edited 2h ago") with a menu (Rename, Place or Show on canvas, Duplicate, Delete with confirmation and Undo), a dashed New drawing tile, and an empty state.
 - **Tests:**
   - Unit: the drawings service, schemas, canvas ops with drawings, the debounced saver and thumbnail size, scene coordinates and the snap, the drawing store, the tile label and the List's switch.
-  - E2E: `drawings.spec.ts` (4) and `list-drawings.spec.ts` (3).
+  - E2E: `drawings.spec.ts` (5) and `list-drawings.spec.ts` (3).
 
 ### Exit check
 - ✅ Excalidraw isn't in the main bundle: the build output has it as `DrawingEditor-*.js` (1,061 kB) next to the 465 kB `index-*.js`.
