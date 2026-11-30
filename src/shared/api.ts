@@ -50,7 +50,13 @@ export interface AppAPI {
    * Main closes it anyway after a short timeout.
    */
   readyToClose(): Promise<void>
+  /** The custom title bar's caption buttons (the window has no native frame). */
+  windowControl(action: WindowAction): Promise<void>
+  /** Opens a vault attachment with its app (or shows it in its folder, for risky types). */
+  openAttachment(id: string): Promise<void>
 }
+
+export type WindowAction = 'minimize' | 'toggle-maximize' | 'close'
 
 export interface SettingsAPI {
   getAll(): Promise<Settings>
@@ -221,6 +227,8 @@ export interface MainEvents {
   'data:changed': undefined
   /** The capture window is being shown: reset for a new capture in `mode`. */
   'capture:show': { mode: CaptureMode }
+  /** The main window was maximized or restored (the caption button follows). */
+  'window:maximized': { maximized: boolean }
 }
 export type MainEventName = keyof MainEvents
 
@@ -247,6 +255,8 @@ export const IPC = {
     openVault: 'app:openVault',
     openExternal: 'app:openExternal',
     readyToClose: 'app:readyToClose',
+    windowControl: 'app:windowControl',
+    openAttachment: 'app:openAttachment',
   },
   settings: {
     getAll: 'settings:getAll',
@@ -330,4 +340,5 @@ export const MAIN_EVENTS: readonly MainEventName[] = [
   'clock:changed',
   'data:changed',
   'capture:show',
+  'window:maximized',
 ]

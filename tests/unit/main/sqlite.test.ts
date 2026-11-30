@@ -1,4 +1,4 @@
-import Database from 'better-sqlite3'
+import { Database } from 'bun:sqlite'
 import { describe, expect, it } from 'vitest'
 
 // Proves the native module loads in the unit-test runtime. better-sqlite3 ships an N-API
@@ -7,7 +7,7 @@ describe('better-sqlite3', () => {
   it('opens an in-memory database with FTS5 available', () => {
     const db = new Database(':memory:')
     try {
-      db.exec('CREATE VIRTUAL TABLE t USING fts5(body)')
+      db.run('CREATE VIRTUAL TABLE t USING fts5(body)')
       db.prepare('INSERT INTO t (body) VALUES (?)').run('hello sprawl')
       const row = db.prepare("SELECT body FROM t WHERE t MATCH 'sprawl'").get() as { body: string }
       expect(row.body).toBe('hello sprawl')

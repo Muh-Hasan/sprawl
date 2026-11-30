@@ -373,9 +373,12 @@ export function purgeDeleted({ sqlite }: DbHandle, now: number): PurgeResult {
       sqlite
         .prepare(`DELETE FROM search_index WHERE kind = @kind AND ref_id IN (${doomed})`)
         .run(args)
-      return sqlite
+      // Counted first: bun:sqlite's `changes` also counts what the FTS triggers delete.
+      const count = sqlite.prepare(`SELECT count(*) FROM (${doomed})`).pluck().get({ cutoff })
+      sqlite
         .prepare(`DELETE FROM ${table} WHERE deleted_at IS NOT NULL AND deleted_at < @cutoff`)
-        .run({ cutoff }).changes
+        .run({ cutoff })
+      return count as number
     }
     return { notes: purge('notes', 'note'), drawings: purge('drawings', 'drawing') }
   })()

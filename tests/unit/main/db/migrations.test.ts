@@ -1,6 +1,5 @@
-import Database from 'better-sqlite3'
 import { afterEach, describe, expect, it } from 'vitest'
-import { migrate, openDatabase, type DbHandle } from '../../../../src/main/db/client'
+import { connect, migrate, openDatabase, type DbHandle, type SqliteConnection } from '../../../../src/main/db/client'
 import { MIGRATIONS } from '../../../../src/main/db/migrations'
 
 const TABLES = [
@@ -22,7 +21,7 @@ afterEach(() => {
   handle = null
 })
 
-function names(sqlite: Database.Database, type: 'table' | 'index'): string[] {
+function names(sqlite: SqliteConnection, type: 'table' | 'index'): string[] {
   return (
     sqlite
       .prepare(`SELECT name FROM sqlite_master WHERE type = ? AND name NOT LIKE 'sqlite_%'`)
@@ -53,7 +52,7 @@ describe('migrations', () => {
   })
 
   it('are idempotent: a second run applies nothing', () => {
-    const sqlite = new Database(':memory:')
+    const sqlite = connect(':memory:')
     try {
       expect(migrate(sqlite)).toBe(MIGRATIONS.length)
       expect(migrate(sqlite)).toBe(0)
@@ -63,7 +62,7 @@ describe('migrations', () => {
   })
 
   it('refuse a vault from a newer schema', () => {
-    const sqlite = new Database(':memory:')
+    const sqlite = connect(':memory:')
     try {
       sqlite.pragma(`user_version = ${MIGRATIONS.length + 1}`)
       expect(() => migrate(sqlite)).toThrow(/newer version of Sprawl/)
@@ -122,7 +121,7 @@ describe('migrations', () => {
   })
 
   it('add notes.pinned_at to a vault made before it, keeping its notes', () => {
-    const sqlite = new Database(':memory:')
+    const sqlite = connect(':memory:')
     try {
       // A vault from before pinning: only the first migration ran.
       sqlite.exec(MIGRATIONS[0]!.sql)

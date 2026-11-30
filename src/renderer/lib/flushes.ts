@@ -25,8 +25,15 @@ export function flushAll(): void {
 
 /** Answers main's close handshake. Call once at startup. */
 export function handleBeforeClose(): () => void {
-  return window.sprawl.on('app:before-close', () => {
+  const off = window.sprawl.on('app:before-close', () => {
     flushAll()
     void window.sprawl.app.readyToClose()
   })
+  // A window closed without the handshake (Alt+F4, the taskbar): the flushes' calls go out as
+  // keepalive requests, which outlive the page.
+  window.addEventListener('pagehide', flushAll)
+  return () => {
+    off()
+    window.removeEventListener('pagehide', flushAll)
+  }
 }
