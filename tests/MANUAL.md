@@ -4,6 +4,18 @@ Things automation can't cover (ARCHITECTURE §10.4). Windows only. Each phase th
 
 <!-- Phase 12 adds the installer and high-DPI sections. -->
 
+## Phase 8 — drawings on the canvas
+
+Run from `npm run dev`, and once from `npm run build` (the dev Excalidraw bundle and React's StrictMode are much slower than the built app).
+
+- [ ] Press **D** (and click the toolbar's Drawing): the editor opens at once and smoothly, with no loading screen or flash. Sketch with a **real mouse**, and with a **pen or touchscreen** if you have one: strokes follow the pointer with no lag, and pen pressure works.
+- [ ] In the editor, pan with the **mouse wheel**, **Space and drag** and a **middle drag**, and zoom with **Ctrl+wheel** and a **touchpad pinch**: the drawing moves, and the canvas is where you left it after Done.
+- [ ] The editor covers the whole canvas, top bar included: no dots or cards show through. Collapse and expand the sidebar (its button and Ctrl+\): the drawing stays open and the editor follows.
+- [ ] Try Excalidraw's tool bar (bottom middle) and properties panel (colors, fill, stroke, sloppiness, fonts): they look like the canvas's toolbar and panels, and the card's thumbnail matches what you drew. Press **Done**: the card fits what you drew. Double-click it: the same scene opens.
+- [ ] Open the Network panel (Ctrl+Shift+I) and open a drawing: no requests leave the app.
+- [ ] Rename a drawing by clicking its title in the editor (Esc cancels without closing it) and with Rename in its card's right-click menu; Enter on a selected drawing card opens it. Right-click inside the editor: Excalidraw's menu looks like Sprawl's.
+- [ ] List → Drawings: your drawings are there; rename one, duplicate it, place the copy and delete one (Undo brings it back).
+
 ## Phase 7 — attachments, images and links
 
 Run from `npm run dev`.

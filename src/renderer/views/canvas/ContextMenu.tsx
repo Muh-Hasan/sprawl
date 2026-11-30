@@ -8,18 +8,25 @@ import {
   IconCheck,
   IconClipboard,
   IconCopy,
+  IconCursorText,
   IconExternalLink,
   IconPencil,
   IconPin,
   IconPinnedOff,
   IconPlus,
+  IconScribble,
   IconTrash,
   type TablerIcon,
 } from '@tabler/icons-react'
 import type { NoteColor } from '@shared/constants'
 import { ContextMenuContent, ContextMenuItem, MenuShortcut } from '@/components/Menu'
 import { ContextMenu, ContextMenuSeparator, ContextMenuTrigger } from '@/components/ui/context-menu'
-import { CANVAS_SHORTCUTS, shortcutHint, type Shortcut } from '@/lib/shortcuts'
+import {
+  CANVAS_SHORTCUTS,
+  NEW_DRAWING_SHORTCUT,
+  shortcutHint,
+  type Shortcut,
+} from '@/lib/shortcuts'
 import { useCanvasStore } from '@/stores/canvasStore'
 import { useSelectionStore } from '@/stores/selectionStore'
 import { pinLabel, setNotePinned } from '../note/pinActions'
@@ -32,6 +39,7 @@ import {
   toggleSelectionDone,
 } from './actions'
 import { zoomToFit } from './camera'
+import { createDrawingAt, editDrawing } from './drawings'
 import { openLink, pasteText } from './links'
 import { ColorItems } from './MenuColors'
 import { screenToWorld, type Point } from './Viewport'
@@ -47,6 +55,8 @@ type CardsTarget = {
   pin: { noteId: string; pinned: boolean } | null
   /** A single selected link card: its id and URL (for Open link and Edit label). */
   link: { itemId: string; url: string } | null
+  /** A single selected drawing card's id (for Open drawing and Rename). */
+  drawing: string | null
 }
 type Target = CardsTarget | { kind: 'canvas'; at: Point }
 
@@ -55,7 +65,7 @@ type Target = CardsTarget | { kind: 'canvas'; at: Point }
  * an unselected card selects just that one); on empty space it offers to create and paste.
  * Open, Due date… and Pin to sidebar act on a single note; Mark done on every selected note (Mark
  * not done when they're all done, shown with "Show done"); a single link card adds Open link and
- * Edit label. later: phase-8 adds New drawing here.
+ * Edit label, and a single drawing card Open drawing and Rename. On empty space, New drawing here starts a drawing at the clicked point.
  */
 export function CanvasContextMenu({ children }: { children: ReactNode }) {
   const [target, setTarget] = useState<Target | null>(null)
@@ -86,7 +96,8 @@ export function CanvasContextMenu({ children }: { children: ReactNode }) {
           : null
       const lone = ids.length === 1 ? items.get(ids[0]!) : undefined
       const link = lone?.kind === 'link' && lone.url ? { itemId: lone.id, url: lone.url } : null
-      setTarget({ kind: 'cards', notes, single, allDone, color, pin, link })
+      const drawing = lone?.kind === 'drawing' && lone.refId !== null ? lone.id : null
+      setTarget({ kind: 'cards', notes, single, allDone, color, pin, link, drawing })
       return
     }
     const r = e.currentTarget.getBoundingClientRect()
@@ -147,9 +158,40 @@ function Item({
   )
 }
 
-function CardItems({ notes, single, allDone, color, pin, link }: Omit<CardsTarget, 'kind'>) {
+function CardItems({
+  notes,
+  single,
+  allDone,
+  color,
+  pin,
+  link,
+  drawing,
+}: Omit<CardsTarget, 'kind'>) {
   return (
     <>
+      {drawing && (
+        <>
+          <Item
+            testId="menu-open-drawing"
+            icon={IconScribble}
+            shortcut={CANVAS_SHORTCUTS.open}
+            onSelect={() => editDrawing(drawing)}
+          >
+            Open drawing
+          </Item>
+          <Item
+            testId="menu-rename"
+            icon={IconCursorText}
+            // On the next frame: the closing menu's focus trap would take the field's focus back.
+            onSelect={() =>
+              requestAnimationFrame(() => useSelectionStore.getState().setEditing(drawing))
+            }
+          >
+            Rename
+          </Item>
+          <ContextMenuSeparator />
+        </>
+      )}
       {link && (
         <>
           <Item
@@ -269,6 +311,14 @@ function CanvasItems({ at }: { at: Point }) {
         onSelect={() => createNoteAt(at, { edit: true })}
       >
         New note here
+      </Item>
+      <Item
+        testId="menu-new-drawing"
+        icon={IconScribble}
+        shortcut={NEW_DRAWING_SHORTCUT}
+        onSelect={() => createDrawingAt(at)}
+      >
+        New drawing here
       </Item>
       <Item
         testId="menu-paste"

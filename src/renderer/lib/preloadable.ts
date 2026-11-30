@@ -9,7 +9,7 @@ import { createElement, lazy, type ComponentType } from 'react'
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- any props, as React.lazy takes
 export function preloadable<P extends Record<string, any>>(
   load: () => Promise<ComponentType<P>>,
-): { preload: () => Promise<unknown>; Component: ComponentType<P> } {
+): { preload: () => Promise<unknown>; isLoaded: () => boolean; Component: ComponentType<P> } {
   let loaded: ComponentType<P> | null = null
   let loading: Promise<ComponentType<P>> | null = null
   const preload = (): Promise<ComponentType<P>> => {
@@ -20,5 +20,5 @@ export function preloadable<P extends Record<string, any>>(
   function Preloaded(props: P) {
     return createElement((loaded ?? Lazy) as ComponentType<P>, props)
   }
-  return { preload, Component: Preloaded }
+  return { preload, isLoaded: () => loaded !== null, Component: Preloaded }
 }

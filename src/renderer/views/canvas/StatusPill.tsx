@@ -43,7 +43,7 @@ export function StatusPill() {
         useLogStore.getState().setDay(null)
         useUiStore.getState().setView('log')
       }}
-      className="absolute bottom-4 left-4 z-10 flex h-9 items-center gap-2 rounded-[10px] border border-border bg-card px-3.5 text-xs text-muted-foreground outline-none transition-colors hover:border-border-strong focus-visible:ring-2 focus-visible:ring-ring/50"
+      className="absolute bottom-4 left-4 z-10 flex h-9 items-center gap-2 rounded-[10px] border border-border bg-card px-3.5 text-xs text-muted-foreground outline-none transition-[color,background-color,border-color,opacity] hover:border-border-strong focus-visible:ring-2 focus-visible:ring-ring/50 group-data-drawing/canvas:pointer-events-none group-data-drawing/canvas:opacity-0"
     >
       <span className="font-medium text-foreground">{format(now, 'EEE d MMM')}</span>
       {count !== null && (

@@ -1,132 +1,69 @@
 import { useEffect, useMemo, useRef } from 'react'
 import {
-  CaptureUpdateAction,
   Excalidraw,
-  exportToBlob,
+  getCommonBounds,
   getNonDeletedElements,
   hashElementsVersion,
-  newElementWith,
-  serializeAsJSON,
 } from '@excalidraw/excalidraw'
-import type {
-  AppState,
-  BinaryFiles,
-  ExcalidrawImperativeAPI,
-  ExcalidrawInitialDataState,
-} from '@excalidraw/excalidraw/types'
+import type { AppState, BinaryFiles, ExcalidrawImperativeAPI } from '@excalidraw/excalidraw/types'
 import type { OrderedExcalidrawElement } from '@excalidraw/excalidraw/element/types'
 import '@excalidraw/excalidraw/index.css'
 import './drawing.css'
 import { registerFlush } from '@/lib/flushes'
 import { useCanvasStore } from '@/stores/canvasStore'
-import { createDrawingSaver, thumbDimensions, type DrawingSnapshot } from './drawingSave'
-import {
-  DRAWING_INKS,
-  inkOfColor,
-  toolOfType,
-  type DrawingInkId,
-  type DrawingToolId,
-  type ExcalidrawToolType,
-} from './inks'
+import { onDrawingEnd, useDrawingStore } from '@/stores/drawingStore'
+import { discardDrawing } from '../canvas/drawings'
+import { createDrawingSaver } from './drawingSave'
+import { decoded, emptyScene, loadScene, snapshotOf } from './scene'
+import { fitCard } from './sceneFrame'
 
-/** What the tool bar drives: Excalidraw's tool and stroke color, and the saves. */
+/** What the editor's frame asks of Excalidraw, for its Esc key. */
 export interface DrawingController {
-  setTool(type: ExcalidrawToolType): void
-  /** The ink for what's drawn next, and for what's selected. */
-  setInk(color: string): void
   /**
-   * True while Esc means something to Excalidraw: typing text or drawing a line. Otherwise Esc
-   * steps out (a selection doesn't hold it: Excalidraw's Esc doesn't clear one).
+   * True while Esc means something to Excalidraw: typing text, drawing or editing a line, or a
+   * menu, popup, dialog or sidebar of its own that Esc closes. Otherwise Esc ends drawing (a
+   * selection doesn't hold it: Excalidraw's Esc doesn't clear one).
    */
   wantsEscape(): boolean
-  /** True while text is being typed in the scene (F types an F). */
-  typing(): boolean
-  /** Centers the drawing in its frame (after going in or out of full screen). */
-  recenter(): void
-  /** Saves what's pending now. */
-  finish(): Promise<void>
 }
 
 export interface DrawingEditorProps {
   drawingId: string
-  /**
-   * Excalidraw is up. An empty drawing starts with the pen, one with something in it with
-   * Select.
-   */
+  /** The drawing's card, which fits the drawing when drawing ends. */
+  itemId: string
+  /** The drawing was made just now: it's empty, so it opens without asking main. */
+  fresh: boolean
+  /** Excalidraw is up. An empty drawing starts with the pen, one with something in it with Select. */
   onReady(controller: DrawingController): void
-  /** The tool bar shows Excalidraw's tool and ink as they change. */
-  onState(state: { tool: DrawingToolId | null; ink: DrawingInkId | null }): void
-}
-
-/** Scene styling for new elements: clean lines in the white ink (UI_SPEC §4.6). */
-const NEW_ELEMENTS: Partial<AppState> = {
-  currentItemStrokeColor: DRAWING_INKS[0].color,
-  currentItemBackgroundColor: 'transparent',
-  currentItemRoughness: 0,
-  currentItemStrokeWidth: 2,
-  currentItemRoundness: 'round',
-}
-
-/** The saved scene, ready for Excalidraw. The background is the card's (`drawing.css`). */
-async function loadScene(drawingId: string): Promise<ExcalidrawInitialDataState> {
-  const drawing = await window.sprawl.drawings.get(drawingId)
-  let scene: ExcalidrawInitialDataState = {}
-  try {
-    scene = JSON.parse(drawing.sceneJson) as ExcalidrawInitialDataState
-  } catch (err) {
-    console.error('[drawing] scene unreadable; starting empty', err)
-  }
-  const fresh = !scene.elements?.length
-  return {
-    elements: scene.elements ?? [],
-    files: scene.files ?? {},
-    appState: {
-      ...(fresh ? NEW_ELEMENTS : { ...NEW_ELEMENTS, ...scene.appState }),
-      viewBackgroundColor: 'transparent',
-    },
-    scrollToContent: !fresh,
-  }
-}
-
-function snapshotOf(
-  elements: readonly OrderedExcalidrawElement[],
-  appState: AppState,
-  files: BinaryFiles,
-): DrawingSnapshot {
-  const live = getNonDeletedElements(elements)
-  return {
-    scene: serializeAsJSON(elements, appState, files, 'local'),
-    empty: live.length === 0,
-    thumb: async () => {
-      const blob = await exportToBlob({
-        elements: live,
-        appState: { ...appState, exportBackground: false, exportWithDarkMode: false },
-        files,
-        mimeType: 'image/png',
-        exportPadding: 16,
-        getDimensions: thumbDimensions,
-      })
-      return new Uint8Array(await blob.arrayBuffer())
-    },
-  }
+  /** The scene is on screen (the frame fades it in). */
+  onShown(): void
 }
 
 /**
- * Excalidraw for one drawing (ARCHITECTURE §6, loaded lazily with its fonts from
- * `excalidraw-assets`): dark, with its own menus and tool bar hidden for Sprawl's. Changes save a
- * second after the last one, with a thumbnail; closing saves what's pending.
+ * Excalidraw for one drawing (ARCHITECTURE §6, loaded ahead of time with its fonts from
+ * `excalidraw-assets`): its own tool bar, properties panel, pan and zoom, in its dark mode and
+ * themed to Sprawl (drawing.css). The editor's top bar holds Done. Changes save a second after the last one, with a
+ * thumbnail. When drawing ends, the card fits what's drawn.
  */
-export default function DrawingEditor({ drawingId, onReady, onState }: DrawingEditorProps) {
+export default function DrawingEditor({
+  drawingId,
+  itemId,
+  fresh,
+  onReady,
+  onShown,
+}: DrawingEditorProps) {
   const apiRef = useRef<ExcalidrawImperativeAPI | null>(null)
-  const callbacks = useRef({ onReady, onState })
+  const callbacks = useRef({ onReady, onShown })
   useEffect(() => {
-    callbacks.current = { onReady, onState }
+    callbacks.current = { onReady, onShown }
   })
   /** The elements' version when the scene finished loading, then after each change. */
   const version = useRef<number | null>(null)
-  const shown = useRef<{ tool: DrawingToolId | null; ink: DrawingInkId | null } | null>(null)
 
-  const initialData = useMemo(() => loadScene(drawingId), [drawingId])
+  const initialData = useMemo(
+    () => (fresh ? emptyScene() : loadScene(drawingId)),
+    [drawingId, fresh],
+  )
   const saver = useMemo(
     () =>
       createDrawingSaver({
@@ -150,41 +87,52 @@ export default function DrawingEditor({ drawingId, onReady, onState }: DrawingEd
     }
   }, [saver])
 
+  // Ending drawing: the last save goes in, then the card fits the drawing once its new thumbnail
+  // is ready to show. For a drawing made just now, that joins the step that made it, and one
+  // left empty goes away again.
+  useEffect(
+    () =>
+      onDrawingEnd(async () => {
+        const api = apiRef.current
+        const card = useCanvasStore.getState().items.get(itemId)
+        const live = api?.getSceneElements() ?? []
+        const step = useDrawingStore.getState().created
+        await saver.finish()
+        if (!card) return
+        if (live.length === 0) {
+          if (step !== null) discardDrawing(itemId, step)
+          return
+        }
+        await decoded(useCanvasStore.getState().items.get(itemId)?.drawing?.thumbUrl)
+        const now = useCanvasStore.getState().items.get(itemId)
+        if (!now) return
+        const rect = fitCard(now, getCommonBounds(live), step !== null ? 'center' : 'corner')
+        if (now.x === rect.x && now.y === rect.y && now.w === rect.w && now.h === rect.h) return
+        useCanvasStore
+          .getState()
+          .apply([{ op: 'update', id: itemId, patch: rect }], { record: step === null })
+      }),
+    [itemId, saver],
+  )
+
   const onApi = (api: ExcalidrawImperativeAPI): void => {
     apiRef.current = api
-    const controller: DrawingController = {
-      setTool: (type) => api.setActiveTool({ type }),
-      setInk: (color) => {
-        const { selectedElementIds } = api.getAppState()
-        const elements = api.getSceneElementsIncludingDeleted()
-        const recolor = elements.some((el) => selectedElementIds[el.id] && !el.isDeleted)
-        api.updateScene({
-          appState: { currentItemStrokeColor: color },
-          ...(recolor && {
-            elements: elements.map((el) =>
-              selectedElementIds[el.id] ? newElementWith(el, { strokeColor: color }) : el,
-            ),
-          }),
-          captureUpdate: recolor ? CaptureUpdateAction.IMMEDIATELY : CaptureUpdateAction.NEVER,
-        })
-      },
+    callbacks.current.onReady({
       wantsEscape: () => {
         const s = api.getAppState()
-        return s.editingTextElement !== null || s.newElement !== null || s.multiElement !== null
+        return (
+          s.editingTextElement !== null ||
+          s.newElement !== null ||
+          s.multiElement !== null ||
+          s.editingLinearElement !== null ||
+          s.openMenu !== null ||
+          s.openPopup !== null ||
+          s.openDialog !== null ||
+          s.openSidebar !== null ||
+          s.contextMenu !== null
+        )
       },
-      typing: () => api.getAppState().editingTextElement !== null,
-      recenter: () => {
-        // The frame just changed size: Excalidraw measures it again (a state update), and the
-        // drawing is centered once that's in.
-        api.refresh()
-        requestAnimationFrame(() => {
-          const elements = api.getSceneElements()
-          if (elements.length > 0) api.scrollToContent(elements, { animate: false })
-        })
-      },
-      finish: () => saver.finish(),
-    }
-    callbacks.current.onReady(controller)
+    })
   }
 
   const onChange = (
@@ -193,15 +141,6 @@ export default function DrawingEditor({ drawingId, onReady, onState }: DrawingEd
     files: BinaryFiles,
   ): void => {
     if (appState.isLoading) return
-    const state = {
-      tool: toolOfType(appState.activeTool.type),
-      ink: inkOfColor(appState.currentItemStrokeColor),
-    }
-    const prev = shown.current
-    if (!prev || prev.tool !== state.tool || prev.ink !== state.ink) {
-      shown.current = state
-      callbacks.current.onState(state)
-    }
     const next = hashElementsVersion(elements)
     if (version.current === null) {
       // The loaded scene: nothing to save yet, but a thumbnail on hand for a quick close.
@@ -210,6 +149,7 @@ export default function DrawingEditor({ drawingId, onReady, onState }: DrawingEd
       const api = apiRef.current
       if (api && getNonDeletedElements(elements).length === 0)
         api.setActiveTool({ type: 'freedraw' })
+      callbacks.current.onShown()
       return
     }
     if (next === version.current) return
@@ -225,9 +165,13 @@ export default function DrawingEditor({ drawingId, onReady, onState }: DrawingEd
       theme="dark"
       autoFocus
       handleKeyboardGlobally={false}
+      // Its AI tools (text to diagram, wireframe to code) call Excalidraw's servers.
+      aiEnabled={false}
       detectScroll={false}
       UIOptions={{
         tools: { image: false },
+        // Excalidraw's own theme switch, background, file and export actions: the scene is
+        // Sprawl's, saved and exported by Sprawl.
         canvasActions: {
           changeViewBackgroundColor: false,
           clearCanvas: false,

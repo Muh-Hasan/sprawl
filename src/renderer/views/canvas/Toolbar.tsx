@@ -16,6 +16,7 @@ import { CANVAS_SHORTCUTS, shortcutLabel } from '@/lib/shortcuts'
 import { cn } from '@/lib/utils'
 import { useCanvasStore, type CanvasTool } from '@/stores/canvasStore'
 import { viewCenter } from './actions'
+import { newDrawing } from './drawings'
 import { pickImages } from './addFiles'
 
 interface ToolDef {
@@ -23,9 +24,12 @@ interface ToolDef {
   label: string
   icon: TablerIcon
   shortcut: string
-  /** A tool that stays on until it's used (Select, Hand, Note, Drawing, Link). */
+  /** A tool that stays on until it's used (Select, Hand, Note, Link). */
   tool?: CanvasTool
-  /** A tool that acts at once instead of staying on (Image opens the file picker). */
+  /**
+   * A tool that acts at once instead of staying on: Drawing starts drawing over the canvas, Image
+   * opens the file picker.
+   */
   action?: () => void
   /** A dot in the color the next sticky note gets. */
   dot?: boolean
@@ -62,7 +66,7 @@ const CREATE_TOOLS: readonly ToolDef[] = [
     label: 'Drawing',
     icon: IconScribble,
     shortcut: shortcutLabel(CANVAS_SHORTCUTS.toolDrawing),
-    tool: 'drawing',
+    action: newDrawing,
   },
   {
     id: 'image',
@@ -138,7 +142,7 @@ export function Toolbar() {
       data-canvas-chrome
       role="toolbar"
       aria-label="Canvas tools"
-      className="absolute bottom-5 left-[calc((100%_-_var(--canvas-inset-right,0px))/2)] z-10 flex -translate-x-1/2 items-center gap-1 rounded-2xl border border-border bg-popover p-1.5 shadow-(--shadow-toolbar) transition-[left] duration-340 ease-(--ease-glide) [-webkit-app-region:no-drag]"
+      className="absolute bottom-5 left-[calc((100%_-_var(--canvas-inset-right,0px))/2)] z-10 flex -translate-x-1/2 items-center gap-1 rounded-2xl border border-border bg-popover p-1.5 shadow-(--shadow-toolbar) transition-[left,opacity] duration-340 ease-(--ease-glide) group-data-drawing/canvas:pointer-events-none group-data-drawing/canvas:opacity-0 [-webkit-app-region:no-drag]"
     >
       <LayoutGroup id={group}>
         {NAV_TOOLS.map((def) => (

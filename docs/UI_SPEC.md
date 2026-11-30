@@ -98,7 +98,7 @@ When the canvas has no cards at all, a start screen floats in the middle of the 
 - **Image tool** (I, testid `tool-image`): opens the Windows file picker for images (several at once). The chosen images become image cards in the middle of the view, the first centered and the rest 40px down and right. It doesn't stay on: the tool stays Select.
 - **Link tool** (L, testid `tool-link`): a click places a link card asking for its URL there (§4.8), then the tool goes back to Select. Esc with the tool on goes back to Select too.
 - **Note tool:** a click places a default-size note there; a click-and-drag draws the note at the dragged size (snapped, within the note size limits), shown as a dashed card-shaped outline while dragging. Either way the title is focused and the tool goes back to Select.
-- **Drawing tool** (D, testid `tool-drawing`): the same click or drag makes a drawing and its card (a click: 640×420 centered there; a drag: the dragged size, 200×140 to 2,000×2,000), and drawing starts in it right away (§4.6). The tool goes back to Select; Esc with the tool on does too. One Ctrl+Z takes the drawing and its card away.
+- **Drawing tool** (D, testid `tool-drawing`): acts at once, like Image: it makes a drawing and its card (640×420, hidden, in the middle of the view) and the drawing editor opens right away (§4.6). There's nothing to click or drag out first, and the tool stays Select. The card snaps to what's drawn when drawing ends; one Ctrl+Z takes the drawing and its card away, and a drawing left empty goes away by itself.
 - Each tooltip opens above the button and shows the label and its single-key shortcut.
 
 ### 4.3 Bottom-left status pill
@@ -137,26 +137,22 @@ When the canvas has no cards at all, a start screen floats in the middle of the 
 - **Editing the title on the card:** double-clicking the title text (not the card) edits it inline: a textarea that grows with the text, with the old title selected. Enter saves (one `notes.update`) and moves on to writing the body; clicking away saves; Esc puts the old title back.
 - **Writing in the card:** double-clicking anywhere else on the card replaces the preview with the note editor's quick `card` variant, styled exactly like the preview (`text-xs`, 18px line height, the note's text color at 70%, no gap between lines). Plain text: no markdown shortcuts except `[] ` (an 11px checkbox in the text color), no `/` menu, no toolbar, no drag handle, and pasted markdown stays text. A heading made in the panel shows as bold card-size text. The card grows with the text to its 320 max and then scrolls (the wheel scrolls the text, not the canvas, until it reaches the end). Esc or focus going elsewhere ends it, and the preview comes back. An open panel stays open and follows the typing live.
 
-### 4.6 Drawing card and drawing in place
-Built to the `Main` (card) and `DrawInPlace` mockups.
+### 4.6 Drawing card and the drawing editor
+Built to the `Main` mockup (the card). The editor is Excalidraw's own UI, themed (you chose it over the `DrawInPlace` mockup's compact tool bar).
 
 **Card** (testid `drawing-card`)
-- 640×420 from the Drawing tool, or the dragged size; it resizes from its corners within 200×140 and 2,000×2,000 (`DRAWING_SIZE`). `--card` background with a 1px `--border`, radius 12, 6px padding. It selects, moves, lifts on hover and pops in like a note card; there's no selection toolbar.
-- **Thumbnail** (`drawing-card-thumb`): fills the card above the footer on an `--inset` background, radius 8. `object-fit: scale-down`, so a small sketch shows at the size it was drawn and a big one shrinks to fit. Its source is `sprawl-file://thumb/<drawingId>?v=<updated_at>` (ARCHITECTURE §3). Before anything is drawn, a 24px `IconScribble` in subtle sits in its middle.
+- Its size comes from its drawing: when drawing ends, the card snaps to what's drawn (below). It starts at 640×420 (`DRAWING_CARD`), and it has no resize handles. `--card` background with a 1px `--border`, radius 12, 6px padding. It selects, moves, lifts on hover and pops in like a note card; there's no selection toolbar.
+- **Thumbnail** (`drawing-card-thumb`): fills the card above the footer on an `--inset` background, radius 8, at the size it was drawn (in Excalidraw's dark mode, as the editor shows it): `object-fit: scale-down` for a thumbnail under the 480px cap (a small sketch in a minimum-size card stays small, centered), `contain` for one at the cap (scaled down; its card fits it along its longest side). Its source is `sprawl-file://thumb/<drawingId>?v=<updated_at>` (ARCHITECTURE §3). Before anything is drawn, a 24px `IconScribble` in subtle sits in its middle.
 - **Footer:** 34px tall, 8px side padding: `IconScribble` 15px in muted, the title (`drawing-card-title`) in 13px 500 with an ellipsis ("Untitled drawing" until it's renamed), and "Double-click to draw" in `text-xs` subtle at the right. Below 40% zoom the hint and the shadow go.
-- Double-clicking anywhere on it opens it to draw in, in place.
+- Double-clicking anywhere on it opens it in the drawing editor.
 
-**Drawing in place** (testid `drawing-editor`)
-- Excalidraw opens over the card, at the card's place and size on screen (it follows panning and zooming): the frame (`drawing-frame`) is `--inset` at 95% with radius 14, a 1.5px `--selection` ring and `--shadow-lift`, and grows in from 97% (260ms). The card itself hides under it, except its corner handles: dragging one makes room, and the frame follows.
-- Excalidraw is dark, with its own tool bar, menus, hints and footer hidden (Sprawl's tool bar replaces them) and no dark-mode color inversion, so the inks show as picked. Its selection box and handles are white. A new drawing starts with the pen, an existing one with Select.
-- Under the frame, 14px down, in 13px muted: "Drawing in place. `Esc` or click outside to finish. Drag a corner to make room."
-- **Tool bar** (`drawing-toolbar`): 16px above the frame, left-aligned with it (never higher than 52px from the top of the canvas). 48px tall, `--popover` with a 1px border, radius 14, 6px side padding, 2px gap, `--shadow-toolbar`. In order:
-  - Seven 36×36 tools, radius 9, 19px icons: Select (V), Pen (P), Rectangle (R), Ellipse (O), Arrow (A), Text (T), Eraser (E) (`drawing-tool-<id>`). The active one is filled white like the canvas toolbar's. The keys are Excalidraw's own.
-  - A 1px × 24px divider (6px margin), then six inks as 16px dots in 26px buttons (`drawing-ink-<id>`): white (`--drawing-ink-white`), sand, sage, sky, lilac and rose (the note swatches). The current one has a 1.5px white ring 2px out. An ink is for what's drawn next, and recolors what's selected.
-  - A divider, Full screen (`drawing-fullscreen`, F; 18px icon, ghost) and **Done** (`drawing-done`): 34px tall, white, 13px 600, radius 9.
-  - Pressing a tool bar button leaves the keyboard in the scene.
-- **Full screen** (F, or the button): the same scene fills the window on `--background`, with the tool bar centered 16px from the top. Going in or out centers the drawing. Esc goes back to the card.
-- **Ending:** Done, Esc (unless Excalidraw is using it, for text being typed or a line being drawn) or a press anywhere outside the frame. Done and Esc leave the card selected. The card shows the new thumbnail once the last save is in.
+**Drawing editor** (testid `drawing-editor`)
+- Opens at once (the Drawing tool, D, Ctrl+Shift+D, "New drawing here", the palette, a double-click on a card, a List tile) as an empty canvas of its own: opaque `--background`, filling the whole canvas, top bar included, to the left edge of a note panel floating over the right side. Nothing of the board shows through. It follows the canvas as the sidebar collapses or expands (the sidebar's toggle and Ctrl+\ leave the drawing open). It scales in from 98.5% and fades in over 160ms (`animate-drawing-open`). Excalidraw is preloaded once the canvas is idle, a new drawing opens without waiting for main, and Excalidraw's own loading screen is hidden: the scene fades in as soon as it's up.
+- **Top bar** (`DrawingHeader`): Sprawl's 44px top bar, solid with its bottom border, over the canvas's own. On the left, `IconScribble` 16px in muted and the drawing's title (`drawing-editor-title`, "Untitled drawing" until it's renamed): a button with a `--muted` hover, radius 6. A click renames it in place (`drawing-editor-title-input`, 256px on `--muted`): Enter, Done or a click away saves, Esc cancels (and leaves the drawing open), a blank title goes back to "Untitled drawing". Enter and Esc give the keys back to the scene. On the right, clear of the window buttons, **Done** (`drawing-done`): white, 30px tall, radius 8, 13px 500. It's the window's drag region, like every top bar. There's no full screen: the editor already is the canvas.
+- **Excalidraw's tools, laid out like the canvas's:** its tool bar at the bottom middle where the canvas toolbar sits (hand, select, rectangle, diamond, ellipse, arrow, line, pen, text, eraser; the image tool is off), the properties panel on the left for the tool or selection (stroke and background colors, fill, stroke width and style, sloppiness, edges, fonts, opacity, layers), and undo/redo and zoom as two pills at the bottom right, where the canvas's zoom pill sits. Its right-click menu (paste, copy as PNG or SVG, select all, grid, snapping, layers and the rest) stays, styled as Sprawl's menus. Its hand-drawn defaults (Excalifont, sloppiness) and its dark mode, which inverts the scene's colors as excalidraw.com does. Its main menu, library, help, hints, lock, extra tools (frames, web embeds, laser) and AI tools are hidden. A new drawing starts with the pen, an existing one with Select, centered.
+- **Its own view:** the wheel, pinch, hand tool and zoom buttons pan and zoom the drawing, not the board behind it. The canvas toolbar, zoom control and status pill fade out while drawing.
+- **Sprawl's theme on Excalidraw** (`drawing.css`): the tool bar as the canvas toolbar (`--popover`, a 1px `--border`, radius 16, 6px padding, `--shadow-toolbar`, 44px buttons with an 11px radius, icons in muted and white for the active tool, no key numbers); the properties panel on the same surface with muted 500 section labels and a monochrome opacity slider; the undo and zoom pills as the canvas's zoom pill (36px, `--card`, a 1px `--border`, radius 10, the percentage in Geist Mono); its right-click menu as Sprawl's (`--popover`, radius 12, 6px padding, `--shadow-popover`, 34px items at 14px with an 8px radius and `--accent` on hover, the keys in Geist Mono 11px, `--border` dividers); Geist for its UI. The scene's colors are the user's own, from Excalidraw's palette.
+- **Ending:** Done, Esc (unless Excalidraw is using it: text being typed, a line being drawn, one of its menus, popups or dialogs open) or a press anywhere outside the editor (the sidebar, except its collapse toggle, or a note panel). The last save goes in, the editor fades out (150ms), and the card fits the drawing: its thumbnail area is what's drawn plus 16px on each side, never smaller than 200×140 for the whole card. A drawing just made stays centered where it started, and fitting it is part of the step that made it (one Ctrl+Z takes it away); one opened again keeps its top-left corner, and fitting it is an undo step of its own. Nothing drawn: a drawing just made goes away again, card, drawing and undo step, so opening one and closing it leaves no trace; one opened again stays as it was. Done and Esc leave the card selected.
 - **Saving:** a second after the last change (ARCHITECTURE §6), and at once when drawing ends.
 
 ### 4.7 Image card
@@ -196,10 +192,11 @@ Artboard: `MenusToasts`. 260px wide, in the shared menu style (DESIGN_SYSTEM §7
 
 Items in order: Open (`IconArrowsDiagonal`, Enter) · Mark done (`IconCheck`, Ctrl Enter) · Due date… (`IconCalendar`) · Pin to sidebar (`IconPin`; Unpin from sidebar with `IconPinnedOff`) · Color (`IconPalette`; a label, not an item) with the six swatches inline under it: 18px circles in 26px items, indented to the labels, the selection's own color ringed in `--foreground` · ─ · Duplicate (`IconCopy`, Ctrl D) · Bring to front (`IconArrowUp`, Ctrl ]) · Send to back (`IconArrowDown`, Ctrl [) · ─ · Delete (`IconTrash`, Del, destructive text and icon). testids `menu-open`, `menu-done`, `menu-due`, `menu-pin`, `menu-color` (the label), `menu-color-<color>`, `menu-duplicate`, `menu-front`, `menu-back`, `menu-delete`.
 - A single link card's menu starts with **Open link** (`IconExternalLink`, "Ctrl Click") and **Edit label** (`IconPencil`) and a divider (testids `menu-open-link`, `menu-edit-label`).
+- A single drawing card's menu starts with **Open drawing** (`IconScribble`, Enter; it opens the drawing editor) and **Rename** (`IconCursorText`; the footer's title becomes an input in place, `drawing-card-rename-input`: Enter or a click away saves, Esc cancels) and a divider (testids `menu-open-drawing`, `menu-rename`).
 - Note-only items (Mark done, Color, Due date…, Pin, Duplicate) are hidden for other card kinds; Open, Due date… and Pin only show for a single note (testid `menu-pin`). With a multi-selection, the menu applies to every selected item. Right-clicking an unselected card selects just that card first.
 - Items appear in the phase that makes them work: phase 3 has Color, Duplicate, Bring to front, Send to back and Delete; Open and Due date… come in phase 4, Mark done in phase 5, New drawing here in phase 8. The selection toolbar repeats the quick actions; the menu stays as the full list.
 - **Mark done** applies to every selected note and reads **Mark not done** when they're all done (only possible with "Show done" on). Ctrl+Enter on the canvas does the same. Marking done shows "Marked done · Undo".
-- On empty canvas: New note here (`IconPlus`) · New drawing here · Paste (`IconClipboard`, Ctrl V) · ─ · Zoom to fit (`IconArrowsMaximize`, Shift 1). testids `menu-new-note`, `menu-paste`, `menu-fit`.
+- On empty canvas: New note here (`IconPlus`) · New drawing here (`IconScribble`, Ctrl Shift D; it starts drawing there) · Paste (`IconClipboard`, Ctrl V) · ─ · Zoom to fit (`IconArrowsMaximize`, Shift 1). testids `menu-new-note`, `menu-new-drawing`, `menu-paste`, `menu-fit`.
 
 ---
 
@@ -251,7 +248,7 @@ Items in order: Open (`IconArrowsDiagonal`, Enter) · Mark done (`IconCheck`, Ct
 ## 5b. List view
 
 - `--background` page. The content column is max 880px wide and centered, with 40px side padding and 36px above the header.
-- **Header row:** the title "List" (`text-title`), then 24px on, the Notes / Drawings switch: tabs 34px tall, radius 9, `text-base` 500, the selected one on `--muted`. The Notes tab carries the current tab's count in `text-xs` subtle ("24 open", "5 due", "12 done" or "40 notes"; testid `list-count`). Until drawings arrive (phase 8) Notes is its only tab. On the right is a "New note" button (secondary, `IconPlus`).
+- **Header row:** the title "List" (`text-title`), then 24px on, the Notes / Drawings switch: tabs 34px tall, radius 9, `text-base` 500, the selected one on `--muted`. The Notes tab carries the current tab's count in `text-xs` subtle ("24 open", "5 due", "12 done" or "40 notes"; testid `list-count`), and Drawings the number of drawings (§7). On the right is a "New note" button (secondary, `IconPlus`), or "New drawing" on the Drawings side.
 - **Filter bar** (20px below the header; it wraps when the column is too narrow, such as with the note panel open):
   - Left: the tabs (Open · Due · Done · All) in a bordered track (`--card`, 1px `--border`, radius 11, 3px padding). Each tab is 32px, `text-sm` 500, with the selected one on `--muted`, and shows how many notes it holds after its label in `text-2xs` (with the color and title filter applied).
   - Then six color swatch dots (14px circles). Selected dots get a 2px `--foreground` ring, and with none selected all colors show.
@@ -324,22 +321,28 @@ Items in order: Open (`IconArrowsDiagonal`, Enter) · Mark done (`IconCheck`, Ct
 
 ---
 
-## 7. Drawings
+## 7. Drawings in List
 
-> **Being replaced.** Drawings move onto the canvas and the Drawings page goes away (PRODUCT §3.5). Phase 8 rewrites this section to the `DrawInPlace` and `List` mockups in `docs/DESIGN_REFRESH.md`. The grid below becomes the Drawings side of List.
+There's no Drawings page: drawings live on the canvas (§4.6), and the List's Drawings side shows them all. Built to the `List` mockup.
 
-### 7.1 Grid
-- Padding 24px, a CSS grid of `repeat(auto-fill, minmax(220px, 1fr))` with 16px gaps.
-- **Tile:** `--card` background, border, radius 10, and a thumbnail area with a 4:3 aspect ratio on `--inset`.
-- The tile footer is 44px tall with the title (`text-sm` 500) and "Edited 2h ago" (`text-2xs` subtle).
-- **Hover:** border-strong and a `IconDots` menu (Rename, Place on canvas, Duplicate, Delete).
-- **Empty:** the `IconScribble` icon with "Sketch something" and a New drawing button.
+### 7.1 Switch
+- The List header's Notes / Drawings switch (§5b). Drawings (`list-kind-drawings`) always carries the number of drawings (`list-count-drawings`); the notes' count shows only while Notes is picked. Picking a List tab from elsewhere (the morning summary's Due) shows Notes. The pick isn't remembered across launches.
+- On the Drawings side, the header's button is **New drawing** (`list-new-drawing`). The notes' filters and keys aren't there.
 
-### 7.2 Editor
-- The top bar from §3, with Excalidraw filling the rest.
-- Excalidraw settings: `theme="dark"`, `viewBackgroundColor: '#09090B'`, and `gridModeEnabled: false`.
-- Set its CSS variables in `globals.css` so Excalidraw's island and toolbar background matches `--card` and its borders match `--border`: `.excalidraw.theme--dark { --island-bg-color: var(--card); --default-border-color: var(--border); --color-primary: var(--primary); --color-primary-darker: var(--ring); --color-primary-light: var(--border-strong); }`. This makes Excalidraw's own accent white, consistent with the monochrome rule.
-- `viewBackgroundColor` is a scene value, not CSS, so it's the one place the hex `#09090B` is passed in code. Keep it in `shared/constants.ts` as `APP_BG`, next to the `titleBarOverlay` and `backgroundColor` values in main.
+### 7.2 Grid
+- 24px under the header, in the same 880px column: a CSS grid of `repeat(auto-fill, minmax(200px, 1fr))` with 16px gaps (three across at full width). Every live drawing, the most recently edited first (testid `drawing-grid`).
+- **Tile** (`drawing-tile`): `--card` with a 1px `--border`, radius 14, overflow hidden. On hover the border goes `--border-strong` and it rises 2px (180ms ease-out; not with reduce motion).
+  - **Thumbnail** (`drawing-tile-thumb`): 150px tall on `--inset`, 12px padding, `object-fit: contain`. Before anything is drawn, a 24px `IconScribble` in subtle.
+  - **Footer:** 12px × 14px padding. The title (`drawing-tile-title`) in `text-base` 500, truncated, then (`drawing-tile-meta`) in `text-sm` subtle: "On canvas · edited 2h ago" or "Not on canvas · edited 12 Nov" (the List's own edited times: now, 5m, 2h, 3d ago, then the date).
+  - **Click or Enter** opens it on the canvas: the view switches, glides to its card and starts drawing in it. A drawing with no card gets one in the middle of the last view first.
+  - **Menu** (`drawing-tile-menu`, `IconDots`, 30px, top right on a `--popover` chip; it shows on hover or focus): **Rename** (`IconCursorText`; the title becomes an input in place, Enter or a click away saves, Esc cancels, a blank title goes back to "Untitled drawing") · **Place on canvas** (`IconLayoutDashboard`, for a drawing with no card; it gets one in the middle of the last view) or **Show on canvas** (`IconFocus2`; switches to the canvas, selects the card and glides to it) · **Duplicate** (`IconCopy`; a copy of the scene and thumbnail with no card, "Duplicated") · **Delete** (`IconTrash`, destructive). Testids `drawing-tile-rename` (input `drawing-tile-rename-input`), `-place`, `-show`, `-duplicate`, `-delete`.
+  - **Delete** asks first (§11, testid `drawing-delete-confirm`): "Delete this drawing?", "“Title” and its card on the canvas go to the trash. It's deleted for good after 30 days.", Cancel and a destructive Delete. Then "Deleted · Undo".
+- **New drawing tile** (`drawing-tile-new`), after the drawings: at least 214px tall, a 1px dashed `--border-strong` border, radius 14, `IconPlus` 22px, "New drawing" in `text-sm` 500 muted and "Ctrl Shift D" in Geist Mono `text-2xs` subtle. Hover brightens the border and text. It makes a drawing in the middle of the canvas view and starts drawing in it, as Ctrl+Shift+D does.
+- **Empty:** the empty state (`drawings-empty`) with `IconScribble`, "Sketch something", "Press D on the canvas and drag, or start one here." and a New drawing button (`drawings-empty-new`).
+
+### 7.3 New drawing
+- **Ctrl+Shift+D** works in every view, but not while a drawing is open: it switches to the canvas and starts a 640×420 drawing in the middle of the view. The palette's **New drawing** does the same.
+- **New drawing here** on the canvas menu starts one centered on the clicked point.
 
 ---
 
@@ -355,7 +358,7 @@ Opened with Ctrl+K from anywhere (the note editor too; Ctrl+K again closes it) o
   - **Note:** a 12px swatch (4px radius) in the note's bright hue, the title in 500 (muted "Untitled" when empty), the first line of the body in `text-xs` subtle, truncated, and on the right in `text-2xs` subtle: "Overdue", "Due Fri", "Done", or where it lives ("Canvas", or "List" for a note with no card).
   - **Command:** a 28px `--muted` tile (8px radius) with a 16px icon, the label, and its keys as `kbd`s on the right.
 - **What it finds:** with no query, the three open notes edited last, then every command. A query matches note titles (any part, up to eight notes, most recently edited first, done notes included) and commands (every word must start a word of the label or its keywords). `>` lists commands only. *later: phase-10 adds bodies, drawings and log entries, grouped, with highlighted snippets.*
-- **Commands:** New note (Ctrl+N), Go to canvas / list / daily log (Ctrl+1 / 2 / 3), Collapse sidebar or Expand sidebar (Ctrl+\, also found by "toggle"), Zoom to fit (Shift+1), Show done notes or Hide done notes, Make text bigger / smaller (Ctrl+Shift+= / -), Reset text size (Ctrl+Shift+0), Keyboard shortcuts (`?`, also found by "help"; it opens the sheet, §12), Open settings (Ctrl+,).
+- **Commands:** New note (Ctrl+N), New drawing (Ctrl+Shift+D, §7.3), Go to canvas / list / daily log (Ctrl+1 / 2 / 3), Collapse sidebar or Expand sidebar (Ctrl+\, also found by "toggle"), Zoom to fit (Shift+1), Show done notes or Hide done notes, Make text bigger / smaller (Ctrl+Shift+= / -), Reset text size (Ctrl+Shift+0), Keyboard shortcuts (`?`, also found by "help"; it opens the sheet, §12), Open settings (Ctrl+,).
   - New note makes a card in the middle of the canvas view, ready to type in (switching to the canvas first), or a list-only note when the List is showing.
   - Zoom to fit switches to the canvas first.
 - **Enter on a note** opens it in the panel. If it has a card on show, the canvas (switching to it if need be) selects the card and glides to center it in the space the panel leaves.
@@ -424,7 +427,7 @@ Artboard: `Shortcuts`. It opens with `?` (Shift+/), but only while nothing is be
 - A dialog 900px wide (at most the window less 32px), 80px from the top, radius 18, `--card` with a `--border` hairline and `--shadow-palette`, over `--overlay` with a 2px blur. It opens like the palette (fade and 98% scale) and scrolls if the window is short.
 - **Header** (22px top, 18px bottom, 28px side padding, a 1px `--border` below): "Keyboard shortcuts" in `text-lg` 600. On the right: "Everything also works with the mouse. Ctrl K finds any action." in `text-xs` subtle, then a 32px close button (`IconX`, tooltip "Close" with Esc; testid `shortcuts-sheet-close`).
 - **Body:** three columns 32px apart (24px top, 28px sides and bottom). Each group has a `text-xs` 600 muted heading 10px above its rows. Rows are 36px with a hairline below: the label in `text-sm`, then each key as a 24px `kbd` (at least 24px wide, 6px radius, `--muted` with a `--border` hairline, Geist Mono `text-kbd`). testid `shortcut-<id>` per row.
-  - **Everywhere:** Search and commands (Ctrl K) · New note (Ctrl N) · Quick capture (its current combo, read when the sheet opens) · Canvas · List · Log (Ctrl, 1 2 3) · Toggle sidebar (Ctrl \) · Text size (Ctrl, Shift, + − 0) · Settings (Ctrl ,) · This sheet (?).
-  - **Canvas:** Select · Hand (V, H) · Sticky note (N) · Image (I) · Link (L) · Pan (Space, drag) · Zoom in · out · reset (Ctrl, + − 0) · Zoom to fit (Shift 1) · Select all (Ctrl A) · Duplicate (Ctrl D) · Front · back (Ctrl, ] [) · Undo (Ctrl Z) · Redo (Ctrl Shift Z) · Delete (Del).
+  - **Everywhere:** Search and commands (Ctrl K) · New note (Ctrl N) · New drawing (Ctrl Shift D) · Quick capture (its current combo, read when the sheet opens) · Canvas · List · Log (Ctrl, 1 2 3) · Toggle sidebar (Ctrl \) · Text size (Ctrl, Shift, + − 0) · Settings (Ctrl ,) · This sheet (?).
+  - **Canvas:** Select · Hand (V, H) · Sticky note (N) · Drawing (D) · Image (I) · Link (L) · Pan (Space, drag) · Zoom in · out · reset (Ctrl, + − 0) · Zoom to fit (Shift 1) · Select all (Ctrl A) · Duplicate (Ctrl D) · Front · back (Ctrl, ] [) · Undo (Ctrl Z) · Redo (Ctrl Shift Z) · Delete (Del).
   - **Notes and log:** Open selected note (Enter) · Mark done (Ctrl Enter) · Full page (Ctrl Shift Enter) · Close · step back (Esc) · Block menu (/) · Checklist item ([ ]) · Previous · next day (Ctrl, [ ]).
-  - *later: phase-8 adds New drawing (Ctrl Shift D) and the Drawing tool (D), and phase-9 linking with `[[`.*
+  - *later: phase-9 adds linking with `[[`.*

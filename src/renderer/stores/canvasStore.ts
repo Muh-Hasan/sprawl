@@ -11,7 +11,7 @@ import { useListStore } from './listStore'
 import { useLogStore } from './logStore'
 import { reducedMotion } from './motionStore'
 
-export type CanvasTool = 'select' | 'hand' | 'note' | 'drawing' | 'link'
+export type CanvasTool = 'select' | 'hand' | 'note' | 'link'
 
 /** The viewport is saved this long after it stops moving (and on blur or close). */
 const VIEWPORT_SAVE_MS = 400

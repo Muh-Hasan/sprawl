@@ -14,7 +14,7 @@ Most people juggle three or four apps: a to-do app, a notes app, a whiteboard an
 - **Sticky notes** you drop anywhere on the canvas. A note can be one line or a full page.
 - **To-dos** are just notes or checklist items. A note can be marked done, and a due date is optional; most notes won't have one.
 - **Notes** open in a Notion-style block editor with a `/` menu, headings, lists, checklists, images, code and quotes.
-- **Drawings** are Excalidraw sketches that live on the canvas. You draw right on the board, and a drawing settles into a card when you click away.
+- **Drawings** are Excalidraw sketches that live on the canvas. You draw right on the board, and a drawing settles into a card around what you drew when you're done.
 - **Images and files** can be dropped onto the canvas or into a note.
 - The **daily log** is a separate page per day. Finished notes land there automatically with a timestamp, and you can type quick entries by hand.
 - A **list view** shows every note in one sortable, filterable list, so you can answer "what's due?" or "what's still open?" without hunting across the canvas.
@@ -70,7 +70,7 @@ An infinite, pannable and zoomable board with a dotted background.
 - A new note gets its title focused. If it's off screen or the view is zoomed out, the view glides to it at 100%.
 - Pasting text on the canvas creates a note with that text, under the pointer (or in the middle of the view). If a card already sits there, the note goes 40px down and right of it, so repeated pastes fan out instead of stacking. Pasting a URL creates a link card. Pasting an image creates an image card.
 - Dropping files from the OS: images become image cards, and other files become a note with a file block.
-- The Drawing tool: drag out an area (or click for a default 640×420) and draw in it right there on the canvas (§3.5).
+- The Drawing tool opens a drawing at once: draw right there on the canvas (§3.5). Closing it with nothing drawn leaves nothing behind.
 
 **Selecting and moving**
 - Click to select. Shift+click adds to the selection. Dragging on empty space draws a marquee selection.
@@ -145,8 +145,7 @@ A separate page per calendar day (using the local timezone).
 
 ### 3.5 Drawings
 There's no separate Drawings page. A drawing is a canvas item, drawn and edited in place:
-- **Drawing in place:** the Drawing tool (D), "New drawing here" on the canvas menu, or Ctrl+Shift+D opens Excalidraw inside the card's bounds on the canvas, with a compact tool bar above it (select, pen, rectangle, ellipse, arrow, text, eraser, the six ink colors, Full screen, Done). Esc, Done or a click outside ends editing and the card shows its thumbnail again. Double-clicking a drawing card edits it again. Dragging a corner while editing makes room.
-- **Full screen** (the button, or F while editing) shows the same scene filling the window, for big sketches. Esc goes back to the canvas.
+- **Drawing editor:** the Drawing tool (D), "New drawing here" on the canvas menu, or Ctrl+Shift+D opens Excalidraw at once on an empty canvas of its own, filling the canvas area, with Excalidraw's full tool bar and properties panel (themed to Sprawl) and its hand-drawn look. It pans and zooms on its own. Esc, Done or a click outside ends editing: the drawing goes on the board as a card that fits what was drawn, with its thumbnail. Double-clicking a drawing card (or Enter, or Open drawing in its menu) edits it again. A drawing is renamed by clicking its title in the editor's top bar, with Rename in its card's menu, or from List. A drawing card isn't resized: its size is its drawing's.
   - Excalidraw runs in dark theme, with its own menus and tool bar hidden: the compact tool bar is the whole UI.
   - The scene autosaves after a 1s pause. A thumbnail (PNG, at most 480px on its longest side) is regenerated on save and used by the canvas card and the list.
   - Images pasted into Excalidraw are stored inside the scene's `files` (Excalidraw's native way). v1 doesn't need to move them to attachments.
@@ -223,7 +222,7 @@ Settings has a section menu: General, Appearance, Canvas, Notifications, Quick c
 | Tools: Select, Hand, Note, Link, Drawing, Image | V, H, N, L, D, I |
 | Zoom in / out / reset / fit | Ctrl+= / Ctrl+- / Ctrl+0 / Shift+1 |
 | Undo / redo | Ctrl+Z / Ctrl+Shift+Z |
-| Open selected note | Enter |
+| Open selected note or drawing | Enter |
 | Mark done (in note) | Ctrl+Enter |
 | Expand note to full page | Ctrl+Shift+Enter |
 | Close panel / clear selection | Esc |

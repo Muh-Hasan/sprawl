@@ -85,8 +85,8 @@ function useCanvasLifecycle(): void {
       const selection = useSelectionStore.getState()
       selection.setEditing(null)
       selection.setBodyEditing(null)
-      // A drawing open in place closes (and saves) with the canvas.
-      useDrawingStore.getState().stop()
+      // An open drawing closes with the canvas; its save and snap go on in the background.
+      useDrawingStore.getState().stop({ now: true })
     }
   }, [])
 }
@@ -115,10 +115,9 @@ export function Canvas() {
   const dotsRef = useRef<HTMLDivElement>(null)
   const ready = useCanvasStore((s) => s.ready)
   const grab = useCanvasStore((s) => s.tool === 'hand' || s.spaceHeld)
-  const crosshair = useCanvasStore(
-    (s) => s.tool === 'note' || s.tool === 'drawing' || s.tool === 'link',
-  )
+  const crosshair = useCanvasStore((s) => s.tool === 'note' || s.tool === 'link')
   const panning = useCanvasStore((s) => s.panning)
+  const drawing = useDrawingStore((s) => s.editing !== null)
 
   useCanvasLifecycle()
   useCanvasSize(rootRef)
@@ -136,8 +135,9 @@ export function Canvas() {
         ref={rootRef}
         data-testid="canvas"
         data-ready={ready || undefined}
+        data-drawing={drawing || undefined}
         className={cn(
-          'relative h-full overflow-hidden bg-background select-none',
+          'group/canvas relative h-full overflow-hidden bg-background select-none',
           panning
             ? 'cursor-grabbing'
             : grab

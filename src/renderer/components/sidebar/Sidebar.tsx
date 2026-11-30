@@ -117,6 +117,7 @@ function OpenSidebar() {
           </span>
           <IconButton
             data-testid="sidebar-toggle"
+            data-keeps-drawing
             icon={IconLayoutSidebar}
             label="Collapse sidebar"
             shortcut={shortcutLabel(SIDEBAR_SHORTCUT)}

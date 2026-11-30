@@ -18,6 +18,7 @@ import {
 import { addFilesToCanvas, pickImages, transferFiles } from './addFiles'
 import { pasteText } from './links'
 import { zoomReset, zoomStep, zoomToFit } from './camera'
+import { editDrawing, newDrawing } from './drawings'
 import { pointerWorld } from './pointer'
 import { seedCards, SEED_SHORTCUT } from './devSeed'
 
@@ -26,6 +27,18 @@ const ARROWS: Record<string, [number, number]> = {
   ArrowRight: [1, 0],
   ArrowUp: [0, -1],
   ArrowDown: [0, 1],
+}
+
+/** Enter opens the one selected card its way: a note in the panel, a drawing to draw in. */
+function openSelected(): void {
+  const [id, ...rest] = useSelectionStore.getState().selected
+  if (
+    id !== undefined &&
+    rest.length === 0 &&
+    useCanvasStore.getState().items.get(id)?.kind === 'drawing'
+  )
+    editDrawing(id)
+  else openSelectedNote()
 }
 
 /** Shift+arrow nudges by a grid step. */
@@ -66,7 +79,7 @@ export function useCanvasKeys(): void {
       [CANVAS_SHORTCUTS.toolSelect, () => canvas.getState().setTool('select')],
       [CANVAS_SHORTCUTS.toolHand, () => canvas.getState().setTool('hand')],
       [CANVAS_SHORTCUTS.toolNote, () => canvas.getState().setTool('note')],
-      [CANVAS_SHORTCUTS.toolDrawing, () => canvas.getState().setTool('drawing')],
+      [CANVAS_SHORTCUTS.toolDrawing, newDrawing],
       [CANVAS_SHORTCUTS.toolImage, () => pickImages(viewCenter)],
       [CANVAS_SHORTCUTS.toolLink, () => canvas.getState().setTool('link')],
       [CANVAS_SHORTCUTS.newNote, () => createNoteAt(viewCenter(), { edit: true })],
@@ -77,7 +90,7 @@ export function useCanvasKeys(): void {
       [CANVAS_SHORTCUTS.bringToFront, () => restackSelection('front')],
       [CANVAS_SHORTCUTS.sendToBack, () => restackSelection('back')],
       [CANVAS_SHORTCUTS.delete, deleteSelection],
-      [CANVAS_SHORTCUTS.open, () => openSelectedNote()],
+      [CANVAS_SHORTCUTS.open, openSelected],
       [CANVAS_SHORTCUTS.markDone, toggleSelectionDone],
     ]
 
@@ -102,7 +115,7 @@ export function useCanvasKeys(): void {
         if (useUiStore.getState().openNoteId !== null) return
         const { gesture, cancelGesture, clear } = sel.getState()
         if (gesture === 'move' || gesture === 'resize') cancelGesture()
-        else if (s.tool === 'note' || s.tool === 'drawing' || s.tool === 'link') s.setTool('select')
+        else if (s.tool === 'note' || s.tool === 'link') s.setTool('select')
         else clear()
         return
       }
