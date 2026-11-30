@@ -3,7 +3,7 @@ import { MAX_ATTACHMENT_BYTES } from './attachments'
 import { NOTE_COLORS, PANEL_WIDTH, REMIND_OPTIONS } from './constants'
 import { isValidAccelerator } from './accelerator'
 import { DEFAULT_TEXT_SIZE, TEXT_SIZES } from './textSize'
-import { CANVAS_ITEM_KINDS, LIST_SORTS, LIST_TABS } from './types'
+import { CANVAS_ITEM_KINDS, LIST_SORTS, LIST_TABS, REF_KINDS } from './types'
 
 /**
  * zod schemas shared by main and renderer (ARCHITECTURE §9): the settings schema with its
@@ -439,6 +439,18 @@ export const filesImportBufferInput = z
 
 /** `files.locate`: the attachment whose file went missing. */
 export const filesLocateInput = idSchema
+
+// refs -------------------------------------------------------------------------------------
+
+export const refTargetSchema = z.object({ kind: z.enum(REF_KINDS), id: idSchema }).strict()
+
+/** `refs.targets`: what was typed after `[[`, and the note being written in. */
+export const refsTargetsInput = z
+  .object({ term: z.string().max(200), exclude: idSchema.optional() })
+  .strict()
+
+/** `refs.lookup`: the targets of the pills on screen. A note won't hold more than this. */
+export const refsLookupInput = z.array(refTargetSchema).max(2000)
 
 // drawings ---------------------------------------------------------------------------------
 

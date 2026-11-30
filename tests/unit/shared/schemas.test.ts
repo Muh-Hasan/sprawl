@@ -33,6 +33,8 @@ import {
   openExternalInput,
   openVaultInput,
   parseSetting,
+  refsLookupInput,
+  refsTargetsInput,
   SETTING_KEYS,
   SETTINGS,
   settingsGetInput,
@@ -464,5 +466,29 @@ describe('drawings inputs', () => {
     expect(drawingsRenameInput.safeParse({ id: 'd1', title: '' }).success).toBe(true)
     expect(drawingsRenameInput.safeParse({ id: 'd1', title: 'x'.repeat(201) }).success).toBe(false)
     expect(drawingsRenameInput.safeParse({ id: 'd1' }).success).toBe(false)
+  })
+})
+
+describe('refs inputs', () => {
+  it('takes a term of up to 200 characters and an optional note to leave out', () => {
+    expect(refsTargetsInput.safeParse({ term: '' }).success).toBe(true)
+    expect(refsTargetsInput.safeParse({ term: 'onb', exclude: 'n1' }).success).toBe(true)
+    expect(refsTargetsInput.safeParse({ term: 'x'.repeat(201) }).success).toBe(false)
+    expect(refsTargetsInput.safeParse({ term: 'a', exclude: 'not an id!' }).success).toBe(false)
+    expect(refsTargetsInput.safeParse({ term: 'a', extra: 1 }).success).toBe(false)
+  })
+
+  it('looks up notes and drawings by id, nothing else', () => {
+    const ok = [
+      { kind: 'note', id: 'n1' },
+      { kind: 'drawing', id: 'd1' },
+    ]
+    expect(refsLookupInput.safeParse(ok).success).toBe(true)
+    expect(refsLookupInput.safeParse([]).success).toBe(true)
+    expect(refsLookupInput.safeParse([{ kind: 'image', id: 'i1' }]).success).toBe(false)
+    expect(refsLookupInput.safeParse([{ kind: 'note', id: '' }]).success).toBe(false)
+    expect(refsLookupInput.safeParse([{ kind: 'note', id: 'n1', title: 'x' }]).success).toBe(false)
+    const many = Array.from({ length: 2001 }, (_, i) => ({ kind: 'note', id: `n${i}` }))
+    expect(refsLookupInput.safeParse(many).success).toBe(false)
   })
 })

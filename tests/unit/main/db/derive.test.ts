@@ -53,6 +53,7 @@ describe('deriveBody', () => {
       checkTotal: 3,
       checkDone: 2,
       attachCount: 2,
+      refs: [],
     })
   })
 
@@ -68,17 +69,69 @@ describe('deriveBody', () => {
   })
 
   it('gives nothing for an empty document and ignores junk', () => {
-    expect(deriveBody([])).toEqual({ bodyText: '', checkTotal: 0, checkDone: 0, attachCount: 0 })
-    expect(deriveBody([null, 3, 'x', { type: 'paragraph', content: 'not inline' }])).toEqual({
-      bodyText: '',
-      checkTotal: 0,
-      checkDone: 0,
-      attachCount: 0,
-    })
+    const empty = { bodyText: '', checkTotal: 0, checkDone: 0, attachCount: 0, refs: [] }
+    expect(deriveBody([])).toEqual(empty)
+    expect(deriveBody([null, 3, 'x', { type: 'paragraph', content: 'not inline' }])).toEqual(empty)
   })
 
   it('round-trips a pasted body', () => {
     const { bodyJson, bodyText } = textToBody('a\n\nb')
     expect(deriveBody(JSON.parse(bodyJson) as unknown[]).bodyText).toBe(bodyText)
+  })
+})
+
+describe('deriveBody refs', () => {
+  const ref = (kind: string, id: unknown) => ({ type: 'ref', props: { kind, id } })
+  const known: Record<string, string> = { 'note:a': 'Q4 planning', 'drawing:d': 'Onboarding flow' }
+  const titles = (kind: string, id: string) => known[`${kind}:${id}`] ?? null
+
+  it('collects links to notes and drawings, each target once, in order', () => {
+    const doc = [
+      block('paragraph', [ref('drawing', 'd'), { type: 'text', text: ' and ', styles: {} }]),
+      block('bulletListItem', [ref('note', 'a')], {
+        children: [block('paragraph', [ref('drawing', 'd'), ref('note', 'b')])],
+      }),
+      block('paragraph', [{ type: 'link', href: 'https://x.dev', content: [ref('note', 'a')] }]),
+    ]
+    expect(deriveBody(doc).refs).toEqual([
+      { kind: 'drawing', id: 'd' },
+      { kind: 'note', id: 'a' },
+      { kind: 'note', id: 'b' },
+    ])
+  })
+
+  it('ignores malformed refs', () => {
+    const doc = [
+      block('paragraph', [
+        ref('image', 'x'),
+        ref('note', ''),
+        ref('note', 7),
+        { type: 'ref' },
+        { type: 'ref', props: null },
+      ]),
+    ]
+    expect(deriveBody(doc).refs).toEqual([])
+  })
+
+  it('reads a link as its title in the plain text, and a missing one as nothing', () => {
+    const doc = [
+      block('paragraph', [
+        { type: 'text', text: 'As agreed in ', styles: {} },
+        ref('note', 'a'),
+        { type: 'text', text: ', see ', styles: {} },
+        ref('drawing', 'd'),
+        ref('note', 'gone'),
+        { type: 'text', text: '.', styles: {} },
+      ]),
+    ]
+    expect(deriveBody(doc, titles).bodyText).toBe('As agreed in Q4 planning, see Onboarding flow.')
+    expect(deriveBody(doc).bodyText).toBe('As agreed in , see .')
+  })
+
+  it('finds no refs once they are removed from the body', () => {
+    const before = [block('paragraph', [ref('note', 'a')])]
+    const after = [block('paragraph', text('plain now'))]
+    expect(deriveBody(before).refs).toHaveLength(1)
+    expect(deriveBody(after).refs).toEqual([])
   })
 })

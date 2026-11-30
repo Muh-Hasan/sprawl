@@ -4,6 +4,7 @@ import { attachmentUrl } from '@shared/attachments'
 import type { NoteColor, RemindOption } from '@shared/constants'
 import { dayKey, deriveRemindAt, normalizeDue } from '@shared/due'
 import type {
+  Backlink,
   NewNote,
   Note,
   NoteLink,
@@ -19,6 +20,7 @@ import { deriveBody, fileToBody, textToBody, type DerivedBody } from '../db/deri
 import { noteLinks, notes } from '../db/schema'
 import { setNoteDone } from './log'
 import { countNotes, countOverdue, listNotes, listPinned } from './noteList'
+import { backlinks, refreshReferrers, refTitles, writeRefs } from './refs'
 
 /** Soft-deleted notes and drawings are purged for good this long after deletion. */
 export const PURGE_AFTER_MS = 30 * 24 * 60 * 60 * 1000
@@ -90,12 +92,14 @@ export class NotesService {
 
   /**
    * Changes a live note, in one transaction with what's derived from it (ARCHITECTURE §4): a
-   * new body gives the plain text and counts, and new due fields give `remind_at` (a changed
-   * due date or reminder arms it again). Every save marks the note active today. Throws for a
-   * missing or deleted note.
+   * new body gives the plain text, counts and `[[links]]`, a new title is filled into the text
+   * of the notes linking here, and new due fields give `remind_at` (a changed due date or
+   * reminder arms it again). Every save marks the note active today. Throws for a missing or
+   * deleted note.
    */
   update(id: string, patch: NotePatch): Note {
-    const { sqlite, db } = this.handle()
+    const handle = this.handle()
+    const { sqlite, db } = handle
     sqlite.transaction(() => {
       const now = this.now()
       const current = this.liveRow(id)
@@ -104,7 +108,12 @@ export class NotesService {
       if (patch.color !== undefined) set.color = patch.color
       if (patch.bodyJson !== undefined) {
         set.bodyJson = patch.bodyJson
-        Object.assign(set, deriveBody(JSON.parse(patch.bodyJson) as unknown[]))
+        const { refs, ...derived } = deriveBody(
+          JSON.parse(patch.bodyJson) as unknown[],
+          refTitles(handle),
+        )
+        Object.assign(set, derived)
+        writeRefs(handle, id, refs)
       }
       if ('dueDay' in patch || 'dueTime' in patch || patch.remind !== undefined) {
         const before = {
@@ -126,9 +135,17 @@ export class NotesService {
         }
       }
       db.update(notes).set(set).where(eq(notes.id, id)).run()
+      if (patch.title !== undefined && patch.title !== current.title) {
+        refreshReferrers(handle, { kind: 'note', id })
+      }
       this.touchActivity(id, now)
     })()
     return this.get(id)
+  }
+
+  /** The live notes that link to this one ("Linked from"), each with the text around the link. */
+  backlinks(id: string): Backlink[] {
+    return backlinks(this.handle(), id)
   }
 
   /**

@@ -6,6 +6,7 @@ import type { CardDrawing, Drawing, DrawingSummary, NewDrawing } from '@shared/t
 import type { DbHandle } from '../db/client'
 import { drawings } from '../db/schema'
 import { imageSize } from './imageSize'
+import { refreshReferrers } from './refs'
 
 /** A new drawing's scene: nothing drawn yet. */
 export const EMPTY_SCENE = JSON.stringify({ elements: [], appState: {}, files: {} })
@@ -111,9 +112,16 @@ export class DrawingsService {
     return this.summary(id)
   }
 
-  /** A blank title goes back to "Untitled drawing". */
+  /**
+   * A blank title goes back to "Untitled drawing". The notes linking to the drawing get the new
+   * title in their plain text.
+   */
   rename(id: string, title: string): DrawingSummary {
-    this.write(id, { title: title.trim() || DRAWING_DEFAULT_TITLE })
+    const handle = this.handle()
+    handle.sqlite.transaction(() => {
+      this.write(id, { title: title.trim() || DRAWING_DEFAULT_TITLE })
+      refreshReferrers(handle, { kind: 'drawing', id })
+    })()
     return this.summary(id)
   }
 
