@@ -2,11 +2,13 @@ import { memo, useCallback, useState } from 'react'
 import { IconScribble } from '@tabler/icons-react'
 import { DRAWING_DEFAULT_TITLE } from '@shared/constants'
 import type { CanvasItem } from '@shared/types'
+import { TitleInput } from '@/components/TitleInput'
 import { leaveGhost } from '@/lib/ghost'
 import { cn } from '@/lib/utils'
 import { useDrawingStore } from '@/stores/drawingStore'
 import { useSelectionStore } from '@/stores/selectionStore'
 import { thumbFit } from '../../drawing/sceneFrame'
+import { renameDrawingCard } from '../drawings'
 import { takeFresh, takeRemoved } from '../fresh'
 import { LIFT, OUTLINE } from './cardStyles'
 
@@ -18,8 +20,9 @@ interface DrawingCardProps {
 
 /**
  * A drawing card (UI_SPEC §4.6): the drawing's thumbnail over a footer with its title.
- * Double-clicking opens the scene on the canvas to draw in (`DrawInPlace`); the card hides
- * until drawing ends, then fits what's drawn. Its size comes from the drawing, so it has no
+ * Double-clicking (or Enter, or the menu's Open) opens the scene on the canvas to draw in
+ * (`DrawInPlace`); the card hides until drawing ends, then fits what's drawn. The menu's Rename
+ * types a new title in place of the footer's. Its size comes from the drawing, so it has no
  * resize handles. The thumbnail (`sprawl-file://thumb/<id>?v=<updated_at>`) shows at the size
  * it was drawn, lined up with the scene.
  */
@@ -28,6 +31,7 @@ export const DrawingCard = memo(function DrawingCard({ item, simplified }: Drawi
   const transient = useSelectionStore((s) => s.transient?.get(item.id))
   const dragging = useSelectionStore((s) => s.gesture === 'move' && selected)
   const editing = useDrawingStore((s) => s.editing === item.id)
+  const renaming = useSelectionStore((s) => s.editing === item.id)
   const [fresh, setFresh] = useState(() => takeFresh(item.id))
   const title = item.drawing?.title || DRAWING_DEFAULT_TITLE
   const thumb = item.drawing?.thumbUrl ?? null
@@ -99,10 +103,24 @@ export const DrawingCard = memo(function DrawingCard({ item, simplified }: Drawi
           aria-hidden
           className="size-[15px] shrink-0 text-muted-foreground"
         />
-        <span data-testid="drawing-card-title" className="min-w-0 flex-1 truncate">
-          {title}
-        </span>
-        {!simplified && (
+        {renaming ? (
+          <TitleInput
+            title={title}
+            label="Drawing title"
+            testId="drawing-card-rename-input"
+            className="-mx-1 h-6 flex-1"
+            onDone={(next) => {
+              const sel = useSelectionStore.getState()
+              if (sel.editing === item.id) sel.setEditing(null)
+              if (next !== null) void renameDrawingCard(item.id, next)
+            }}
+          />
+        ) : (
+          <span data-testid="drawing-card-title" className="min-w-0 flex-1 truncate">
+            {title}
+          </span>
+        )}
+        {!simplified && !renaming && (
           <span className="shrink-0 text-xs font-normal text-subtle-foreground">
             Double-click to draw
           </span>

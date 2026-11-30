@@ -10,6 +10,7 @@ import {
 } from '@tabler/icons-react'
 import type { DrawingSummary } from '@shared/types'
 import { IconButton } from '@/components/IconButton'
+import { TitleInput } from '@/components/TitleInput'
 import { DropdownMenuContent, DropdownMenuItem } from '@/components/Menu'
 import { DropdownMenu, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { cn } from '@/lib/utils'
@@ -23,29 +24,6 @@ export interface TileActions {
   duplicate(id: string): void
   /** Asks first (UI_SPEC §11). */
   remove(drawing: DrawingSummary): void
-}
-
-/** The title, typed in place of the tile's title: Enter or a click away saves, Esc cancels. */
-function TitleInput({ title, onDone }: { title: string; onDone(title: string | null): void }) {
-  const [value, setValue] = useState(title)
-  return (
-    <input
-      data-testid="drawing-tile-rename-input"
-      aria-label="Drawing title"
-      autoFocus
-      value={value}
-      onFocus={(e) => e.currentTarget.select()}
-      onChange={(e) => setValue(e.target.value)}
-      onClick={(e) => e.stopPropagation()}
-      onKeyDown={(e) => {
-        e.stopPropagation()
-        if (e.key === 'Enter') onDone(value)
-        else if (e.key === 'Escape') onDone(null)
-      }}
-      onBlur={() => onDone(value)}
-      className="-mx-1 h-6 min-w-0 rounded-[6px] bg-muted px-1 text-base font-medium text-foreground outline-none"
-    />
-  )
 }
 
 /**
@@ -97,6 +75,9 @@ export const DrawingTile = memo(function DrawingTile({
         {renaming ? (
           <TitleInput
             title={drawing.title}
+            label="Drawing title"
+            testId="drawing-tile-rename-input"
+            className="-mx-1 h-6 text-base font-medium"
             onDone={(title) => {
               setRenaming(false)
               if (title !== null && title !== drawing.title) actions.rename(drawing.id, title)

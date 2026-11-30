@@ -110,9 +110,11 @@ function OpenDrawing({
     useSelectionStore.getState().select([itemId])
   }
 
-  // Esc ends drawing unless Excalidraw has a use for it. Caught before Excalidraw sees it.
+  // Esc ends drawing unless Excalidraw has a use for it (or the title is being renamed, where
+  // it cancels). Caught before Excalidraw sees it.
   const onKeyDownCapture = (e: React.KeyboardEvent): void => {
     if (!matchesShortcut(e.nativeEvent, ESCAPE_KEY) || controller.current?.wantsEscape()) return
+    if (e.target instanceof Element && e.target.closest('[data-drawing-title]')) return
     e.preventDefault()
     e.stopPropagation()
     finish()

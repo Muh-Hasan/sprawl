@@ -65,6 +65,26 @@ export function editDrawing(itemId: string, options?: { created?: number | null 
 }
 
 /**
+ * Renames a drawing card's drawing (its editor's title, or the card's Rename). Not an undoable
+ * canvas op: the title is the drawing's own, as a note's is. A blank title goes back to
+ * "Untitled drawing" (main decides).
+ */
+export async function renameDrawingCard(itemId: string, title: string): Promise<void> {
+  const canvas = useCanvasStore.getState()
+  const item = canvas.items.get(itemId)
+  if (item?.kind !== 'drawing' || item.refId === null) return
+  if (title.trim() === (item.drawing?.title ?? '').trim()) return
+  // A drawing made just now is saved with its card: send that first.
+  canvas.flush()
+  const {
+    title: saved,
+    updatedAt,
+    thumbUrl,
+  } = await window.sprawl.drawings.rename(item.refId, title)
+  useCanvasStore.getState().syncDrawing(item.refId, { title: saved, updatedAt, thumbUrl })
+}
+
+/**
  * A new drawing in the middle of the view, ready to draw in (Ctrl+Shift+D, the palette, the
  * List's New drawing). From another view, it switches to the canvas first.
  */

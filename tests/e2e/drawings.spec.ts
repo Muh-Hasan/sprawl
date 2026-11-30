@@ -253,4 +253,69 @@ test.describe('drawings on the canvas', () => {
     await expect.poll(async () => (await storedDrawings(canvas)).length).toBe(0)
     expect(consoleProblems).toEqual([])
   })
+
+  test("a drawing renames from its card's menu and from the editor's title", async ({
+    window: page,
+    consoleProblems,
+  }) => {
+    await page.getByTestId('tool-drawing').click()
+    const at = await canvas.center()
+    const editor = page.getByTestId('drawing-editor')
+    await expect(page.getByTestId('toolbar-freedraw')).toBeChecked()
+    await drawBetween(page, { x: at.x - 80, y: at.y - 40 }, { x: at.x + 80, y: at.y + 50 })
+    await page.getByTestId('drawing-done').click()
+    await expect(editor).toHaveCount(0)
+    const drawingId = (await storedDrawings(canvas))[0]!.refId!
+    const card = page.getByTestId('drawing-card')
+    const title = card.getByTestId('drawing-card-title')
+    const stored = (): Promise<string> =>
+      page.evaluate(async (id) => (await self.sprawl.drawings.get(id)).title, drawingId)
+
+    // The card's menu: Rename types in place of the footer's title; Esc cancels, Enter saves.
+    await title.click({ button: 'right' })
+    await page.getByTestId('menu-rename').click()
+    const cardInput = page.getByTestId('drawing-card-rename-input')
+    await expect(cardInput).toBeFocused()
+    await page.keyboard.type('Nope')
+    await page.keyboard.press('Escape')
+    await expect(title).toHaveText('Untitled drawing')
+    await title.click({ button: 'right' })
+    await page.getByTestId('menu-rename').click()
+    await expect(cardInput).toBeFocused()
+    await page.keyboard.type('Flow sketch')
+    await page.keyboard.press('Enter')
+    await expect(title).toHaveText('Flow sketch')
+    await expect.poll(stored).toBe('Flow sketch')
+
+    // Open drawing (Enter) opens it; its title renames on a click. Esc there cancels the
+    // rename, not the drawing.
+    await title.click({ button: 'right' })
+    await expect(page.getByTestId('menu-open-drawing')).toBeVisible()
+    await page.keyboard.press('Escape')
+    await page.keyboard.press('Enter')
+    await expect(editor).toBeVisible()
+    const editorTitle = page.getByTestId('drawing-editor-title')
+    await expect(editorTitle).toHaveText('Flow sketch')
+    await editorTitle.click()
+    const editorInput = page.getByTestId('drawing-editor-title-input')
+    await expect(editorInput).toBeFocused()
+    await page.keyboard.type('Nope')
+    await page.keyboard.press('Escape')
+    await expect(editor).toBeVisible()
+    await expect(editorTitle).toHaveText('Flow sketch')
+    // Enter saves and gives the keys back to the scene.
+    await editorTitle.click()
+    await page.keyboard.type('Flow v2')
+    await page.keyboard.press('Enter')
+    await expect(editorTitle).toHaveText('Flow v2')
+    await expect(page.locator('.sprawl-drawing .excalidraw')).toBeFocused()
+    // Typing a title and pressing Done saves it too.
+    await editorTitle.click()
+    await page.keyboard.type('Flow final')
+    await page.getByTestId('drawing-done').click()
+    await expect(editor).toHaveCount(0)
+    await expect(title).toHaveText('Flow final')
+    await expect.poll(stored).toBe('Flow final')
+    expect(consoleProblems).toEqual([])
+  })
 })

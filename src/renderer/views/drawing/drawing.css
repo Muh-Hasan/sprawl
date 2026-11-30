@@ -178,3 +178,66 @@
   font-size: 11px !important;
   color: color-mix(in oklab, var(--foreground) 85%, transparent);
 }
+
+/*
+ * Its right-click menu, as Sprawl's menus (DESIGN_SYSTEM §7): popover, a 12px radius, 6px
+ * padding and the popover shadow, 34px items at 14px with an 8px radius, the keys in mono 11px.
+ */
+.sprawl-drawing .excalidraw .context-menu {
+  min-width: 240px;
+  margin: 0;
+  padding: 6px;
+  border: 0;
+  border-radius: var(--radius-menu);
+  background-color: var(--popover);
+  box-shadow: var(--shadow-popover);
+}
+
+.sprawl-drawing .excalidraw .context-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 34px;
+  padding: 0 10px;
+  border-radius: 8px;
+  font-size: var(--text-sm);
+  color: var(--popover-foreground);
+}
+
+.sprawl-drawing .excalidraw .context-menu-item:hover {
+  color: var(--accent-foreground);
+  background-color: var(--accent);
+}
+
+.sprawl-drawing .excalidraw .context-menu-item .context-menu-item__label {
+  margin-inline-end: 0;
+}
+
+.sprawl-drawing .excalidraw .context-menu-item .context-menu-item__shortcut {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: var(--text-kbd);
+  color: var(--subtle-foreground);
+  opacity: 1;
+}
+
+.sprawl-drawing .excalidraw .context-menu-item.dangerous .context-menu-item__label {
+  color: var(--destructive);
+}
+
+.sprawl-drawing .excalidraw .context-menu-item.dangerous:hover {
+  background-color: color-mix(in oklab, var(--destructive) 20%, transparent);
+}
+
+.sprawl-drawing .excalidraw .context-menu-item.checkmark {
+  padding-left: 28px;
+}
+
+.sprawl-drawing .excalidraw .context-menu-item.checkmark::before {
+  left: 10px;
+}
+
+.sprawl-drawing .excalidraw .context-menu-item-separator {
+  margin: 4px -6px;
+  border-top: 1px solid var(--border);
+}

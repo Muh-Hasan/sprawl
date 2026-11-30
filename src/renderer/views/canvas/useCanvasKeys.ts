@@ -18,7 +18,7 @@ import {
 import { addFilesToCanvas, pickImages, transferFiles } from './addFiles'
 import { pasteText } from './links'
 import { zoomReset, zoomStep, zoomToFit } from './camera'
-import { newDrawing } from './drawings'
+import { editDrawing, newDrawing } from './drawings'
 import { pointerWorld } from './pointer'
 import { seedCards, SEED_SHORTCUT } from './devSeed'
 
@@ -27,6 +27,18 @@ const ARROWS: Record<string, [number, number]> = {
   ArrowRight: [1, 0],
   ArrowUp: [0, -1],
   ArrowDown: [0, 1],
+}
+
+/** Enter opens the one selected card its way: a note in the panel, a drawing to draw in. */
+function openSelected(): void {
+  const [id, ...rest] = useSelectionStore.getState().selected
+  if (
+    id !== undefined &&
+    rest.length === 0 &&
+    useCanvasStore.getState().items.get(id)?.kind === 'drawing'
+  )
+    editDrawing(id)
+  else openSelectedNote()
 }
 
 /** Shift+arrow nudges by a grid step. */
@@ -78,7 +90,7 @@ export function useCanvasKeys(): void {
       [CANVAS_SHORTCUTS.bringToFront, () => restackSelection('front')],
       [CANVAS_SHORTCUTS.sendToBack, () => restackSelection('back')],
       [CANVAS_SHORTCUTS.delete, deleteSelection],
-      [CANVAS_SHORTCUTS.open, () => openSelectedNote()],
+      [CANVAS_SHORTCUTS.open, openSelected],
       [CANVAS_SHORTCUTS.markDone, toggleSelectionDone],
     ]
 
