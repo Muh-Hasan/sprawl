@@ -4,6 +4,14 @@ Things automation can't cover (ARCHITECTURE §10.4). Windows only. Each phase th
 
 <!-- Phase 12 adds the installer and high-DPI sections. -->
 
+## Phase 9 — linking
+
+Run from `npm run dev`.
+
+- [ ] In a note's panel, type `[[` and a few letters: the picker follows the caret, ↑/↓ move through it, Enter makes a pill, and Esc leaves `[[` as typed. Link a note and a drawing.
+- [ ] Click each pill: the note opens in the panel; the drawing opens in its editor on the canvas. Do the same from the List.
+- [ ] Open the linked note: "Linked from" lists the first one with the line around the link. Rename the linked note on its card: the pill shows the new title. Delete its card: the pill reads "Deleted note", struck through; Undo brings it back.
+
 ## Phase 8 — drawings on the canvas
 
 Run from `npm run dev`, and once from `npm run build` (the dev Excalidraw bundle and React's StrictMode are much slower than the built app).
