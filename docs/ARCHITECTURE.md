@@ -241,10 +241,11 @@ CREATE VIRTUAL TABLE search_index USING fts5(
 ```
 
 **Derived-on-save rules** (all in main, inside one transaction):
-- `body_text`: walk the BlockNote JSON and join the inline text, adding a newline per block.
+- `body_text`: walk the BlockNote JSON and join the inline text, adding a newline per block. A `[[link]]` reads as its target's title (a purged target as nothing), so a card's preview says what it links to.
 - `check_total` and `check_done`: count checklist blocks.
 - `attach_count`: count image and file blocks.
-- `refs`: collect the inline `[[link]]` nodes (a custom BlockNote inline content type `ref` with `{kind, id}`).
+- `refs`: collect the inline `[[link]]` nodes (a custom BlockNote inline content type `ref` with `{kind, id}`), each target once, and replace the note's rows. Malformed nodes (another kind, no id) are skipped.
+- Renaming a note (`notes.update` with a new title) or a drawing (`drawings.rename`) derives the `body_text` of the notes linking to it again, in the same transaction, so their previews read the new title. Their `updated_at` stays: they weren't edited.
 - `search_index`: upsert a row for the note (title, body_text plus link labels and URLs), for each drawing (its title plus Excalidraw text-element text), and for each manual log entry.
 - `note_activity`: upsert `(note_id, today)` on every save.
 
@@ -279,12 +280,14 @@ interface SprawlAPI {
               duplicate(id): Note;                              // list/panel duplicate (not placed on the canvas)
               setDone(id, done: boolean): Note; remove(id): void; restore(id): void;
               pinned(): NoteListRow[]; setPinned(id, pinned: boolean): Note;   // the sidebar's Pinned list
-              backlinks(id): NoteSummary[]; links: { add, update, remove, reorder } };
+              backlinks(id): Backlink[]; links: { add, update, remove, reorder } };
   canvas:   { load(): CanvasItem[]; apply(ops: CanvasOp[]): CanvasApplyResult; };   // batched, one transaction
   drawings: { list(): DrawingSummary[]; get(id): Drawing; create(title?): Drawing; duplicate(id): Drawing;
               placeOnCanvas(id, at?: {x,y}): CanvasItem;
               save(id, scene: string, thumb: Uint8Array | null): DrawingSummary;
               rename(id, t): DrawingSummary; remove(id): void; restore(id): void };
+  refs:     { targets(term: string, exclude?: id): RefCandidate[];   // the [[ picker
+              lookup(targets: RefTarget[]): RefInfo[] };          // pills: live title, color, deleted
   files:    { importFromBuffer(name, mime, data: Uint8Array): Attachment;   // copy in, or reuse by hash
               locate(id): Attachment | null };
   log:      { day(day: string): LogDay; addManual(day, text, at?): LogEntry;
@@ -331,6 +334,10 @@ interface SprawlAPI {
   - `list()` gives the live drawings, the most recently edited first, as `DrawingSummary` (id, title, `thumbUrl`, times, `onCanvas`). `get(id)` adds `sceneJson` and `deletedAt`. `create(title?)` and `duplicate(id)` (title, scene and thumbnail) aren't placed on the canvas. `placeOnCanvas(id, at?)` works like `notes.placeOnCanvas`, at 640×420 (`DRAWING_CARD`).
   - `save(id, scene, thumb)` stores the scene JSON (an object with an `elements` array, at most 50 MB, since pasted images live in its `files`) and the thumbnail, a PNG at most 480px on its longest side and 2 MB, or null when nothing is drawn. It answers with the summary, so the renderer gets the new `thumbUrl`. `rename` trims, and a blank title goes back to "Untitled drawing" (at most 200 characters). A deleted drawing can't be saved or renamed.
   - The search rows for drawings (title and text elements) arrive with the search index in phase 10.
+- **Refs API (phase 9, `services/refs.ts`):**
+  - `refs.targets(term, exclude?)` → `RefCandidate[]` (`{ kind, id, title, color }`, `color` null for a drawing): the live notes and drawings whose title holds `term` (a `LIKE` with `%` and `_` escaped), titles that start with it first, then the most recently edited, 8 at most. `exclude` is the note being written in. The `[[` picker uses it until phase 10's `search.query` can rank bodies too.
+  - `refs.lookup(targets)` → `RefInfo[]` in the same order (at most 2,000): the current title and color, and `deleted` for a soft-deleted target. One purged for good (or never there) comes back `deleted` with an empty title. Pills look their targets up this way when they render, so a rename shows everywhere.
+  - `notes.backlinks(id)` → `Backlink[]` (`NoteSummary` plus `snippet`): the live notes linking to the note (not itself), the most recently edited first. The snippet is the text of the first block holding the link, with linked titles filled in, starting at a word up to 40 characters before the link (after "…") and cut at 160.
 - **List, capture and system API (phase 6):**
   - `notes.list(query)`: `{ tab, colors, text, sort }` → `NoteListRow[]` (`services/noteList.ts`; the SQL builder is pure and unit-tested). Deleted notes never show. Open = not done; Due = not done with a due date, soonest first (a time before "sometime that day"); Done = by done time, newest first; All. The sort applies to Open and All. Colors are an `IN` list (none = all), the title filter a `LIKE` with `%` and `_` escaped. Ties go to the most recently created. Each row has `firstLine` (of `body_text`), the chip counts, the due fields, `doneAt`, `pinnedAt`, the times and `onCanvas`.
   - `notes.listCounts(query)`: `{ colors, text }` → `{ open, due, done, all }`, how many rows each tab would list with that color and title filter, in one query (the List's tab counts).
@@ -424,7 +431,7 @@ src/
 - Lazy-load the editor with `React.lazy` when the note panel first opens, to protect the 1.5s cold start. The canvas renders previews from `body_text` and doesn't need BlockNote.
 - The schema lives in `shared/blocknoteSchema.ts`, so the renderer editor and main's `@blocknote/server-util` export use the same blocks.
 - Custom schema: the default blocks minus anything not listed in PRODUCT §3.2, plus the inline content `ref` (renders as a pill, click → open). The panel editor's `uploadFile` sends the file's bytes to `files.importFromBuffer` and returns `sprawl-file://attachment/<id>`, so pasting, dropping or choosing an image or file goes into the vault (`views/note/uploadFile.ts`, `NoteFilePanel.tsx`). The empty block's file panel is Sprawl's own (a Choose button, no Embed tab). Image sizes come from the file's header in main (`services/imageSize.ts`: PNG, JPEG, GIF and WebP).
-- `[[` triggers a suggestion menu built with BlockNote's `SuggestionMenuController` using `search.query`.
+- `[[` triggers a suggestion menu built with BlockNote's `SuggestionMenuController` using `refs.targets` (phase 10 may move it to `search.query`).
 - Debounce saves by 500ms and flush on blur, on panel close and on `beforeunload`.
 - **As built (phase 4, BlockNote 0.57):**
   - `@blocknote/shadcn` 0.57 renders its menus with its own copies of the shadcn components, built on Base UI (not Radix), so the app's Radix components can't be passed in. They use the same token classes (`bg-popover`, `text-muted-foreground`…), and `globals.css` has an `@source` for `@blocknote/shadcn/dist` so Tailwind generates them from our theme. `views/note/editor.css` maps BlockNote's `--bn-*` variables and block styles onto the tokens.
