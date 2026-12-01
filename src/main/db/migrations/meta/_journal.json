@@ -15,6 +15,13 @@
       "when": 1795767352306,
       "tag": "0001_pinned_notes",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1796044875412,
+      "tag": "0002_search_index",
+      "breakpoints": true
     }
   ]
 }

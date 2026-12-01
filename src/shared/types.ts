@@ -313,6 +313,56 @@ export interface Attachment {
   createdAt: number
 }
 
+// search ------------------------------------------------------------------------------------
+
+/** What search finds, in the order its groups show (PRODUCT §3.6). */
+export const SEARCH_KINDS = ['note', 'drawing', 'log'] as const
+export type SearchKind = (typeof SEARCH_KINDS)[number]
+
+/** A run of a result's text; `hit` marks the words that matched the query. */
+export interface SearchSpan {
+  text: string
+  hit: boolean
+}
+
+interface SearchHitBase {
+  id: string
+  /** The best stretch of the body or text around the matches, on one line. */
+  snippet: SearchSpan[]
+}
+
+/** A live note (done ones too), with what the palette row shows. */
+export interface NoteSearchHit extends SearchHitBase {
+  kind: 'note'
+  title: string
+  /** The title with the matched words marked. */
+  titleSpans: SearchSpan[]
+  color: NoteColor
+  dueDay: string | null
+  dueTime: string | null
+  doneAt: number | null
+  onCanvas: boolean
+  updatedAt: number
+}
+
+/** A live drawing, found by its title or the text drawn in it. */
+export interface DrawingSearchHit extends SearchHitBase {
+  kind: 'drawing'
+  title: string
+  titleSpans: SearchSpan[]
+  onCanvas: boolean
+  updatedAt: number
+}
+
+/** A manual daily log entry; opening it opens its day. */
+export interface LogSearchHit extends SearchHitBase {
+  kind: 'log'
+  day: string
+  at: number
+}
+
+export type SearchResult = NoteSearchHit | DrawingSearchHit | LogSearchHit
+
 // drawings -----------------------------------------------------------------------------------
 
 /** A drawing as stored (ARCHITECTURE §4), with its Excalidraw scene. */

@@ -358,7 +358,7 @@ export interface PurgeResult {
 /**
  * Deletes, for good, the notes and drawings soft-deleted more than 30 days before `now`, in one
  * transaction with their canvas cards, refs and search rows (ARCHITECTURE §4). Links and
- * activity rows go by cascade; log entries keep their title snapshot.
+ * activity rows go by cascade, search rows by trigger; log entries keep their title snapshot.
  */
 export function purgeDeleted({ sqlite }: DbHandle, now: number): PurgeResult {
   const cutoff = now - PURGE_AFTER_MS
@@ -370,9 +370,6 @@ export function purgeDeleted({ sqlite }: DbHandle, now: number): PurgeResult {
         .prepare(`DELETE FROM canvas_items WHERE kind = @kind AND ref_id IN (${doomed})`)
         .run(args)
       sqlite.prepare(`DELETE FROM refs WHERE to_kind = @kind AND to_id IN (${doomed})`).run(args)
-      sqlite
-        .prepare(`DELETE FROM search_index WHERE kind = @kind AND ref_id IN (${doomed})`)
-        .run(args)
       return sqlite
         .prepare(`DELETE FROM ${table} WHERE deleted_at IS NOT NULL AND deleted_at < @cutoff`)
         .run({ cutoff }).changes
