@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test'
 import type { CanvasItem } from '../../src/shared/types'
 import { expect, test } from './fixtures'
 import { CanvasPage } from './pages/CanvasPage'
+import { NotePanel } from './pages/NotePanel'
 
 /** The drawing cards as main has stored them. */
 async function storedDrawings(canvas: CanvasPage): Promise<CanvasItem[]> {
@@ -316,6 +317,44 @@ test.describe('drawings on the canvas', () => {
     await expect(editor).toHaveCount(0)
     await expect(title).toHaveText('Flow final')
     await expect.poll(stored).toBe('Flow final')
+    expect(consoleProblems).toEqual([])
+  })
+
+  test('[[ links a note to a drawing; the pill opens it on the canvas', async ({
+    window: page,
+    consoleProblems,
+  }) => {
+    await canvas.seed([{ key: 'a', x: 120, y: 120, title: 'Onboarding' }])
+    await page.getByTestId('tool-drawing').click()
+    const at = await canvas.center()
+    const editor = page.getByTestId('drawing-editor')
+    await expect(page.getByTestId('toolbar-freedraw')).toBeChecked()
+    await drawBetween(page, { x: at.x - 80, y: at.y - 40 }, { x: at.x + 80, y: at.y + 50 })
+    await page.getByTestId('drawing-done').click()
+    await expect(editor).toHaveCount(0)
+    const drawingId = (await storedDrawings(canvas))[0]!.refId!
+
+    const panel = new NotePanel(page)
+    await canvas.card('Onboarding').click()
+    await page.getByTestId('selection-open').click()
+    await panel.ready()
+    await panel.typeLines('The flow is in ')
+    await page.keyboard.type('[[untitled')
+    const option = page.getByTestId('ref-picker-option')
+    await expect(option).toHaveText(['Untitled drawingDrawing'])
+    await page.keyboard.press('Enter')
+    const pill = panel.editor.getByTestId('ref-pill')
+    await expect(pill).toHaveText('Untitled drawing')
+    await expect(pill).toHaveAttribute('data-ref-kind', 'drawing')
+    await expect(pill).toHaveAttribute('data-ref-id', drawingId)
+    await panel.saved()
+
+    // The pill opens the drawing in its editor; the panel makes way.
+    await pill.click()
+    await expect(editor).toBeVisible()
+    await expect(panel.root).toHaveCount(0)
+    await page.getByTestId('drawing-done').click()
+    await expect(editor).toHaveCount(0)
     expect(consoleProblems).toEqual([])
   })
 })

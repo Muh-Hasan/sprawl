@@ -19,9 +19,10 @@ import {
 } from '@blocknote/react'
 import { BlockNoteView } from '@blocknote/shadcn'
 import { useCallback, useEffect, useId, useMemo, useRef } from 'react'
-import { noteSchema } from '@shared/blocknoteSchema'
 import { currentBody, liveBody, useNoteStore } from '@/stores/noteStore'
 import { NoteFilePanel } from './NoteFilePanel'
+import { editorSchema } from './refs/editorSchema'
+import { RefPicker } from './refs/RefPicker'
 import { uploadFile } from './uploadFile'
 import { useFocusRequest } from './useFocusRequest'
 
@@ -61,7 +62,7 @@ const dictionary = (placeholder: string) => ({
   },
 })
 
-const PANEL_DICTIONARY = dictionary("Type '/' for blocks")
+const PANEL_DICTIONARY = dictionary("Type '/' for blocks, '[[' to link")
 const CARD_DICTIONARY = dictionary('Write something…')
 
 /**
@@ -77,7 +78,7 @@ const CARD_DISABLED_EXTENSIONS = [
   'code-block-keyboard-shortcuts',
 ]
 
-/** The slash-menu items Sprawl offers (PRODUCT §3.2). later: phase-9 the `[[` link picker. */
+/** The slash-menu items Sprawl offers (PRODUCT §3.2). Links come from `[[` (`RefPicker`). */
 const SLASH_KEYS = new Set([
   'paragraph',
   'heading',
@@ -160,7 +161,7 @@ export default function Editor({
 }: EditorProps) {
   const card = variant === 'card'
   const editor = useCreateBlockNote({
-    schema: noteSchema,
+    schema: editorSchema,
     dictionary: card ? CARD_DICTIONARY : PANEL_DICTIONARY,
     // Start from what the note's other editor shows (it may hold unsaved typing), else the
     // latest body. BlockNote accepts partial blocks and fills in the defaults.
@@ -259,6 +260,7 @@ export default function Editor({
             triggerCharacter="/"
             getItems={async (query) => filterSuggestionItems(items, query)}
           />
+          <RefPicker noteId={noteId} />
         </>
       )}
     </BlockNoteView>

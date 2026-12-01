@@ -93,14 +93,19 @@ export function newDrawing(): void {
 }
 
 /**
- * Opens a drawing from outside the canvas (a List tile): switches to the canvas, glides to its
- * card and starts drawing in it. A drawing with no card gets one in the middle of the last view
- * first (the canvas loads it as it opens).
+ * Opens a drawing from outside the canvas (a List tile, a `[[link]]`): switches to the canvas,
+ * glides to its card and starts drawing in it. A drawing with no card gets one in the middle of
+ * the last view first (the canvas loads it as it opens, or again if it's showing).
  */
 export async function openDrawingOnCanvas(drawingId: string, onCanvas: boolean): Promise<void> {
   if (!onCanvas) {
-    const { size } = useCanvasStore.getState()
-    await window.sprawl.drawings.placeOnCanvas(drawingId, size.width > 0 ? viewCenter() : undefined)
+    const canvas = useCanvasStore.getState()
+    const center = canvas.size.width > 0 ? viewCenter() : undefined
+    await window.sprawl.drawings.placeOnCanvas(drawingId, center)
+    if (canvas.ready) {
+      canvas.flush()
+      await canvas.load()
+    }
   }
   whenCanvasReady(() => {
     const item = [...useCanvasStore.getState().items.values()].find(

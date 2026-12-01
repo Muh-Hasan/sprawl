@@ -13,8 +13,46 @@ A running log of the build, one phase per session (see `PHASES.md`). Read this f
 | 6 — Daily driver: list view, quick capture and reminders | ✅ Merged (PR #7) | 2026-11-26 |
 | Design refresh | ✅ Done (`docs/DESIGN_REFRESH.md`) | 2026-11-29 |
 | 7 — Attachments, images and links | ✅ Done | 2026-11-29 |
-| 8 — Drawings on the canvas (Excalidraw) | ✅ Done, in review (PRs #31, #32 and two more) | 2026-11-29 |
-| 9–12 | Not started | |
+| 8 — Drawings on the canvas (Excalidraw) | ✅ Done (PRs #31, #32 and #34) | 2026-11-29 |
+| 9 — Linking | ✅ Done, in review (PR #35 and `feat/note-links`) | 2026-11-30 |
+| 10–12 | Not started | |
+
+---
+
+## Phase 9 — Linking ✅
+
+**Branches:** two PRs: `feat/refs-service` (PR #35, merged) and `feat/note-links`.
+
+### Built
+- **Refs in main** (`services/refs.ts`, PR #35): `refs` derived on every body save (each target once, malformed nodes skipped), a `[[link]]` read as its target's title in `body_text`, linking notes' text refreshed on a rename, and the API: `refs.targets` (the picker), `refs.lookup` (pill titles, `deleted` for a deleted or purged target) and `notes.backlinks` (with a snippet around the link).
+- **The `ref` inline content** (`shared/blocknoteSchema.ts`): props `kind` and `id`, no content, with a plain DOM render so main can load the schema for phase 11's export. The editor builds the same schema with a React render (`views/note/refs/editorSchema.tsx`).
+- **Pills** (UI_SPEC §5.1, the `NotePage` artboard): the note's color dot or a scribble for a drawing, and the title as it is now. `stores/refStore.ts` looks titles up in batches as pills show, and again after the canvas, the List, the open note or main's data change, or when the window comes back. A deleted target reads "Deleted note" / "Deleted drawing", struck through, and opens nothing. A click opens the note in the panel or the drawing in its editor (a drawing with no card gets one first). Pills show in canvas cards too, in the card's ink.
+- **The `[[` picker** in the panel editor (`RefPicker.tsx`): BlockNote's suggestion menu with a multi-character trigger, styled to the artboard ("Link to", swatch, title, Note/Drawing, "Enter to link · Esc to keep typing").
+- **"Linked from"** under the body (`Backlinks.tsx`): "Linked from N notes" with each note's color, title and snippet, the open note's title brighter; a click opens it.
+- The placeholder reads "Type '/' for blocks, '[[' to link".
+- **Tests:**
+  - Unit: refs extraction and the refs service (PR #35), and the pill title store (batching, refresh after changes, failures).
+  - E2E: `refs.spec.ts` (link, Esc, open, "Linked from", rename, delete and undo) and the `[[` step of `drawings.spec.ts`.
+
+### Exit check
+- ✅ Renaming a note updates every pill that points to it (`refs.spec.ts`).
+- ✅ Deleting a linked note shows the pill as "Deleted note", struck through (`refs.spec.ts`); Undo brings the title back.
+- ✅ `npm run check` is green: CHECK_SUMMARY.
+
+### "It should" (checked by automation and screenshots)
+- ✅ Type `[[` in any note to link to another note or a sketch (`refs.spec.ts`, `drawings.spec.ts`, and screenshots of the picker, pills and "Linked from" against the `NotePage` artboard).
+- ✅ See where each note is referenced from ("Linked from", `refs.spec.ts`).
+- ⏳ **`tests/MANUAL.md`, phase 9:** linking by hand in `npm run dev`.
+
+### Decisions and findings (the docs are updated)
+- The pill follows the artboard rather than the older spec: radius 6, padding 0 6px, an 8px dot, and a 1.375 line height so pills on neighbouring lines don't touch.
+- Opening a drawing from a pill closes the note panel (the drawing is drawn on the canvas). From another view it switches to the canvas, as a List tile does.
+- The picker is in the panel only; card writing stays plain, but pills made in the panel show in cards.
+- Backlinks are fetched when the note opens, when the window comes back and a second after a title edit; they don't follow edits to other notes live.
+
+### Open / carried forward
+- Phase 10's search may replace `refs.targets` for the picker (ranking bodies too).
+- Phase 11's markdown export writes pills as `[[Title]]` using the shared schema.
 
 ---
 
@@ -59,7 +97,7 @@ A running log of the build, one phase per session (see `PHASES.md`). Read this f
 
 ### Open / carried forward
 - The palette doesn't list drawings by title yet: drawing search (titles and text) comes with phase 10's search.
-- `[[drawing]]` links come in phase 9.
+- `[[drawing]]` links came in phase 9.
 
 ---
 
