@@ -359,7 +359,8 @@ test.describe('note panel', () => {
     await expect
       .poll(async () => {
         const bar = (await toolbar.boundingBox())!
-        return Math.round(bar.x + bar.width / 2 - (area.x + (box.x - area.x) / 2))
+        // + 0: a sub-pixel offset just below zero rounds to -0, which toBe tells apart from 0.
+        return Math.round(bar.x + bar.width / 2 - (area.x + (box.x - area.x) / 2)) + 0
       })
       .toBe(0)
 
@@ -375,7 +376,9 @@ test.describe('note panel', () => {
     await expect
       .poll(async () => {
         const full = (await panel.root.boundingBox())!
-        return [full.x - area.x, full.y - area.y, full.width - area.width].map(Math.round)
+        return [full.x - area.x, full.y - area.y, full.width - area.width].map(
+          (d) => Math.round(d) + 0,
+        )
       })
       .toEqual([0, 0, 0])
     await expect(page.getByTestId('note-panel-handle')).toHaveCount(0)
