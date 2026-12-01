@@ -1,5 +1,4 @@
 import { execFile } from 'node:child_process'
-import { Notification } from 'electron'
 import { TOAST_TITLE_MAX } from '@shared/constants'
 import type { NotificationStatus } from '@shared/api'
 
@@ -61,28 +60,33 @@ export class RecordingNotifier implements Notifier {
  * click to the running app instead of launching the protocol (either way the note opens once:
  * opening an open note is a no-op).
  */
+/**
+ * Real toasts on Windows, through WinRT from PowerShell (the system webview host has no toast
+ * API with a click). The toast carries `toastXml`'s protocol launch, so a click (even later,
+ * from Action Center) opens `sprawl://...`, which Windows hands to Sprawl's registered handler.
+ * `appId` must be registered (`registerAppId`) or Windows drops the toast.
+ */
 export class WindowsNotifier implements Notifier {
-  /** Toasts are kept referenced until they close, or their click handlers are collected. */
-  private readonly live = new Set<Notification>()
-
-  constructor(private readonly onClick: (link: string) => void) {}
+  constructor(private readonly appId: string) {}
 
   show(toast: Toast): void {
-    if (!Notification.isSupported()) return
-    const n = new Notification({
-      title: toastTitle(toast.title),
-      body: toast.body,
-      silent: toast.silent ?? false,
-      toastXml: process.platform === 'win32' ? toastXml(toast) : undefined,
-    })
-    this.live.add(n)
-    n.on('click', () => this.onClick(toast.link))
-    n.on('close', () => this.live.delete(n))
-    n.on('failed', (_e, error) => {
-      this.live.delete(n)
-      console.error('[notify] toast failed', error)
-    })
-    n.show()
+    if (process.platform !== 'win32') return
+    const xml = toastXml(toast).replaceAll("'", "''")
+    const script = [
+      '[Windows.UI.Notifications.ToastNotificationManager,Windows.UI.Notifications,ContentType=WindowsRuntime]>$null',
+      '[Windows.Data.Xml.Dom.XmlDocument,Windows.Data.Xml.Dom,ContentType=WindowsRuntime]>$null',
+      '$x=New-Object Windows.Data.Xml.Dom.XmlDocument',
+      `$x.LoadXml('${xml}')`,
+      `[Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier('${this.appId}').Show([Windows.UI.Notifications.ToastNotification]::new($x))`,
+    ].join(';')
+    execFile(
+      'powershell.exe',
+      ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', script],
+      { windowsHide: true },
+      (err, _stdout, stderr) => {
+        if (err) console.error('[notify] toast failed', stderr || err)
+      },
+    )
   }
 }
 

@@ -1,4 +1,3 @@
-import type { BrowserWindow } from 'electron'
 import { WINDOW_DEFAULT, WINDOW_MIN } from '@shared/constants'
 import type { WindowState } from './config'
 
@@ -39,34 +38,4 @@ export function initialBounds(
   return visible
     ? { x: saved.x, y: saved.y, width, height, maximized: saved.maximized }
     : { width, height, maximized: saved.maximized }
-}
-
-/**
- * Saves the window's normal (un-maximized) bounds and maximized flag: debounced while moving
- * or resizing, and immediately on close.
- */
-export function trackWindowState(win: BrowserWindow, save: (state: WindowState) => void): void {
-  let timer: NodeJS.Timeout | null = null
-  const snapshot = (): void => {
-    if (timer) clearTimeout(timer)
-    timer = null
-    if (win.isDestroyed() || win.isMinimized()) return
-    const b = win.getNormalBounds()
-    save({
-      x: Math.round(b.x),
-      y: Math.round(b.y),
-      width: Math.round(b.width),
-      height: Math.round(b.height),
-      maximized: win.isMaximized(),
-    })
-  }
-  const schedule = (): void => {
-    if (timer) clearTimeout(timer)
-    timer = setTimeout(snapshot, 500)
-  }
-  win.on('resize', schedule)
-  win.on('move', schedule)
-  win.on('maximize', schedule)
-  win.on('unmaximize', schedule)
-  win.on('close', snapshot)
 }

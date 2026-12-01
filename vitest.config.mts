@@ -1,7 +1,17 @@
 import { resolve } from 'node:path'
-import { defineConfig } from 'vitest/config'
+import { defineConfig, type Plugin } from 'vitest/config'
+
+/** Bun bundles `.sql` imported `with { type: 'text' }`; Vitest needs the same as a module. */
+const sqlAsText: Plugin = {
+  name: 'sql-as-text',
+  transform(code, id) {
+    if (id.endsWith('.sql')) return { code: `export default ${JSON.stringify(code)}`, map: null }
+  },
+}
 
 export default defineConfig({
+  plugins: [sqlAsText],
+  assetsInclude: [],
   resolve: {
     alias: {
       '@': resolve(import.meta.dirname, 'src/renderer'),

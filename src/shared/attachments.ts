@@ -4,9 +4,13 @@
  * a drawing's thumbnail, `sprawl-file://thumb/<drawingId>?v=<updated_at>`.
  */
 
+/** The scheme files used under Electron; still parsed so older links keep working. */
 export const FILE_PROTOCOL = 'sprawl-file'
 
-const ATTACHMENT_PREFIX = `${FILE_PROTOCOL}://attachment/`
+/** Where the app's local server serves vault files (same origin as the pages). */
+export const FILES_PATH = '/files'
+
+const ATTACHMENT_PREFIX = `${FILES_PATH}/attachment/`
 
 /** The largest file Sprawl copies into a vault: 100 MB. */
 export const MAX_ATTACHMENT_BYTES = 100 * 1024 * 1024
@@ -24,7 +28,7 @@ export function parseAttachmentUrl(url: string): string | null {
   return route?.kind === 'attachment' ? route.id : null
 }
 
-const THUMB_PREFIX = `${FILE_PROTOCOL}://thumb/`
+const THUMB_PREFIX = `${FILES_PATH}/thumb/`
 
 /** A drawing's thumbnail; `version` (its `updated_at`) busts the cache after each save. */
 export function thumbUrl(drawingId: string, version: number): string {
@@ -37,13 +41,23 @@ export type FileRoute = { kind: 'attachment'; id: string } | { kind: 'thumb'; id
 export function parseFileUrl(url: string): FileRoute | null {
   let parsed: URL
   try {
-    parsed = new URL(url)
+    // Relative `/files/...` paths are resolved against a stand-in origin; any origin is fine.
+    parsed = new URL(url, 'http://sprawl.local')
   } catch {
     return null
   }
-  if (parsed.protocol !== `${FILE_PROTOCOL}:`) return null
-  const kind = parsed.hostname
+  let kind: string
+  let rest: string
+  if (parsed.protocol === `${FILE_PROTOCOL}:`) {
+    kind = parsed.hostname
+    rest = parsed.pathname.replace(/^\//, '')
+  } else {
+    const match = /^\/files\/(attachment|thumb)\/(.+)$/.exec(parsed.pathname)
+    if (!match) return null
+    kind = match[1]!
+    rest = match[2]!
+  }
   if (kind !== 'attachment' && kind !== 'thumb') return null
-  const id = decodeURIComponent(parsed.pathname.replace(/^\//, ''))
+  const id = decodeURIComponent(rest)
   return ID.test(id) ? { kind, id } : null
 }

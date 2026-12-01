@@ -170,6 +170,7 @@ export const settingsSetInput = z
 
 export const openVaultInput = absolutePathSchema
 export const openExternalInput = externalUrlSchema
+export const windowControlInput = z.enum(['minimize', 'toggle-maximize', 'close'])
 
 // canvas -----------------------------------------------------------------------------------
 

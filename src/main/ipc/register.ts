@@ -1,8 +1,7 @@
 import { readFile, stat } from 'node:fs/promises'
 import { extname } from 'node:path'
-import { BrowserWindow, dialog, ipcMain, type IpcMainInvokeEvent } from 'electron'
 import { z } from 'zod'
-import { IPC, type MainEventName, type MainEvents, type NotificationStatus } from '@shared/api'
+import { IPC, type NotificationStatus, type WindowAction } from '@shared/api'
 import { MAX_ATTACHMENT_BYTES } from '@shared/attachments'
 import {
   canvasApplyInput,
@@ -39,6 +38,7 @@ import {
   settingsGetInput,
   settingsSetInput,
   shortcutPausedInput,
+  windowControlInput,
   type SettingKey,
   type Settings,
 } from '@shared/schemas'
@@ -51,34 +51,22 @@ import type { LogService } from '../services/log'
 import type { NotesService } from '../services/notes'
 import type { SettingsService } from '../services/settings'
 import type { VaultService } from '../services/vault'
+import { broadcast, type Caller, type IpcRouter, type WindowKind } from './router'
 import { parseInput } from './validate'
 
-/** Only our own windows may call main (not, say, a frame that navigated somewhere else). */
-function assertTrustedSender(event: IpcMainInvokeEvent): void {
-  if (!BrowserWindow.fromWebContents(event.sender)) throw new Error('Untrusted IPC sender')
-}
-
-function handle<S extends z.ZodType>(
-  channel: string,
-  schema: S,
-  fn: (input: z.infer<S>, event: IpcMainInvokeEvent) => unknown,
-): void {
-  ipcMain.handle(channel, (event, input: unknown) => {
-    assertTrustedSender(event)
-    return fn(parseInput(channel, schema, input), event)
-  })
-}
+export { broadcast } from './router'
 
 const noInput = z.undefined()
 
-/** Sends a main event to every window. */
-export function broadcast<E extends MainEventName>(event: E, payload: MainEvents[E]): void {
-  for (const win of BrowserWindow.getAllWindows()) {
-    if (!win.isDestroyed()) win.webContents.send(event, payload)
-  }
+/** A file the user may pick in the native dialog. */
+export interface FileFilter {
+  name: string
+  extensions: string[]
 }
 
 export interface IpcDeps {
+  /** Where the handlers go (only the server's token check decides who may call). */
+  router: IpcRouter
   vault: VaultService
   settings: SettingsService
   notes: NotesService
@@ -87,13 +75,19 @@ export interface IpcDeps {
   drawings: DrawingsService
   refs: RefsService
   files: FilesService
-  /** The renderer of `sender`'s window has saved everything (the close handshake). */
-  onReadyToClose: (sender: Electron.WebContents) => void
+  /** The page in `window` has saved everything (the close handshake). */
+  onReadyToClose: (window: WindowKind) => void
   /** Opens an allowed (http, https, mailto) URL in the browser; E2E records it instead. */
   openExternal: (url: string) => Promise<void>
+  /** Opens an attachment with its app (or reveals it); E2E records it instead. */
+  openAttachment: (id: string) => void
+  /** The main window's caption buttons. */
+  windowControl: (action: WindowAction) => void
+  /** The native folder picker; null when cancelled. */
+  pickFolder: (title: string, defaultPath: string | undefined) => Promise<string | null>
+  /** The native file picker; null when cancelled. */
+  pickFile: (title: string, filters: FileFilter[]) => Promise<string | null>
   capture: CaptureService
-  /** The quick-capture window's contents (its calls are only taken from there). */
-  isCaptureWindow: (sender: Electron.WebContents) => boolean
   hideCapture: () => void
   setCaptureHeight: (px: number) => void
   system: SystemControl
@@ -115,6 +109,7 @@ export interface SystemControl {
 
 /** Registers one handler per API method (ARCHITECTURE §5). */
 export function registerIpc({
+  router,
   vault,
   settings,
   notes,
@@ -125,22 +120,32 @@ export function registerIpc({
   files,
   onReadyToClose,
   openExternal,
+  openAttachment,
+  windowControl,
+  pickFolder,
+  pickFile,
   capture,
-  isCaptureWindow,
   hideCapture,
   setCaptureHeight,
   system,
   viewCenter,
   afterWrite,
 }: IpcDeps): void {
+  const handle = <S extends z.ZodType>(
+    channel: string,
+    schema: S,
+    fn: (input: z.infer<S>, caller: Caller) => unknown,
+  ): void =>
+    router.handle(channel, (input, caller) => fn(parseInput(channel, schema, input), caller))
+
   /** A handler that writes: reminders and the tray follow once it's done. */
   const write = <S extends z.ZodType>(
     channel: string,
     schema: S,
-    fn: (input: z.infer<S>, event: IpcMainInvokeEvent) => unknown,
+    fn: (input: z.infer<S>, caller: Caller) => unknown,
   ): void =>
-    handle(channel, schema, (input, event) => {
-      const result = fn(input, event)
+    handle(channel, schema, (input, caller) => {
+      const result = fn(input, caller)
       afterWrite()
       return result
     })
@@ -151,26 +156,17 @@ export function registerIpc({
     schema: S,
     fn: (input: z.infer<S>) => unknown,
   ): void =>
-    handle(channel, schema, (input, event) => {
-      if (!isCaptureWindow(event.sender)) throw new Error(`${channel} is for the capture window`)
+    handle(channel, schema, (input, caller) => {
+      if (caller.window !== 'capture') throw new Error(`${channel} is for the capture window`)
       return fn(input)
     })
 
   // app ----------------------------------------------------------------------------------
   handle(IPC.app.getVaultInfo, noInput, () => vault.info())
 
-  handle(IPC.app.pickVaultFolder, noInput, async (_input, event) => {
-    const parent = BrowserWindow.fromWebContents(event.sender)
-    const options: Electron.OpenDialogOptions = {
-      title: 'Choose a folder for your Sprawl vault',
-      defaultPath: vault.info().path ?? vault.defaultPath,
-      properties: ['openDirectory', 'createDirectory'],
-    }
-    const result = parent
-      ? await dialog.showOpenDialog(parent, options)
-      : await dialog.showOpenDialog(options)
-    return result.canceled ? null : (result.filePaths[0] ?? null)
-  })
+  handle(IPC.app.pickVaultFolder, noInput, () =>
+    pickFolder('Choose a folder for your Sprawl vault', vault.info().path ?? vault.defaultPath),
+  )
 
   handle(IPC.app.openVault, openVaultInput, (path) => {
     const info = vault.open(path)
@@ -180,7 +176,11 @@ export function registerIpc({
 
   handle(IPC.app.openExternal, openExternalInput, (url) => openExternal(url))
 
-  handle(IPC.app.readyToClose, noInput, (_input, event) => onReadyToClose(event.sender))
+  handle(IPC.app.readyToClose, noInput, (_input, caller) => onReadyToClose(caller.window))
+  handle(IPC.app.windowControl, windowControlInput, (action, caller) => {
+    if (caller.window === 'main') windowControl(action)
+  })
+  handle(IPC.app.openAttachment, filesLocateInput, (id) => openAttachment(id))
 
   // settings -----------------------------------------------------------------------------
   handle(IPC.settings.getAll, noInput, () => settings.getAll())
@@ -256,25 +256,17 @@ export function registerIpc({
     files.importFromBuffer(name, mime, data),
   )
   // The user picks the file in a native dialog, so main reads a path only they chose.
-  handle(IPC.files.locate, filesLocateInput, async (id, event) => {
+  handle(IPC.files.locate, filesLocateInput, async (id) => {
     const attachment = files.get(id)
     if (!attachment) return null
-    const parent = BrowserWindow.fromWebContents(event.sender)
     const ext = extname(attachment.origName).slice(1)
-    const options: Electron.OpenDialogOptions = {
-      title: `Locate ${attachment.origName}`,
-      properties: ['openFile'],
-      filters: ext
-        ? [
-            { name: ext.toUpperCase(), extensions: [ext] },
-            { name: 'All files', extensions: ['*'] },
-          ]
-        : [],
-    }
-    const result = parent
-      ? await dialog.showOpenDialog(parent, options)
-      : await dialog.showOpenDialog(options)
-    const path = result.canceled ? undefined : result.filePaths[0]
+    const filters = ext
+      ? [
+          { name: ext.toUpperCase(), extensions: [ext] },
+          { name: 'All files', extensions: ['*'] },
+        ]
+      : []
+    const path = await pickFile(`Locate ${attachment.origName}`, filters)
     if (!path) return null
     const { size } = await stat(path)
     if (size > MAX_ATTACHMENT_BYTES) throw new Error('Files can be up to 100 MB')

@@ -1,3 +1,4 @@
+import { CaptionButtons } from './components/CaptionButtons'
 import { useEffect } from 'react'
 import { Toaster } from '@/components/Toaster'
 import { TooltipProvider } from '@/components/ui/tooltip'
@@ -59,6 +60,7 @@ export function App() {
             <Shell />
           )}
         </div>
+        <CaptionButtons />
         <Toaster />
       </TooltipProvider>
     </AppMotion>
