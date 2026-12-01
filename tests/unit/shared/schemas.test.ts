@@ -35,6 +35,7 @@ import {
   parseSetting,
   refsLookupInput,
   refsTargetsInput,
+  searchQueryInput,
   SETTING_KEYS,
   SETTINGS,
   settingsGetInput,
@@ -466,6 +467,20 @@ describe('drawings inputs', () => {
     expect(drawingsRenameInput.safeParse({ id: 'd1', title: '' }).success).toBe(true)
     expect(drawingsRenameInput.safeParse({ id: 'd1', title: 'x'.repeat(201) }).success).toBe(false)
     expect(drawingsRenameInput.safeParse({ id: 'd1' }).success).toBe(false)
+  })
+})
+
+describe('search input', () => {
+  it('takes what was typed, up to 200 characters, and an optional limit from 1 to 50', () => {
+    expect(searchQueryInput.safeParse({ q: '' }).success).toBe(true)
+    expect(searchQueryInput.safeParse({ q: 'bank', limit: 20 }).success).toBe(true)
+    expect(searchQueryInput.safeParse({ q: 'bank', limit: undefined }).success).toBe(true)
+    expect(searchQueryInput.safeParse({ q: 'x'.repeat(201) }).success).toBe(false)
+    for (const limit of [0, 51, 2.5, '8']) {
+      expect(searchQueryInput.safeParse({ q: 'a', limit }).success, String(limit)).toBe(false)
+    }
+    expect(searchQueryInput.safeParse({ q: 1 }).success).toBe(false)
+    expect(searchQueryInput.safeParse({ q: 'a', kind: 'note' }).success).toBe(false)
   })
 })
 

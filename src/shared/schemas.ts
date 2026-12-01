@@ -452,6 +452,13 @@ export const refsTargetsInput = z
 /** `refs.lookup`: the targets of the pills on screen. A note won't hold more than this. */
 export const refsLookupInput = z.array(refTargetSchema).max(2000)
 
+// search -----------------------------------------------------------------------------------
+
+/** `search.query`: what was typed in the palette, and how many results of each kind. */
+export const searchQueryInput = z
+  .object({ q: z.string().max(200), limit: z.number().int().min(1).max(50).optional() })
+  .strict()
+
 // drawings ---------------------------------------------------------------------------------
 
 /**
