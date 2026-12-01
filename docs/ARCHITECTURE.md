@@ -110,7 +110,7 @@ Documents\Sprawl\          (user-chosen; default = app.getPath('documents') + '/
 ```
 
 - The DB uses `PRAGMA journal_mode=WAL; foreign_keys=ON; synchronous=NORMAL`.
-- **Migrations:** `drizzle-kit generate` writes SQL from `db/schema.ts` into `db/migrations/` (the first one is `0000_init.sql`, drizzle-kit's numbering). Each file is imported with Vite's `?raw` in `db/migrations/index.ts`, so the SQL is bundled into main and there's no folder to ship in the asar. `db/client.ts` applies the ones newer than `PRAGMA user_version`, each in a transaction, and refuses a vault from a newer schema. The FTS5 table is hand-written at the end of `0000_init.sql`, since Drizzle can't express virtual tables.
+- **Migrations:** `drizzle-kit generate` writes SQL from `db/schema.ts` into `db/migrations/` (the first one is `0000_init.sql`, drizzle-kit's numbering). Each file is imported with Vite's `?raw` in `db/migrations/index.ts`, so the SQL is bundled into main and there's no folder to ship in the asar. `db/client.ts` applies the ones newer than `PRAGMA user_version`, each in a transaction, and refuses a vault from a newer schema. The FTS5 table is hand-written, since Drizzle can't express virtual tables: `0000_init.sql` made it and `0002_search_index.sql` (from `drizzle-kit generate --custom`) rebuilt it with its views and triggers.
 - **Startup:** `SPRAWL_VAULT` wins (not remembered); otherwise the vault in `config.json` opens. If that folder no longer exists (deleted, unplugged drive), onboarding shows instead of silently recreating an empty vault there.
 - **Changing the vault** (Settings → Change…) opens the chosen folder's vault, or creates an empty one there, after a confirm dialog. The old vault stays where it is; nothing is moved.
 - Attachments are **copied** into the vault on drop or paste, and a SHA-256 hash is stored. When the hash already exists, the existing file is reused (and written back to its old place if it went missing from disk). Files are written to a temp file and renamed, and can be up to 100 MB.
@@ -234,10 +234,15 @@ CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL); -- JSON value
 -- The settings service hides the split: settings.get/set route each key to the right store.
 
 -- search -----------------------------------------------------------
+-- One row per live note, drawing and manual log entry, kept by triggers (migration 0002).
+-- kind is indexed so a query narrows to one kind inside the index (`kind:note AND ...`).
 CREATE VIRTUAL TABLE search_index USING fts5(
-  kind UNINDEXED, ref_id UNINDEXED, title, body,
-  tokenize = 'unicode61 remove_diacritics 2'
+  kind, ref_id UNINDEXED, title, body,
+  tokenize = 'unicode61 remove_diacritics 2',
+  prefix = '1 2 3'
 );
+-- rank = bm25(0, 0, 10, 1): a title match counts ten times a body match.
+-- Views search_note_source, search_drawing_source and search_log_source say what each kind indexes.
 ```
 
 **Derived-on-save rules** (all in main, inside one transaction):
@@ -246,11 +251,11 @@ CREATE VIRTUAL TABLE search_index USING fts5(
 - `attach_count`: count image and file blocks.
 - `refs`: collect the inline `[[link]]` nodes (a custom BlockNote inline content type `ref` with `{kind, id}`), each target once, and replace the note's rows. Malformed nodes (another kind, no id) are skipped.
 - Renaming a note (`notes.update` with a new title) or a drawing (`drawings.rename`) derives the `body_text` of the notes linking to it again, in the same transaction, so their previews read the new title. Their `updated_at` stays: they weren't edited.
-- `search_index`: upsert a row for the note (title, body_text plus link labels and URLs), for each drawing (its title plus Excalidraw text-element text), and for each manual log entry.
+- `search_index`: SQL triggers (migration 0002) keep one row for each live note (title; `body_text` plus its links' labels and URLs), drawing (title; the text of its live Excalidraw text elements, `originalText` when wrapped) and manual log entry (its text), in the same transaction as every write, whichever service makes it. A write that changes the indexed text deletes the row and inserts it again. Soft-deleting a note or drawing takes its row out and restoring puts it back, so a query never looks at `deleted_at`.
 - `note_activity`: upsert `(note_id, today)` on every save.
 
-**Mark done** is one transaction: set `done_at = now`, insert a `log_entries` row with `kind='done'` and the note title in `text`, update the FTS, and cancel any pending reminder. **Undo done** deletes that log entry, clears `done_at`, and re-arms the reminder if it's still in the future.
-- As built (phase 5, `services/log.ts setNoteDone`): the reminder is cancelled by `done_at` itself (the `notes_remind` index and the scheduler skip done notes). Undo deletes the note's `done` entry whose `at` equals `done_at`. A reminder that came due while the note was done gets `reminded_at = now` on undo, so it doesn't fire late. Marking a done note done (or an open one not done) changes nothing; a deleted note can't be marked. `updated_at` and `note_activity` aren't touched: done isn't an edit. The FTS part arrives with the search index in phase 10.
+**Mark done** is one transaction: set `done_at = now`, insert a `log_entries` row with `kind='done'` and the note title in `text`, and cancel any pending reminder. **Undo done** deletes that log entry, clears `done_at`, and re-arms the reminder if it's still in the future.
+- As built (phase 5, `services/log.ts setNoteDone`): the reminder is cancelled by `done_at` itself (the `notes_remind` index and the scheduler skip done notes). Undo deletes the note's `done` entry whose `at` equals `done_at`. A reminder that came due while the note was done gets `reminded_at = now` on undo, so it doesn't fire late. Marking a done note done (or an open one not done) changes nothing; a deleted note can't be marked. `updated_at` and `note_activity` aren't touched: done isn't an edit. Done doesn't touch the search index: done notes stay searchable, and `done` log entries aren't indexed (they repeat a note's title).
 - A done entry shows the note's live title and color while the note exists and isn't deleted; after that, the `text` snapshot (and `note_id` goes null when the note is purged).
 
 `remind_at` is derived on every save that touches `due_day`, `due_time` or `remind`, by converting the local wall-clock date and time to UTC in the current timezone:
@@ -260,7 +265,7 @@ CREATE VIRTUAL TABLE search_index USING fts5(
 
 **Due states** come from `due_day` and `due_time` against the local "now": overdue is after `due_time`, or after the end of `due_day` if there's no time; soon is 2 days or less away; later is everything else.
 
-**Purge:** on launch, notes and drawings with `deleted_at` older than 30 days are deleted for good, in one transaction with their canvas items, refs and FTS rows. Attachments that no note body, canvas item or drawing points to any more are left on disk in v1.
+**Purge:** on launch, notes and drawings with `deleted_at` older than 30 days are deleted for good, in one transaction with their canvas items and refs (their search rows left the index when they were deleted). Attachments that no note body, canvas item or drawing points to any more are left on disk in v1.
 
 ---
 
@@ -333,11 +338,16 @@ interface SprawlAPI {
   - `canvas.load()` gives each drawing card a `drawing` field (`CardDrawing`: title, `updatedAt` and `thumbUrl`, null before the first thumbnail). Cards of deleted drawings are skipped, so `drawings.remove` from the List hides the card too, and `restore` shows it again.
   - `list()` gives the live drawings, the most recently edited first, as `DrawingSummary` (id, title, `thumbUrl`, times, `onCanvas`). `get(id)` adds `sceneJson` and `deletedAt`. `create(title?)` and `duplicate(id)` (title, scene and thumbnail) aren't placed on the canvas. `placeOnCanvas(id, at?)` works like `notes.placeOnCanvas`, at 640×420 (`DRAWING_CARD`).
   - `save(id, scene, thumb)` stores the scene JSON (an object with an `elements` array, at most 50 MB, since pasted images live in its `files`) and the thumbnail, a PNG at most 480px on its longest side and 2 MB, or null when nothing is drawn. It answers with the summary, so the renderer gets the new `thumbUrl`. `rename` trims, and a blank title goes back to "Untitled drawing" (at most 200 characters). A deleted drawing can't be saved or renamed.
-  - The search rows for drawings (title and text elements) arrive with the search index in phase 10.
+  - A drawing is searchable by its title and the text of its text elements (the `search_index` triggers).
 - **Refs API (phase 9, `services/refs.ts`):**
   - `refs.targets(term, exclude?)` → `RefCandidate[]` (`{ kind, id, title, color }`, `color` null for a drawing): the live notes and drawings whose title holds `term` (a `LIKE` with `%` and `_` escaped), titles that start with it first, then the most recently edited, 8 at most. `exclude` is the note being written in. The `[[` picker uses it until phase 10's `search.query` can rank bodies too.
   - `refs.lookup(targets)` → `RefInfo[]` in the same order (at most 2,000): the current title and color, and `deleted` for a soft-deleted target. One purged for good (or never there) comes back `deleted` with an empty title. Pills look their targets up this way when they render, so a rename shows everywhere.
   - `notes.backlinks(id)` → `Backlink[]` (`NoteSummary` plus `snippet`): the live notes linking to the note (not itself), the most recently edited first. The snippet is the text of the first block holding the link, with linked titles filled in, starting at a word up to 40 characters before the link (after "…") and cut at 160.
+- **Search API (phase 10, `services/search.ts`, `services/searchText.ts`):**
+  - `search.query(q, limit = 8)` → `SearchResult[]`: up to `limit` (at most 50) live notes, then drawings, then manual log entries, each holding every word typed (the first 16) as the start of a word of its title or text, case and accents aside. A word is a run of letters, digits and marks, so FTS5 syntax (`AND`, `*`, quotes) is just text, and a query with no word finds nothing.
+  - Each group is ranked by FTS5 (bm25, a title match ten times a body one), then the row indexed last, which is the one whose text was edited last. A note hit carries what the palette row shows (color, due, done, `onCanvas`, `updatedAt`); a drawing hit `onCanvas` and `updatedAt`; a log hit its `day` and `at`.
+  - `titleSpans` and `snippet` are `SearchSpan[]` (`{ text, hit }`), the matched words marked. The snippet is 16 words on one line, from 3 before the best match (the window with the most different words, then the most matches), with "…" where text was cut. Both are made in JS: FTS5's `snippet()` expands the query's prefixes again for every row.
+  - With 5,000 notes a query takes under 50 ms (the speed test in `search.test.ts`).
 - **List, capture and system API (phase 6):**
   - `notes.list(query)`: `{ tab, colors, text, sort }` → `NoteListRow[]` (`services/noteList.ts`; the SQL builder is pure and unit-tested). Deleted notes never show. Open = not done; Due = not done with a due date, soonest first (a time before "sometime that day"); Done = by done time, newest first; All. The sort applies to Open and All. Colors are an `IN` list (none = all), the title filter a `LIKE` with `%` and `_` escaped. Ties go to the most recently created. Each row has `firstLine` (of `body_text`), the chip counts, the due fields, `doneAt`, `pinnedAt`, the times and `onCanvas`.
   - `notes.listCounts(query)`: `{ colors, text }` → `{ open, due, done, all }`, how many rows each tab would list with that color and title filter, in one query (the List's tab counts).

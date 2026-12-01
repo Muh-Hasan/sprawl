@@ -127,9 +127,6 @@ describe('purge', () => {
       ])
       run(`INSERT INTO note_links VALUES ('k-${id}', '${id}', 'https://x.example', NULL, 0)`)
       run(`INSERT INTO note_activity VALUES ('${id}', '2026-01-01')`)
-      run(
-        `INSERT INTO search_index (kind, ref_id, title, body) VALUES ('note', '${id}', '${id}', '')`,
-      )
     }
     run("INSERT INTO refs VALUES ('live', 'note', 'old')")
     run("INSERT INTO log_entries VALUES ('e1', '2026-01-01', 1, 'done', 'old', 'old', 1)")
@@ -160,8 +157,9 @@ describe('purge', () => {
     expect(count('note_links', "note_id = 'old'")).toBe(0)
     expect(count('note_activity', "note_id = 'old'")).toBe(0)
     expect(count('refs')).toBe(0)
-    expect(count('search_index', "ref_id = 'old'")).toBe(0)
-    expect(count('search_index')).toBe(2)
+    // Deleted notes and drawings left the index already (triggers, migration 0002).
+    expect(count('search_index', "ref_id IN ('old', 'd-old')")).toBe(0)
+    expect(count('search_index')).toBe(1)
     // The log keeps its title snapshot.
     expect(handle.sqlite.prepare('SELECT note_id, text FROM log_entries').get()).toEqual({
       note_id: null,

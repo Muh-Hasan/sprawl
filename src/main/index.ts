@@ -16,6 +16,7 @@ import { CaptureService, viewCenterOf } from './services/capture'
 import { Clock } from './services/clock'
 import { DrawingsService } from './services/drawings'
 import { RefsService } from './services/refs'
+import { SearchService } from './services/search'
 import { FilesService, howToOpen } from './services/files'
 import { LogService } from './services/log'
 import { NotesService, purgeDeleted } from './services/notes'
@@ -98,6 +99,7 @@ function start(): void {
     const log = new LogService({ db, now })
     const drawings = new DrawingsService({ db, now })
     const refs = new RefsService({ db })
+    const search = new SearchService({ db })
     const files = new FilesService({ db, root: () => vault.info().path, now })
     handleFileProtocol({
       attachment: (id) => files.resolve(id),
@@ -209,6 +211,7 @@ function start(): void {
       log,
       drawings,
       refs,
+      search,
       files,
       onReadyToClose: readyToClose,
       openExternal,

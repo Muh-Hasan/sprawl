@@ -23,6 +23,7 @@ import type {
   RefCandidate,
   RefInfo,
   RefTarget,
+  SearchResult,
 } from './types'
 
 /**
@@ -113,6 +114,15 @@ export interface RefsAPI {
   targets(term: string, exclude?: string): Promise<RefCandidate[]>
   /** The current title, color and state of each target, for the pills that show them. */
   lookup(targets: RefTarget[]): Promise<RefInfo[]>
+}
+
+export interface SearchAPI {
+  /**
+   * Full-text search (PRODUCT §3.6): live notes, drawings and manual log entries holding every
+   * word typed (as the start of a word, case and accents aside). Grouped notes, drawings, log;
+   * up to `limit` of each (8 by default), title matches first, then the most recently edited.
+   */
+  query(q: string, limit?: number): Promise<SearchResult[]>
 }
 
 export interface CanvasAPI {
@@ -232,6 +242,7 @@ export interface SprawlAPI {
   log: LogAPI
   drawings: DrawingsAPI
   refs: RefsAPI
+  search: SearchAPI
   files: FilesAPI
   capture: CaptureAPI
   system: SystemAPI
@@ -302,6 +313,9 @@ export const IPC = {
   refs: {
     targets: 'refs:targets',
     lookup: 'refs:lookup',
+  },
+  search: {
+    query: 'search:query',
   },
   files: {
     importFromBuffer: 'files:importFromBuffer',

@@ -15,7 +15,24 @@ A running log of the build, one phase per session (see `PHASES.md`). Read this f
 | 7 — Attachments, images and links | ✅ Done | 2026-11-29 |
 | 8 — Drawings on the canvas (Excalidraw) | ✅ Done (PRs #31, #32 and #34) | 2026-11-29 |
 | 9 — Linking | ✅ Done, in review (PR #35 and `feat/note-links`) | 2026-11-30 |
-| 10–12 | Not started | |
+| 10 — Search and command palette | 🚧 In progress (`feat/search-index`) | 2026-12-01 |
+| 11–12 | Not started | |
+
+---
+
+## Phase 10 — Search and command palette 🚧
+
+**Branches:** one PR per feature: `feat/search-index` (the index and `search.query`), then the palette's full-text results, `>` commands, and the remaining shortcuts with their tooltips.
+
+### Built so far
+- **The search index** (`feat/search-index`): migration `0002_search_index.sql` rebuilds `search_index` (indexed `kind`, prefix indexes, title-weighted bm25) with views for what each kind indexes and triggers on notes, note links, drawings and log entries, so every write path (the services, `canvas.apply`, capture, copies, renames, purge) keeps it in step in its own transaction. A backfill indexes an existing vault. Deleted notes and drawings leave the index and come back on restore.
+- **`search.query`** (`services/search.ts`, `services/searchText.ts`): grouped notes, drawings and log entries, every word a prefix, with marked titles and snippets made in JS; zod-checked over IPC.
+- **Tests:** index upkeep on create, update, delete, restore and purge for each kind, the migration backfill, query building (prefixes, escaping, accents), ranking, snippets, and the speed test with 5,000 notes.
+
+### Decisions and findings (the docs are updated)
+- FTS5's `snippet()` and `highlight()` expand the query's prefixes again for every row (about 12 ms for a common 4-letter prefix at 5,000 notes), so the snippet and marks are made in JS from the indexed text.
+- bm25 normalizes by the whole row's length, so a body edit moves a title match a little. Ties go to the row indexed last, which is the most recently edited text.
+- A reindex deletes by `kind` and `ref_id`, which FTS5 can only scan (about 2–3 ms per write at 5,000 notes). Writes are debounced, so this is accepted.
 
 ---
 

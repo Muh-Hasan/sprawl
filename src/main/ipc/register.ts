@@ -35,6 +35,7 @@ import {
   pauseNotificationsInput,
   refsLookupInput,
   refsTargetsInput,
+  searchQueryInput,
   setShortcutInput,
   settingsGetInput,
   settingsSetInput,
@@ -46,6 +47,7 @@ import type { CaptureService } from '../services/capture'
 import type { CanvasService } from '../services/canvas'
 import type { DrawingsService } from '../services/drawings'
 import type { RefsService } from '../services/refs'
+import type { SearchService } from '../services/search'
 import type { FilesService } from '../services/files'
 import type { LogService } from '../services/log'
 import type { NotesService } from '../services/notes'
@@ -86,6 +88,7 @@ export interface IpcDeps {
   log: LogService
   drawings: DrawingsService
   refs: RefsService
+  search: SearchService
   files: FilesService
   /** The renderer of `sender`'s window has saved everything (the close handshake). */
   onReadyToClose: (sender: Electron.WebContents) => void
@@ -122,6 +125,7 @@ export function registerIpc({
   log,
   drawings,
   refs,
+  search,
   files,
   onReadyToClose,
   openExternal,
@@ -250,6 +254,9 @@ export function registerIpc({
   // refs ---------------------------------------------------------------------------------
   handle(IPC.refs.targets, refsTargetsInput, ({ term, exclude }) => refs.targets(term, exclude))
   handle(IPC.refs.lookup, refsLookupInput, (targets) => refs.lookup(targets))
+
+  // search -------------------------------------------------------------------------------
+  handle(IPC.search.query, searchQueryInput, ({ q, limit }) => search.query(q, limit))
 
   // files --------------------------------------------------------------------------------
   handle(IPC.files.importFromBuffer, filesImportBufferInput, ({ name, mime, data }) =>
