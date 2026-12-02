@@ -14,16 +14,36 @@ import {
 import { useCanvasStore } from '@/stores/canvasStore'
 import { useSidebarStore } from '@/stores/sidebarStore'
 import { useUiStore } from '@/stores/uiStore'
-import { matchCommands, newNote, openNoteResult, paletteCommands } from './commands'
-import { CommandResult, NoteResult } from './PaletteRows'
-import { parseQuery } from './paletteQuery'
-import { useNoteResults } from './useNoteResults'
+import type { SearchKind, SearchResult } from '@shared/types'
+import { matchCommands, newNote, paletteCommands } from './commands'
+import { openResult } from './openResult'
+import { CommandResult, DrawingResult, LogResult, NoteResult } from './PaletteRows'
+import { parseQuery, resultValue } from './paletteQuery'
+import { useSearchResults } from './useSearchResults'
 
-const PLACEHOLDER = 'Search notes, or type > for commands'
+const PLACEHOLDER = 'Search notes, drawings and the log, or type > for commands'
+
+/** The result groups, in order (PRODUCT §3.6). */
+const GROUPS: { kind: SearchKind; heading: string }[] = [
+  { kind: 'note', heading: 'Notes' },
+  { kind: 'drawing', heading: 'Drawings' },
+  { kind: 'log', heading: 'Log' },
+]
 
 /** Group headings: 12px 500 in `--subtle-foreground`. */
 const GROUP =
   'p-0 [&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:pt-2.5 [&_[cmdk-group-heading]]:pb-1.5 [&_[cmdk-group-heading]]:text-2xs [&_[cmdk-group-heading]]:text-subtle-foreground'
+
+function ResultRow({ result, onSelect }: { result: SearchResult; onSelect(): void }) {
+  switch (result.kind) {
+    case 'note':
+      return <NoteResult hit={result} onSelect={onSelect} />
+    case 'drawing':
+      return <DrawingResult hit={result} onSelect={onSelect} />
+    case 'log':
+      return <LogResult hit={result} onSelect={onSelect} />
+  }
+}
 
 function Hint({ keys, children }: { keys: string; children: React.ReactNode }) {
   return (
@@ -34,21 +54,22 @@ function Hint({ keys, children }: { keys: string; children: React.ReactNode }) {
 }
 
 /**
- * What the palette shows while open: the input, note results and commands. It mounts with the
+ * What the palette shows while open: the input, the notes, drawings and log entries found, and
+ * the commands. It mounts with the
  * dialog, so each opening starts empty.
  */
 function PaletteBody({ onRun }: { onRun(fn: () => void): void }) {
   const [query, setQuery] = useState('')
   const [selected, setSelected] = useState('')
   const { commandsOnly, term } = parseQuery(query)
-  const notes = useNoteResults(term, !commandsOnly)
+  const results = useSearchResults(term, !commandsOnly)
   const showDone = useCanvasStore((s) => s.showDone)
   const sidebarCollapsed = useSidebarStore((s) => s.collapsed)
   const commands = useMemo(
     () => matchCommands(paletteCommands({ showDone, sidebarCollapsed }), term),
     [showDone, sidebarCollapsed, term],
   )
-  const values = [...notes.map((n) => `note:${n.id}`), ...commands.map((c) => `command:${c.id}`)]
+  const values = [...results.map(resultValue), ...commands.map((c) => `command:${c.id}`)]
   // A new query (or results that no longer hold the selection) selects the first result.
   const value = values.includes(selected) ? selected : (values[0] ?? '')
   const canCreate = !commandsOnly && term !== ''
@@ -91,24 +112,28 @@ function PaletteBody({ onRun }: { onRun(fn: () => void): void }) {
         >
           {canCreate ? (
             <>
-              No notes or commands match. Press <ShortcutKbd>Enter</ShortcutKbd> to create a note
-              called “{term}”.
+              Nothing matches. Press <ShortcutKbd>Enter</ShortcutKbd> to create a note called “
+              {term}”.
             </>
           ) : (
             'No commands match.'
           )}
         </CommandEmpty>
-        {notes.length > 0 && (
-          <CommandGroup heading="Notes" className={GROUP}>
-            {notes.map((row) => (
-              <NoteResult
-                key={row.id}
-                row={row}
-                onSelect={() => onRun(() => openNoteResult(row))}
-              />
-            ))}
-          </CommandGroup>
-        )}
+        {GROUPS.map(({ kind, heading }) => {
+          const rows = results.filter((r) => r.kind === kind)
+          if (rows.length === 0) return null
+          return (
+            <CommandGroup key={kind} heading={heading} className={GROUP}>
+              {rows.map((result) => (
+                <ResultRow
+                  key={result.id}
+                  result={result}
+                  onSelect={() => onRun(() => openResult(result))}
+                />
+              ))}
+            </CommandGroup>
+          )
+        })}
         {commands.length > 0 && (
           <CommandGroup heading="Commands" className={GROUP}>
             {commands.map((command) => (
@@ -135,8 +160,8 @@ function PaletteBody({ onRun }: { onRun(fn: () => void): void }) {
 }
 
 /**
- * The command palette (UI_SPEC §8): Ctrl+K or the rail's Search. It finds notes by title and
- * runs commands; `>` lists commands only (PRODUCT §3.6).
+ * The command palette (UI_SPEC §8): Ctrl+K or the sidebar's search box. It finds notes, drawings
+ * and log entries by any word in them, and runs commands; `>` lists commands only (PRODUCT §3.6).
  */
 export function CommandPalette() {
   const open = useUiStore((s) => s.paletteOpen)
