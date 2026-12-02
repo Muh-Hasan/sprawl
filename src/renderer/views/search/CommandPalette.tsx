@@ -83,7 +83,8 @@ function PaletteBody({ onRun }: { onRun(fn: () => void): void }) {
         />
         <ShortcutKbd>Esc</ShortcutKbd>
       </div>
-      <CommandList className="max-h-[min(460px,60vh)] scroll-py-2 p-2">
+      {/* The padding goes on the sizer, which cmdk measures for the list's height. */}
+      <CommandList className="max-h-[min(460px,60vh)] scroll-py-2 [&>[cmdk-list-sizer]]:p-2">
         <CommandEmpty
           data-testid="palette-empty"
           className="px-3 py-10 text-center text-sm text-muted-foreground"
