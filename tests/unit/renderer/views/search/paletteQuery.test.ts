@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import type { NoteListRow } from '../../../../../src/shared/types'
 import {
+  logWhen,
   matchesWords,
   noteContext,
   parseQuery,
+  recentNoteHit,
+  resultValue,
 } from '../../../../../src/renderer/views/search/paletteQuery'
 
 /** A local wall-clock instant in November 2026; the 25th is a Wednesday. */
@@ -78,5 +81,42 @@ describe('noteContext', () => {
   it('otherwise says where the note lives', () => {
     expect(noteContext(row(), NOW)).toBe('Canvas')
     expect(noteContext(row({ onCanvas: false }), NOW)).toBe('List')
+  })
+})
+
+describe('logWhen', () => {
+  it('names the day like a due chip, then the time', () => {
+    expect(logWhen('2026-11-25', local(25, 9), NOW)).toBe('Today 09:00')
+    expect(logWhen('2026-11-24', local(24, 16), NOW)).toBe('Yesterday 16:00')
+    expect(logWhen('2026-11-02', local(2, 8), NOW)).toBe('2 Nov 08:00')
+  })
+})
+
+describe('recentNoteHit', () => {
+  it('shows the title and first line with nothing marked', () => {
+    const hit = recentNoteHit(row({ title: 'Groceries', firstLine: 'eggs, milk', color: 'sky' }))
+    expect(hit).toMatchObject({
+      kind: 'note',
+      id: 'n',
+      color: 'sky',
+      titleSpans: [{ text: 'Groceries', hit: false }],
+      snippet: [{ text: 'eggs, milk', hit: false }],
+      onCanvas: true,
+    })
+  })
+
+  it('an untitled, empty note has no spans (the row says "Untitled")', () => {
+    expect(recentNoteHit(row({ title: '', firstLine: '' }))).toMatchObject({
+      titleSpans: [],
+      snippet: [],
+    })
+  })
+})
+
+describe('resultValue', () => {
+  it('tells kinds apart even when ids match', () => {
+    expect(resultValue({ kind: 'note', id: 'x' })).toBe('note:x')
+    expect(resultValue({ kind: 'drawing', id: 'x' })).toBe('drawing:x')
+    expect(resultValue({ kind: 'log', id: 'x' })).toBe('log:x')
   })
 })

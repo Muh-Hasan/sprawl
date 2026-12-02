@@ -15,7 +15,6 @@ import {
   IconTextSize,
   type TablerIcon,
 } from '@tabler/icons-react'
-import type { NoteListRow } from '@shared/types'
 import {
   CANVAS_SHORTCUTS,
   NAV_SHORTCUTS,
@@ -29,7 +28,7 @@ import { useCanvasStore } from '@/stores/canvasStore'
 import { useSidebarStore } from '@/stores/sidebarStore'
 import { useTextSizeStore } from '@/stores/textSizeStore'
 import { useUiStore, type View } from '@/stores/uiStore'
-import { createNoteAt, showNoteOnCanvas, viewCenter, whenCanvasReady } from '@/views/canvas/actions'
+import { createNoteAt, viewCenter, whenCanvasReady } from '@/views/canvas/actions'
 import { zoomToFit } from '@/views/canvas/camera'
 import { newDrawing } from '@/views/canvas/drawings'
 import { createListNote } from '@/views/list/listActions'
@@ -56,17 +55,6 @@ const keys = shortcutKeys
 export function newNote(title = ''): void {
   if (ui().view === 'list') return void createListNote(title)
   whenCanvasReady(() => createNoteAt(viewCenter(), { title, edit: title === '' }))
-}
-
-/**
- * Opens a note result in the panel and, if it has a card on show, glides the canvas to it,
- * centering it in the part the panel leaves. The glide waits two frames, for a view switch to
- * lay out the canvas first.
- */
-export function openNoteResult(row: NoteListRow): void {
-  ui().openNote(row.id)
-  if (!row.onCanvas || row.doneAt !== null) return
-  requestAnimationFrame(() => requestAnimationFrame(() => showNoteOnCanvas(row.id)))
 }
 
 const goTo = (view: View) => () => ui().setView(view)

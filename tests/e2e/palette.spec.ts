@@ -28,7 +28,7 @@ test.describe('command palette', () => {
     await list.seed([
       { id: 'far', title: 'Far away', color: 'sky', card: { x: 4000, y: 3000 } },
       { id: 'near', title: 'Groceries', card: { x: 0, y: 0 } },
-      { id: 'loose', title: 'Far too loose' },
+      { id: 'loose', title: 'Far gone' },
     ])
     // From the list, so the canvas loads the seeded cards when it opens again.
     await list.open()

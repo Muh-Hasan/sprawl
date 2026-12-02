@@ -19,7 +19,7 @@ import { stepDay, stripDays } from './days'
 import { Entry, type EntryActions } from './Entry'
 import { LogHeader } from './LogHeader'
 import { LogSummary } from './LogSummary'
-import { useDaysWithEntries, useLogDay } from './useLogData'
+import { type LogData, useDaysWithEntries, useLogDay } from './useLogData'
 import { WeekStrip } from './WeekStrip'
 
 /** Shows a day, or today with null (so the view follows midnight). */
@@ -47,6 +47,17 @@ function useDayKeys(day: string, today: string): void {
   }, [day, today])
 }
 
+/** Brings the entry a palette result landed on into view, once its day has loaded. */
+function useScrollToTarget(data: LogData): void {
+  // Keyed on the load, not the id, so landing on the same entry again scrolls again.
+  useEffect(() => {
+    if (data.target === null) return
+    document
+      .querySelector(`[data-testid="log-entry"][data-entry-id="${CSS.escape(data.target)}"]`)
+      ?.scrollIntoView({ block: 'center' })
+  }, [data])
+}
+
 /**
  * The daily log (UI_SPEC §6): a page per local day with the header, the week strip, the summary
  * tiles, the entries in time order, what was carried over from yesterday, and the composer
@@ -59,6 +70,7 @@ export function LogView() {
   const strip = stripDays(day, today)
   const marked = useDaysWithEntries(strip, data)
   useDayKeys(day, today)
+  useScrollToTarget(data)
 
   const entries = data.day === day ? data.entries : []
   const done = entries.filter((e) => e.kind === 'done').length

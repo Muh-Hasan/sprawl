@@ -5,7 +5,7 @@ import { SPRING } from '@/lib/motion'
 import { NOTE_COLOR_CLASSES } from '@/lib/noteColors'
 import { cn } from '@/lib/utils'
 import { useUiStore } from '@/stores/uiStore'
-import { openNoteResult } from '@/views/search/commands'
+import { openNoteResult } from '@/views/search/openResult'
 import { RowHighlight } from './Sidebar'
 import { usePinnedNotes, useRecentNotes } from './useSidebarData'
 
