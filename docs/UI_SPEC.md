@@ -358,17 +358,22 @@ Opened with Ctrl+K from anywhere (the note editor too; Ctrl+K again closes it) o
 
 - A shadcn `Dialog` holding the `Command` (cmdk) list: 640px wide (at most the window less 32px), 13vh from the top, 16px radius, `--card` with a `--border` hairline and `--shadow-palette`. The overlay is `--overlay` with a 2px backdrop blur.
 - **Opens** with a 200ms fade, a 98% scale and a 6px drop (ease-out); with reduce motion it just appears.
-- **Input row:** 60px tall, 20px side padding, 1px bottom border. `IconSearch` 20px muted, the input at 17px with the placeholder "Search notes, or type > for commands" in `--subtle-foreground`, and an `Esc` kbd on the right.
-- **List:** up to 460px (or 60vh) tall, scrolling, 8px padding. Groups **Notes**, then **Commands**, with headings in `text-2xs` 500 `--subtle-foreground` (12px side padding, 10px above, 6px below).
+- **Input row:** 60px tall, 20px side padding, 1px bottom border. `IconSearch` 20px muted, the input at 17px with the placeholder "Search notes, drawings and the log, or type > for commands" in `--subtle-foreground`, and an `Esc` kbd on the right.
+- **List:** up to 460px (or 60vh) tall, scrolling, 8px padding. Groups **Notes**, **Drawings**, **Log**, then **Commands** (a group with nothing in it doesn't show), with headings in `text-2xs` 500 `--subtle-foreground` (12px side padding, 10px above, 6px below).
 - **Rows:** 44px, 12px side padding, 10px radius, 12px gap, `text-base`. The selected row (keyboard or hover) gets `--muted`. The first result is selected after every keystroke.
-  - **Note:** a 12px swatch (4px radius) in the note's bright hue, the title in 500 (muted "Untitled" when empty), the first line of the body in `text-xs` subtle, truncated, and on the right in `text-2xs` subtle: "Overdue", "Due Fri", "Done", or where it lives ("Canvas", or "List" for a note with no card).
+  - **Note:** a 12px swatch (4px radius) in the note's bright hue, the title in 500 (muted "Untitled" when empty), the snippet in `text-xs` subtle, truncated (the first line of the body for a recent note), and on the right in `text-2xs` subtle: "Overdue", "Due Fri", "Done", or where it lives ("Canvas", or "List" for a note with no card).
+  - **Drawing:** a 16px muted `IconScribble` in the swatch's 20px slot, the title in 500 (muted "Untitled drawing" when empty), the snippet of the text drawn in it, and "Canvas" or "List" (no card) on the right.
+  - **Log entry:** a 16px muted `IconNotebook` in the same slot, the entry's snippet in `text-base` at 90% foreground, and when it was written on the right: "Today 14:05", "Yesterday 09:30", "28 Nov 16:00".
+  - **Matched words** in titles and snippets are `<mark>`s: `--foreground` on a 12% foreground tint, 3px radius. A snippet is the best stretch of the text around the matches, with "…" where it was cut.
   - **Command:** a 28px `--muted` tile (8px radius) with a 16px icon, the label, and its keys as `kbd`s on the right.
-- **What it finds:** with no query, the three open notes edited last, then every command. A query matches note titles (any part, up to eight notes, most recently edited first, done notes included) and commands (every word must start a word of the label or its keywords). `>` lists commands only. *later: phase-10 adds bodies, drawings and log entries, grouped, with highlighted snippets.*
+- **What it finds:** with no query, the three open notes edited last, then every command. A query runs `search.query` (ARCHITECTURE §5): notes (done ones too), drawings and manual log entries in which every word typed starts a word of the title or the text, case and accents aside, up to eight of each, title matches first, then the most recently edited. Commands match when every word starts a word of the label or its keywords. `>` lists commands only.
 - **Commands:** New note (Ctrl+N), New drawing (Ctrl+Shift+D, §7.3), Go to canvas / list / daily log (Ctrl+1 / 2 / 3), Collapse sidebar or Expand sidebar (Ctrl+\, also found by "toggle"), Zoom to fit (Shift+1), Show done notes or Hide done notes, Make text bigger / smaller (Ctrl+Shift+= / -), Reset text size (Ctrl+Shift+0), Keyboard shortcuts (`?`, also found by "help"; it opens the sheet, §12), Open settings (Ctrl+,).
   - New note makes a card in the middle of the canvas view, ready to type in (switching to the canvas first), or a list-only note when the List is showing.
   - Zoom to fit switches to the canvas first.
-- **Enter on a note** opens it in the panel. If it has a card on show, the canvas (switching to it if need be) selects the card and glides to center it in the space the panel leaves.
-- **Empty:** "No notes or commands match. Press Enter to create a note called “q”." (Enter does it, as New note does, with that title.) With `>`: "No commands match."
+- **Enter on a note** opens it in the panel. If it has a card on show, the canvas (switching to it if need be) selects the card and glides (240ms) to center it in the space the panel leaves.
+- **Enter on a drawing** opens it in the drawing editor on the canvas, placing its card in the middle of the view first if it has none (as a `[[link]]` to it does, §5.1). The panel closes.
+- **Enter on a log entry** closes the panel and opens the Daily log on that day, scrolled to the entry, which gets the one-time row highlight (DESIGN_SYSTEM §6).
+- **Empty:** "Nothing matches. Press Enter to create a note called “q”." (Enter does it, as New note does, with that title.) With `>`: "No commands match."
 - **Footer:** 40px, 1px top border, `text-2xs` subtle hints: `↑↓ move`, `Enter open`, `Esc close`, and "Type > for commands only" on the right.
 - **Focus:** after a result runs, focus stays where it put it (a new card's title). Esc gives focus back to what had it before.
 

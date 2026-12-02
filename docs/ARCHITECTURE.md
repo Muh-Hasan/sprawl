@@ -402,7 +402,8 @@ src/
       drawing/     DrawInPlace.tsx (the editor over the canvas), DrawingEditor.tsx + DrawingHeader.tsx +
                    scene.ts (lazy Excalidraw) + drawing.css, drawingLoader.ts, drawingSave.ts,
                    sceneFrame.ts (fitting the card to the drawing)
-      search/      CommandPalette.tsx
+      search/      CommandPalette.tsx, PaletteRows.tsx (note, drawing, log and command rows), commands.ts,
+                   paletteQuery.ts, useSearchResults.ts, openResult.ts (what Enter on a result does)
       settings/    SettingsView.tsx, SettingsLayout.tsx, useSettings.ts, VaultSection.tsx, NotificationsSection.tsx,
                    CaptureSection.tsx (Quick capture and System)
       onboarding/  ChooseVault.tsx
