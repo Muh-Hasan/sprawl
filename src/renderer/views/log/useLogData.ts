@@ -10,11 +10,23 @@ export interface LogData {
   carried: NoteSummary[]
   /** How many days in a row have entries, ending on this day. */
   streak: number
-  /** Entries that weren't there the last time this day loaded: they get the row highlight. */
+  /**
+   * Entries that weren't there the last time this day loaded, and the one a palette result
+   * landed on: they get the row highlight.
+   */
   fresh: ReadonlySet<string>
+  /** The entry a palette result landed on, for the view to scroll to. */
+  target: string | null
 }
 
-const EMPTY: LogData = { day: null, entries: [], carried: [], streak: 0, fresh: new Set() }
+const EMPTY: LogData = {
+  day: null,
+  entries: [],
+  carried: [],
+  streak: 0,
+  fresh: new Set(),
+  target: null,
+}
 
 /**
  * A day's entries, carried-over notes and streak, refetched when the day changes, when the log changes
@@ -37,7 +49,13 @@ export function useLogDay(day: string): { data: LogData; reload: () => void } {
         const ids = new Set(log.entries.map((e) => e.id))
         const fresh = new Set(before ? [...ids].filter((id) => !before.has(id)) : [])
         seen.current.set(day, ids)
-        setData({ day, entries: log.entries, carried, streak, fresh })
+        const store = useLogStore.getState()
+        const target = store.target !== null && ids.has(store.target) ? store.target : null
+        if (target !== null) {
+          fresh.add(target)
+          store.clearTarget()
+        }
+        setData({ day, entries: log.entries, carried, streak, fresh, target })
       },
     )
     return () => {
