@@ -15,16 +15,16 @@ A running log of the build, one phase per session (see `PHASES.md`). Read this f
 | 7 — Attachments, images and links | ✅ Done | 2026-11-29 |
 | 8 — Drawings on the canvas (Excalidraw) | ✅ Done (PRs #31, #32 and #34) | 2026-11-29 |
 | 9 — Linking | ✅ Done, in review (PR #35 and `feat/note-links`) | 2026-11-30 |
-| 10 — Search and command palette | 🚧 In progress (`feat/search-index`) | 2026-12-01 |
+| 10 — Search and command palette | ✅ Done, in review (PRs #38, #39 and two more) | 2026-12-04 |
 | 11–12 | Not started | |
 
 ---
 
-## Phase 10 — Search and command palette 🚧
+## Phase 10 — Search and command palette ✅
 
-**Branches:** one PR per feature: `feat/search-index` (the index and `search.query`), then the palette's full-text results, `>` commands, and the remaining shortcuts with their tooltips.
+**Branches:** four PRs: `feat/search-index` (PR #38), `feat/palette-search` (PR #39), `feat/palette-today-command` and `feat/new-note-from-any-view`, the last stacked on the one before.
 
-### Built so far
+### Built
 - **The search index** (`feat/search-index`): migration `0002_search_index.sql` rebuilds `search_index` (indexed `kind`, prefix indexes, title-weighted bm25) with views for what each kind indexes and triggers on notes, note links, drawings and log entries, so every write path (the services, `canvas.apply`, capture, copies, renames, purge) keeps it in step in its own transaction. A backfill indexes an existing vault. Deleted notes and drawings leave the index and come back on restore.
 - **`search.query`** (`services/search.ts`, `services/searchText.ts`): grouped notes, drawings and log entries, every word a prefix, with marked titles and snippets made in JS; zod-checked over IPC.
 - **Tests:** index upkeep on create, update, delete, restore and purge for each kind, the migration backfill, query building (prefixes, escaping, accents), ranking, snippets, and the speed test with 5,000 notes.
@@ -32,11 +32,27 @@ A running log of the build, one phase per session (see `PHASES.md`). Read this f
 - **Tests:** `search.spec.ts` (a note by a body word with the canvas glide, a drawing by its text, a log entry on its day, group order and `>`), unit tests for the palette's helpers and `logStore.landOn`.
 - **`>` commands** (`feat/palette-today-command`): the commands shipped with the design refresh; "Go to daily log" became **Go to today's log**, which opens the log on today even when it was left on another day (a search result or ← moves it). Export vault comes with export.
 - **Tests:** unit tests for the command list (labels that follow state, matching, today's log) and a step in `palette.spec.ts`.
+- **The remaining shortcuts** (`feat/new-note-from-any-view`): every PRODUCT §4 shortcut already worked except Ctrl+N, which was a canvas key. It now makes a note from any view like the sidebar's New note (a card in the middle of the canvas, or a note with no card in List), but not while a drawing, the palette or the sheet is open. The List header's New note and New drawing buttons got tooltips with their keys, the last buttons with a shortcut but no tooltip.
+- **Tests:** `shortcuts.spec.ts` (the app-wide keys from every view, Ctrl+N from each view and its blocks, the canvas keys, the log's day keys, and nothing firing while typing in a card title, the List filter or the log composer); a unit test that no app-wide shortcut is also a canvas one.
+
+### Exit check
+- ✅ Search speed with 5,000 notes: 8 ms for one letter, 10 ms for a common two-letter prefix, 15 ms for three common words, under 3 ms for rarer words, against a 50 ms budget (in the `feat(db)` index commit's message).
+- ✅ `npm run check` is green: typecheck, lint, 622 unit tests and 132 e2e tests. One e2e was flaky and passed on retry: the Image tool test in `attachments.spec.ts`, which this work doesn't touch.
+
+### "It should" (checked by automation and screenshots)
+- ✅ Press Ctrl+K, type a word from any note, sketch or log entry, and land right on it (`search.spec.ts`: a note by a body word, a drawing by its text, a log entry on its day).
+- ✅ The canvas flies over to the card (`search.spec.ts` checks the 240ms glide centers it).
+- ⏳ **`tests/MANUAL.md`, phase 10:** search and shortcuts by hand in `npm run dev`.
 
 ### Decisions and findings (the docs are updated)
 - FTS5's `snippet()` and `highlight()` expand the query's prefixes again for every row (about 12 ms for a common 4-letter prefix at 5,000 notes), so the snippet and marks are made in JS from the indexed text.
 - bm25 normalizes by the whole row's length, so a body edit moves a title match a little. Ties go to the row indexed last, which is the most recently edited text.
 - A reindex deletes by `kind` and `ref_id`, which FTS5 can only scan (about 2–3 ms per write at 5,000 notes). Writes are debounced, so this is accepted.
+- Ctrl+N fires while typing, like the other Ctrl shortcuts in the sheet's "Everywhere" group; only single keys and the canvas's editing keys (Delete, Ctrl+A, Ctrl+D, Ctrl+Z) wait until nothing is typed.
+
+### Open / carried forward
+- Export vault joins the palette's commands with phase 11's export.
+- The `[[` picker still uses `refs.targets`; it could rank with `search.query` later.
 
 ---
 

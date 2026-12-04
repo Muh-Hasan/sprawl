@@ -47,6 +47,12 @@ export const SIDEBAR_SHORTCUT: Shortcut = { codes: ['Backslash'], ctrl: true }
  */
 export const NEW_DRAWING_SHORTCUT: Shortcut = { codes: ['KeyD'], ctrl: true, shift: true }
 
+/**
+ * A new note from any view (PRODUCT §4): at the middle of the canvas, or a list note in List. It
+ * works while typing too, but not while a drawing is open or the palette or sheet is.
+ */
+export const NEW_NOTE_SHORTCUT: Shortcut = { codes: ['KeyN'], ctrl: true }
+
 /** The command palette (PRODUCT §3.6). It works everywhere, even in the note editor. */
 export const PALETTE_SHORTCUT: Shortcut = { codes: ['KeyK'], ctrl: true }
 
@@ -120,7 +126,6 @@ export const CANVAS_SHORTCUTS = {
   toolDrawing: key('KeyD'),
   toolImage: key('KeyI'),
   toolLink: key('KeyL'),
-  newNote: { codes: ['KeyN'], ctrl: true },
   undo: { codes: ['KeyZ'], ctrl: true },
   redo: { codes: ['KeyZ'], ctrl: true, shift: true },
   selectAll: { codes: ['KeyA'], ctrl: true },

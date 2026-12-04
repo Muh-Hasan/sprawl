@@ -4,11 +4,13 @@ import {
   matchesShortcut,
   NAV_SHORTCUTS,
   NEW_DRAWING_SHORTCUT,
+  NEW_NOTE_SHORTCUT,
   PALETTE_SHORTCUT,
   SIDEBAR_SHORTCUT,
 } from '@/lib/shortcuts'
 import { useDrawingStore } from '@/stores/drawingStore'
 import { newDrawing } from '@/views/canvas/drawings'
+import { newNote } from '@/views/search/commands'
 import { cn } from '@/lib/utils'
 import { useSidebarStore } from '@/stores/sidebarStore'
 import { useUiStore, type View } from '@/stores/uiStore'
@@ -30,8 +32,9 @@ const VIEW_COMPONENTS: Record<View, React.ComponentType> = {
 }
 
 /**
- * Ctrl+1/2/3 and Ctrl+, switch views, Ctrl+\ collapses or expands the sidebar, and Ctrl+Shift+D
- * makes a drawing (PRODUCT §4). They aren't typed characters, so they work anywhere.
+ * Ctrl+1/2/3 and Ctrl+, switch views, Ctrl+\ collapses or expands the sidebar, and Ctrl+N and
+ * Ctrl+Shift+D make a note and a drawing (PRODUCT §4). They aren't typed characters, so they work
+ * anywhere, but nothing new is made while a drawing is open.
  */
 function useNavShortcuts(): void {
   const setView = useUiStore((s) => s.setView)
@@ -40,6 +43,14 @@ function useNavShortcuts(): void {
       if (matchesShortcut(e, SIDEBAR_SHORTCUT)) {
         e.preventDefault()
         if (!e.repeat) useSidebarStore.getState().toggle()
+        return
+      }
+      if (matchesShortcut(e, NEW_NOTE_SHORTCUT)) {
+        e.preventDefault()
+        // The palette and the sheet sit over the app: the note would be made out of sight.
+        const { paletteOpen, shortcutsOpen } = useUiStore.getState()
+        const blocked = paletteOpen || shortcutsOpen || useDrawingStore.getState().editing !== null
+        if (!e.repeat && !blocked) newNote()
         return
       }
       if (matchesShortcut(e, NEW_DRAWING_SHORTCUT)) {

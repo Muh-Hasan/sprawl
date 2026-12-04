@@ -3,6 +3,8 @@ import {
   CANVAS_SHORTCUTS,
   matchesShortcut,
   NAV_SHORTCUTS,
+  NEW_DRAWING_SHORTCUT,
+  NEW_NOTE_SHORTCUT,
   labelToHint,
   PALETTE_SHORTCUT,
   SHEET_SHORTCUT,
@@ -11,6 +13,7 @@ import {
   shortcutLabel,
   SIDEBAR_SHORTCUT,
   TEXT_SIZE_SHORTCUTS,
+  type Shortcut,
 } from '../../../../src/renderer/lib/shortcuts'
 import { shortcutGroups } from '../../../../src/renderer/views/help/shortcutGroups'
 
@@ -95,6 +98,35 @@ describe('canvas shortcuts', () => {
     expect(shortcutLabel(CANVAS_SHORTCUTS.zoomOut)).toBe('Ctrl+-')
     expect(shortcutLabel(CANVAS_SHORTCUTS.zoomReset)).toBe('Ctrl+0')
     expect(shortcutLabel(CANVAS_SHORTCUTS.toolHand)).toBe('H')
+  })
+})
+
+describe('app-wide shortcuts', () => {
+  const appWide = [
+    ...Object.values(NAV_SHORTCUTS),
+    ...Object.values(TEXT_SIZE_SHORTCUTS),
+    SIDEBAR_SHORTCUT,
+    NEW_NOTE_SHORTCUT,
+    NEW_DRAWING_SHORTCUT,
+    PALETTE_SHORTCUT,
+    SHEET_SHORTCUT,
+  ]
+  const same = (a: Shortcut, b: Shortcut) =>
+    a.codes.some((c) => b.codes.includes(c)) &&
+    Boolean(a.ctrl) === Boolean(b.ctrl) &&
+    Boolean(a.shift) === Boolean(b.shift) &&
+    Boolean(a.alt) === Boolean(b.alt)
+
+  it('make a new note with Ctrl+N', () => {
+    expect(matchesShortcut(key('KeyN', { ctrl: true }), NEW_NOTE_SHORTCUT)).toBe(true)
+    expect(matchesShortcut(key('KeyN'), NEW_NOTE_SHORTCUT)).toBe(false)
+    expect(shortcutLabel(NEW_NOTE_SHORTCUT)).toBe('Ctrl+N')
+  })
+
+  it('never share keys with the canvas, so one press never does two things', () => {
+    for (const s of appWide)
+      for (const c of Object.values(CANVAS_SHORTCUTS))
+        expect(same(s, c), shortcutLabel(s)).toBe(false)
   })
 })
 

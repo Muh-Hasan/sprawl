@@ -1,5 +1,7 @@
 import { IconPlus } from '@tabler/icons-react'
+import { HintTooltip } from '@/components/HintTooltip'
 import { Button } from '@/components/ui/button'
+import { NEW_DRAWING_SHORTCUT, NEW_NOTE_SHORTCUT, shortcutLabel } from '@/lib/shortcuts'
 import { cn } from '@/lib/utils'
 import { useDrawingListStore } from '@/stores/drawingListStore'
 import { useListStore, type ListKind } from '@/stores/listStore'
@@ -56,25 +58,29 @@ export function ListHeader({ count }: { count: number | null }) {
         />
       </div>
       {kind === 'notes' ? (
-        <Button
-          data-testid="list-new-note"
-          variant="secondary"
-          className="ml-auto"
-          onClick={() => void createListNote()}
-        >
-          <IconPlus stroke={2} aria-hidden />
-          New note
-        </Button>
+        <HintTooltip label="New note" shortcut={shortcutLabel(NEW_NOTE_SHORTCUT)}>
+          <Button
+            data-testid="list-new-note"
+            variant="secondary"
+            className="ml-auto"
+            onClick={() => void createListNote()}
+          >
+            <IconPlus stroke={2} aria-hidden />
+            New note
+          </Button>
+        </HintTooltip>
       ) : (
-        <Button
-          data-testid="list-new-drawing"
-          variant="secondary"
-          className="ml-auto"
-          onClick={newDrawing}
-        >
-          <IconPlus stroke={2} aria-hidden />
-          New drawing
-        </Button>
+        <HintTooltip label="New drawing" shortcut={shortcutLabel(NEW_DRAWING_SHORTCUT)}>
+          <Button
+            data-testid="list-new-drawing"
+            variant="secondary"
+            className="ml-auto"
+            onClick={newDrawing}
+          >
+            <IconPlus stroke={2} aria-hidden />
+            New drawing
+          </Button>
+        </HintTooltip>
       )}
     </div>
   )

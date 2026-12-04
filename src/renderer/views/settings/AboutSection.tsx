@@ -2,9 +2,9 @@ import markGradient from '@/assets/brand/sprawl-mark-gradient.svg'
 import { ShortcutKbd } from '@/components/ShortcutKbd'
 import { Button } from '@/components/ui/button'
 import {
-  CANVAS_SHORTCUTS,
   NAV_SHORTCUTS,
   NEW_DRAWING_SHORTCUT,
+  NEW_NOTE_SHORTCUT,
   PALETTE_SHORTCUT,
   shortcutKeys,
   SIDEBAR_SHORTCUT,
@@ -19,7 +19,7 @@ const REPO_URL = 'https://github.com/Muh-Hasan/sprawl'
 /** The shortcuts that work in every view (PRODUCT §4), as rows of keys. */
 const APP_SHORTCUTS = [
   { id: 'palette', label: 'Search and commands', keys: shortcutKeys(PALETTE_SHORTCUT) },
-  { id: 'new-note', label: 'New note', keys: shortcutKeys(CANVAS_SHORTCUTS.newNote) },
+  { id: 'new-note', label: 'New note', keys: shortcutKeys(NEW_NOTE_SHORTCUT) },
   { id: 'new-drawing', label: 'New drawing', keys: shortcutKeys(NEW_DRAWING_SHORTCUT) },
   { id: 'canvas', label: 'Go to Canvas', keys: shortcutKeys(NAV_SHORTCUTS.canvas) },
   { id: 'list', label: 'Go to List', keys: shortcutKeys(NAV_SHORTCUTS.list) },

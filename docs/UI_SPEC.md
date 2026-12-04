@@ -254,7 +254,7 @@ Items in order: Open (`IconArrowsDiagonal`, Enter) · Mark done (`IconCheck`, Ct
 ## 5b. List view
 
 - `--background` page. The content column is max 880px wide and centered, with 40px side padding and 36px above the header.
-- **Header row:** the title "List" (`text-title`), then 24px on, the Notes / Drawings switch: tabs 34px tall, radius 9, `text-base` 500, the selected one on `--muted`. The Notes tab carries the current tab's count in `text-xs` subtle ("24 open", "5 due", "12 done" or "40 notes"; testid `list-count`), and Drawings the number of drawings (§7). On the right is a "New note" button (secondary, `IconPlus`), or "New drawing" on the Drawings side.
+- **Header row:** the title "List" (`text-title`), then 24px on, the Notes / Drawings switch: tabs 34px tall, radius 9, `text-base` 500, the selected one on `--muted`. The Notes tab carries the current tab's count in `text-xs` subtle ("24 open", "5 due", "12 done" or "40 notes"; testid `list-count`), and Drawings the number of drawings (§7). On the right is a "New note" button (secondary, `IconPlus`), or "New drawing" on the Drawings side, each with a tooltip naming its shortcut (Ctrl N, Ctrl Shift D).
 - **Filter bar** (20px below the header; it wraps when the column is too narrow, such as with the note panel open):
   - Left: the tabs (Open · Due · Done · All) in a bordered track (`--card`, 1px `--border`, radius 11, 3px padding). Each tab is 32px, `text-sm` 500, with the selected one on `--muted`, and shows how many notes it holds after its label in `text-2xs` (with the color and title filter applied).
   - Then six color swatch dots (14px circles). Selected dots get a 2px `--foreground` ring, and with none selected all colors show.

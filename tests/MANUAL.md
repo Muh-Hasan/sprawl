@@ -4,6 +4,14 @@ Things automation can't cover (ARCHITECTURE §10.4). Windows only. Each phase th
 
 <!-- Phase 12 adds the installer and high-DPI sections. -->
 
+## Phase 10 — search and shortcuts
+
+Run from `npm run dev`.
+
+- [ ] Press Ctrl+K and type a word from a note's body, a drawing's text and a log entry: each shows in its group with the word marked. Enter on the note glides the canvas to its card; the drawing opens; the log entry's day opens with the row highlighted.
+- [ ] Press Ctrl+N in Canvas, List, Daily log and Settings: a new note each time, ready to type in. Hover List's New note and New drawing: the tooltips name Ctrl N and Ctrl Shift D.
+- [ ] Press `?` and try a few rows of the sheet. Type `?`, V or Delete in a note, the List filter and the log composer: they're just text.
+
 ## Phase 9 — linking
 
 Run from `npm run dev`.

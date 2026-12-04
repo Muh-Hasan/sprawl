@@ -2,6 +2,7 @@ import {
   CANVAS_SHORTCUTS,
   NAV_SHORTCUTS,
   NEW_DRAWING_SHORTCUT,
+  NEW_NOTE_SHORTCUT,
   PALETTE_SHORTCUT,
   PANEL_SHORTCUTS,
   SHEET_SHORTCUT,
@@ -37,7 +38,7 @@ export function shortcutGroups(captureShortcut: string | null): ShortcutGroup[] 
       title: 'Everywhere',
       rows: [
         { id: 'palette', label: 'Search and commands', keys: keys(PALETTE_SHORTCUT) },
-        { id: 'new-note', label: 'New note', keys: keys(CANVAS_SHORTCUTS.newNote) },
+        { id: 'new-note', label: 'New note', keys: keys(NEW_NOTE_SHORTCUT) },
         { id: 'new-drawing', label: 'New drawing', keys: keys(NEW_DRAWING_SHORTCUT) },
         {
           id: 'capture',
