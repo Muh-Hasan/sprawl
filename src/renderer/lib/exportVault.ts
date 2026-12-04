@@ -25,3 +25,27 @@ export async function exportVault(): Promise<void> {
     },
   })
 }
+
+/**
+ * Export as markdown for one note, from the panel's ⋯ menu: the pending edits go first, main
+ * asks where, and a toast offers to show the file.
+ */
+export async function exportNote(id: string): Promise<void> {
+  let file: string | null
+  try {
+    file = await window.sprawl.vault.exportNote(id)
+  } catch (err) {
+    console.warn('[export] note failed', err)
+    toast.error("Couldn't export the note")
+    return
+  }
+  if (!file) return // cancelled
+  showToast('Exported the note', {
+    icon: IconFileExport,
+    action: {
+      label: 'Show in folder',
+      testId: 'toast-show-file',
+      run: () => void window.sprawl.vault.reveal(file),
+    },
+  })
+}

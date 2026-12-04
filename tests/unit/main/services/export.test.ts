@@ -188,6 +188,45 @@ describe('markdown export', () => {
   })
 })
 
+describe('single note export', () => {
+  it('writes the note as the vault export does, with its files beside it', async () => {
+    seed()
+    const file = join(out, 'My homepage.md')
+    expect(await exporter.exportNote('home', file)).toBe(file)
+
+    const vaultCopy = read(await exporter.exportVault(vault), 'notes', 'homepage-redo.md')
+    const note = read(file)
+    // Only the image link differs: it points into the folder beside the file.
+    expect(note).toBe(
+      vaultCopy.replace(
+        '](../attachments/2026/11/img1-wireframe-sketch.png)',
+        '](<My homepage-files/img1-wireframe-sketch.png>)',
+      ),
+    )
+    expect(readdirSync(out).sort()).toEqual(['My homepage-files', 'My homepage.md'])
+    expect(readFileSync(join(out, 'My homepage-files', 'img1-wireframe-sketch.png'))).toEqual(
+      Buffer.from(PNG),
+    )
+  })
+
+  it('writes no files folder for a note without files', async () => {
+    notes.create({ id: 'a', title: 'Plain', color: 'stone' })
+    await exporter.exportNote('a', join(out, 'plain.md'))
+    expect(readdirSync(out)).toEqual(['plain.md'])
+    expect(read(out, 'plain.md')).toContain('\n# Plain\n')
+  })
+
+  it("refuses a deleted note, and suggests the title's slug as the file name", async () => {
+    notes.create({ id: 'a', title: 'Q4 planning!', color: 'stone' })
+    notes.create({ id: 'b', title: '', color: 'stone' })
+    expect(exporter.noteFileName('a')).toBe('q4-planning.md')
+    expect(exporter.noteFileName('b')).toBe('untitled.md')
+    notes.remove('a')
+    await expect(exporter.exportNote('a', join(out, 'a.md'))).rejects.toThrow('missing note')
+    expect(readdirSync(out)).toEqual([])
+  })
+})
+
 describe('export file names', () => {
   it('slugifies titles and numbers repeats', () => {
     const names = new Names('untitled')

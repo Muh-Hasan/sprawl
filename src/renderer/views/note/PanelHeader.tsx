@@ -6,6 +6,7 @@ import {
   IconArrowsDiagonalMinimize2,
   IconCopy,
   IconDots,
+  IconFileExport,
   IconPin,
   IconPinnedOff,
   IconTrash,
@@ -18,6 +19,7 @@ import { DropdownMenuContent, DropdownMenuItem } from '@/components/Menu'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { exportNote } from '@/lib/exportVault'
 import { NOTE_COLOR_CLASSES } from '@/lib/noteColors'
 import { PANEL_SHORTCUTS, shortcutLabel } from '@/lib/shortcuts'
 import { cn } from '@/lib/utils'
@@ -47,7 +49,6 @@ function selectCard(noteId: string): boolean {
  * breadcrumb (where the note lives, then its title) on the left; Mark done, full page, the ⋯
  * menu and close on the right. On the full page it spans the window's top, so it's the drag
  * region there and keeps clear of the caption buttons, and it has no close button.
- * later: phase-11 adds Export as markdown to the menu.
  */
 export function PanelHeader() {
   const note = useNoteStore((s) => s.note)
@@ -61,6 +62,11 @@ export function PanelHeader() {
     if (!selectCard(note.id)) return void duplicateNote(note.id)
     duplicateSelection()
     openSelectedNote()
+  }
+  const exportMarkdown = (): void => {
+    // The export reads the saved note, so the last keystrokes go in first.
+    useNoteStore.getState().flush()
+    void exportNote(note.id)
   }
   const remove = (): void => {
     if (selectCard(note.id)) deleteSelection()
@@ -132,6 +138,10 @@ export function PanelHeader() {
           <DropdownMenuItem data-testid="note-panel-duplicate" onSelect={duplicate}>
             <IconCopy stroke={1.75} />
             Duplicate
+          </DropdownMenuItem>
+          <DropdownMenuItem data-testid="note-panel-export" onSelect={exportMarkdown}>
+            <IconFileExport stroke={1.75} />
+            Export as markdown
           </DropdownMenuItem>
           <DropdownMenuItem data-testid="note-panel-delete" variant="destructive" onSelect={remove}>
             <IconTrash stroke={1.75} />

@@ -1,7 +1,7 @@
-import { resolve } from 'node:path'
-import { BrowserWindow, dialog } from 'electron'
+import { join, resolve } from 'node:path'
+import { app, BrowserWindow, dialog } from 'electron'
 import { IPC } from '@shared/api'
-import { revealInput } from '@shared/schemas'
+import { noteIdInput, revealInput } from '@shared/schemas'
 import type { ExportService } from '../services/export/vaultExport'
 import type { VaultService } from '../services/vault'
 import { handle, noInput } from './register'
@@ -9,16 +9,16 @@ import { handle, noInput } from './register'
 export interface VaultIpcDeps {
   vault: VaultService
   exporter: ExportService
-  /** Opens a folder in Explorer; E2E records it instead. */
-  openFolder: (path: string) => void
+  /** Opens a folder in Explorer, or shows a file selected in its folder; E2E records it. */
+  reveal: (path: string, kind: 'folder' | 'file') => void
 }
 
 /** Export (and, later, backup): the `vault` namespace (ARCHITECTURE §5). */
-export function registerVaultIpc({ vault, exporter, openFolder }: VaultIpcDeps): void {
-  /** What Sprawl wrote this session: the only folders `reveal` opens. */
-  const written = new Set<string>()
+export function registerVaultIpc({ vault, exporter, reveal }: VaultIpcDeps): void {
+  /** What Sprawl exported this session: the only paths `reveal` shows. */
+  const written = new Map<string, 'folder' | 'file'>()
 
-  // The user picks the folder in a native dialog, so main writes only where they chose.
+  // The user picks the place in a native dialog, so main writes only where they chose.
   handle(IPC.vault.exportMarkdown, noInput, async (_input, event) => {
     const parent = BrowserWindow.fromWebContents(event.sender)
     const options: Electron.OpenDialogOptions = {
@@ -32,12 +32,30 @@ export function registerVaultIpc({ vault, exporter, openFolder }: VaultIpcDeps):
     const dir = result.canceled ? undefined : result.filePaths[0]
     if (!dir) return null
     const folder = await exporter.exportVault(dir)
-    written.add(resolve(folder))
+    written.set(resolve(folder), 'folder')
     return folder
   })
 
+  handle(IPC.vault.exportNote, noteIdInput, async (id, event) => {
+    const parent = BrowserWindow.fromWebContents(event.sender)
+    const options: Electron.SaveDialogOptions = {
+      title: 'Export note as markdown',
+      defaultPath: join(app.getPath('documents'), exporter.noteFileName(id)),
+      filters: [{ name: 'Markdown', extensions: ['md'] }],
+      properties: ['showOverwriteConfirmation'],
+    }
+    const result = parent
+      ? await dialog.showSaveDialog(parent, options)
+      : await dialog.showSaveDialog(options)
+    if (result.canceled || !result.filePath) return null
+    const file = await exporter.exportNote(id, result.filePath)
+    written.set(resolve(file), 'file')
+    return file
+  })
+
   handle(IPC.vault.reveal, revealInput, (path) => {
-    if (!written.has(resolve(path))) throw new Error('Sprawl only opens folders it wrote')
-    openFolder(path)
+    const kind = written.get(resolve(path))
+    if (!kind) throw new Error('Sprawl only shows what it exported')
+    reveal(path, kind)
   })
 }

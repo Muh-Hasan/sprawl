@@ -425,8 +425,8 @@ Artboard: `MenusToasts`.
   - Note deletes don't confirm, because the "Deleted · Undo" toast covers them.
 - **Toasts** (Sonner, bottom center 88px up so they clear the canvas toolbar and the log composer, 4 seconds): 380px wide and 48px tall, `--popover` with a `--border` hairline, radius 12, `--shadow-popover`, 14px left and 8px right padding, 10px gaps. Each has an 18px icon, the message in `text-sm`, and an **Undo** button (32px ghost, 600) where it applies (testid `toast-undo`).
   - "Marked done · Undo" (`IconCheck` in `--foreground`), "Deleted · Undo" (`IconTrash`), "Duplicated" (`IconCopy`), "Pinned to the sidebar" / "Unpinned from the sidebar" (`IconPin` / `IconPinnedOff`), "Copy some text first, then paste it here" (`IconClipboardText`), "Test notification sent" (`IconBell`). Icons are `--muted-foreground` unless noted.
-  - "Exported your notes" (`IconFileExport`) has a **Show folder** button in Undo's place (testid `toast-show-folder`), which opens the export in Explorer.
-  - "Couldn't save. Retrying…" and "Couldn't export your notes" are error toasts with `IconAlertTriangle` in `--destructive`, the only color a toast uses.
+  - "Exported your notes" (`IconFileExport`) has a **Show folder** button in Undo's place (testid `toast-show-folder`), which opens the export in Explorer. "Exported the note" (the panel's Export as markdown) has **Show in folder** instead (testid `toast-show-file`), which selects the `.md` in Explorer.
+  - "Couldn't save. Retrying…", "Couldn't export your notes" and "Couldn't export the note" are error toasts with `IconAlertTriangle` in `--destructive`, the only color a toast uses.
   - *later: phase-11 adds "Saved backup".*
 - **Tooltips** name the action and its key on every icon button (DESIGN_SYSTEM §7).
 

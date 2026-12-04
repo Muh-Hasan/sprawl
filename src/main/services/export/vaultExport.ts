@@ -1,19 +1,14 @@
 import { existsSync } from 'node:fs'
 import { copyFile, mkdir, rename, rm, writeFile } from 'node:fs/promises'
-import { dirname, join } from 'node:path'
+import { basename, dirname, extname, join } from 'node:path'
 import { dayKey } from '@shared/due'
 import { parseAttachmentUrl } from '@shared/attachments'
 import type { RefKind } from '@shared/types'
 import type { DbHandle } from '../../db/client'
 import { insideVault, slugify } from '../files'
-import {
-  excalidrawDocument,
-  logDocument,
-  noteDocument,
-  type LogLine,
-  type NoteForExport,
-} from './documents'
+import { excalidrawDocument, logDocument, noteDocument } from './documents'
 import type { MarkdownContext } from './markdown'
+import { readNoteSnapshot, readSnapshot, type Lookups, type Snapshot } from './snapshot'
 
 export interface ExportDeps {
   db: () => DbHandle | null
@@ -54,6 +49,44 @@ export class ExportService {
     }
   }
 
+  /** The file name a note's export suggests: its title, slugified as in a vault export. */
+  noteFileName(id: string): string {
+    const row = this.handle().sqlite.prepare('SELECT title FROM notes WHERE id = ?').get(id) as
+      { title: string } | undefined
+    return `${slugify(row?.title ?? '', 'untitled')}.md`
+  }
+
+  /**
+   * Exports one note as `file` (a `.md` the user named in the save dialog). Its images and
+   * files are copied into `<name>-files/` beside it, and its links point there, so the note
+   * reads the same wherever the pair is moved. Returns `file`.
+   */
+  async exportNote(id: string, file: string): Promise<string> {
+    const { sqlite } = this.handle()
+    const root = this.deps.root()
+    if (!root) throw new Error('No vault is open')
+    const { note, ...lookups } = sqlite.transaction(() => readNoteSnapshot(sqlite, id))()
+    if (!note) throw new Error(`missing note ${id}`)
+
+    const folder = `${basename(file, extname(file))}-files`
+    const used = new Map<string, string>() // attachment id → vault path
+    const ctx = markdownContext(lookups, (attachmentId, rel) => {
+      used.set(attachmentId, rel)
+      return `${folder}/${rel.split('/').pop()}`
+    })
+    const text = noteDocument(note, ctx)
+
+    for (const rel of used.values()) {
+      const from = insideVault(root, rel)
+      if (!from || !existsSync(from)) continue
+      const to = join(dirname(file), folder, rel.split('/').pop()!)
+      await mkdir(dirname(to), { recursive: true })
+      await copyFile(from, to)
+    }
+    await writeFile(file, text, 'utf8')
+    return file
+  }
+
   private async run(parent: string): Promise<string> {
     const { sqlite } = this.handle()
     const root = this.deps.root()
@@ -74,15 +107,7 @@ export class ExportService {
   }
 
   private async write(dir: string, root: string, s: Snapshot): Promise<void> {
-    const ctx: MarkdownContext = {
-      refTitle: (kind: RefKind, id: string) => s.titles.get(`${kind}:${id}`) ?? null,
-      fileUrl: (url) => {
-        const id = parseAttachmentUrl(url)
-        if (id === null) return url
-        const rel = s.attachments.get(id)
-        return rel ? `../${rel}` : url
-      },
-    }
+    const ctx = markdownContext(s, (_id, rel) => `../${rel}`)
 
     await mkdir(join(dir, 'notes'), { recursive: true })
     const noteNames = new Names('untitled')
@@ -122,6 +147,24 @@ export class ExportService {
   }
 }
 
+/**
+ * How a body's links read in an export: `[[links]]` by the target's title, and a vault
+ * file by `place(id, vaultPath)`. Other URLs (and files no longer known) stay as they are.
+ */
+function markdownContext(
+  lookups: Lookups,
+  place: (id: string, rel: string) => string,
+): MarkdownContext {
+  return {
+    refTitle: (kind: RefKind, id: string) => lookups.titles.get(`${kind}:${id}`) ?? null,
+    fileUrl: (url) => {
+      const id = parseAttachmentUrl(url)
+      const rel = id === null ? undefined : lookups.attachments.get(id)
+      return id === null || rel === undefined ? url : place(id, rel)
+    },
+  }
+}
+
 /** `name`, or `name-2`, `name-3`… when a folder of that name is already in `parent`. */
 function freeFolder(parent: string, name: string): string {
   for (let n = 1; ; n++) {
@@ -143,110 +186,4 @@ export class Names {
     this.used.add(name)
     return name
   }
-}
-
-interface Snapshot {
-  notes: NoteForExport[]
-  drawings: { title: string; sceneJson: string; thumb: Buffer | null }[]
-  /** Each day's entries, in day and time order. */
-  log: Map<string, LogLine[]>
-  /** Attachment id → its path in the vault (and in the export). */
-  attachments: Map<string, string>
-  /** `kind:id` → title, deleted targets included, for `[[links]]`. */
-  titles: Map<string, string>
-}
-
-function readSnapshot(sqlite: DbHandle['sqlite']): Snapshot {
-  const links = new Map<string, { url: string; label: string | null }[]>()
-  const linkRows = sqlite
-    .prepare('SELECT note_id, url, label FROM note_links ORDER BY note_id, position')
-    .all() as { note_id: string; url: string; label: string | null }[]
-  for (const row of linkRows) {
-    const list = links.get(row.note_id) ?? []
-    list.push({ url: row.url, label: row.label })
-    links.set(row.note_id, list)
-  }
-
-  const notes = (
-    sqlite
-      .prepare(
-        `SELECT id, title, body_json, color, due_day, due_time, remind, done_at, created_at,
-                updated_at
-         FROM notes WHERE deleted_at IS NULL ORDER BY created_at, id`,
-      )
-      .all() as NoteRow[]
-  ).map((r): NoteForExport => ({
-    id: r.id,
-    title: r.title,
-    bodyJson: r.body_json,
-    color: r.color,
-    dueDay: r.due_day,
-    dueTime: r.due_time,
-    remind: r.remind,
-    doneAt: r.done_at,
-    createdAt: r.created_at,
-    updatedAt: r.updated_at,
-    links: links.get(r.id) ?? [],
-  }))
-
-  const drawings = (
-    sqlite
-      .prepare(
-        `SELECT title, scene_json, thumb_png FROM drawings
-         WHERE deleted_at IS NULL ORDER BY created_at, id`,
-      )
-      .all() as { title: string; scene_json: string; thumb_png: Buffer | null }[]
-  ).map((r) => ({ title: r.title, sceneJson: r.scene_json, thumb: r.thumb_png }))
-
-  const log = new Map<string, LogLine[]>()
-  const logRows = sqlite
-    .prepare(
-      `SELECT e.day, e.at, e.kind, e.text, n.title AS note_title
-       FROM log_entries e
-       LEFT JOIN notes n ON n.id = e.note_id AND n.deleted_at IS NULL
-       ORDER BY e.day, e.at, e.created_at`,
-    )
-    .all() as { day: string; at: number; kind: string; text: string; note_title: string | null }[]
-  for (const row of logRows) {
-    const list = log.get(row.day) ?? []
-    list.push({ at: row.at, kind: row.kind, text: row.text, noteTitle: row.note_title })
-    log.set(row.day, list)
-  }
-
-  const attachments = new Map(
-    (
-      sqlite.prepare('SELECT id, rel_path FROM attachments').all() as {
-        id: string
-        rel_path: string
-      }[]
-    ).map((r) => [r.id, r.rel_path]),
-  )
-
-  const titles = new Map<string, string>()
-  for (const r of sqlite.prepare('SELECT id, title FROM notes').all() as TitleRow[]) {
-    titles.set(`note:${r.id}`, r.title.trim() || 'Untitled note')
-  }
-  for (const r of sqlite.prepare('SELECT id, title FROM drawings').all() as TitleRow[]) {
-    titles.set(`drawing:${r.id}`, r.title)
-  }
-
-  return { notes, drawings, log, attachments, titles }
-}
-
-interface NoteRow {
-  id: string
-  title: string
-  body_json: string
-  color: string
-  due_day: string | null
-  due_time: string | null
-  remind: string
-  done_at: number | null
-  created_at: number
-  updated_at: number
-}
-
-interface TitleRow {
-  id: string
-  title: string
 }

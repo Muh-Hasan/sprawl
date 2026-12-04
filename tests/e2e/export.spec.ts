@@ -1,7 +1,8 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { expect, openedFolders, setNow, stubFolderPicker, test } from './fixtures'
+import { expect, revealed, setNow, stubFolderPicker, stubSaveDialog, test } from './fixtures'
 import { CanvasPage } from './pages/CanvasPage'
+import { NotePanel } from './pages/NotePanel'
 import { Palette } from './pages/Palette'
 import { SettingsPage } from './pages/SettingsPage'
 
@@ -77,7 +78,7 @@ test.describe('export as markdown', () => {
     await expect(page.getByText('Exported your notes')).toBeVisible()
     const dir = join(dirs.root, 'export-2026-11-24')
     await showFolder.click()
-    await expect.poll(() => openedFolders(app)).toEqual([dir])
+    await expect.poll(() => revealed(app)).toEqual([dir])
 
     expect(readdirSync(join(dir, 'notes')).sort()).toEqual(['call-the-bank.md', 'homepage-redo.md'])
     const note = read(dir, 'notes', 'homepage-redo.md')
@@ -127,5 +128,60 @@ test.describe('export as markdown', () => {
       'log',
       'notes',
     ])
+  })
+
+  test('the note panel exports one note, with what was just typed and its image beside it', async ({
+    app,
+    dirs,
+    window: page,
+  }) => {
+    const canvas = new CanvasPage(page)
+    const panel = new NotePanel(page)
+    await canvas.ready()
+    await canvas.seed([{ key: 'a', x: 100, y: 120, title: 'Homepage redo' }])
+    const imageId = await page.evaluate(async (png) => {
+      const bytes = Uint8Array.from(atob(png), (c) => c.charCodeAt(0))
+      return (await self.sprawl.files.importFromBuffer('Wireframe.png', 'image/png', bytes)).id
+    }, PNG_BASE64)
+    await canvas.cards.first().click()
+    await page.keyboard.press('Enter')
+    await panel.ready()
+    const id = await panel.noteId()
+    await page.evaluate(
+      async ({ id, imageId }) => {
+        await self.sprawl.notes.update(id, {
+          bodyJson: JSON.stringify([
+            {
+              id: 'b1',
+              type: 'image',
+              props: { url: `sprawl-file://attachment/${imageId}`, name: 'Wireframe.png' },
+              children: [],
+            },
+          ]),
+        })
+      },
+      { id, imageId },
+    )
+    // Reopen, so the editor shows the image, then type without waiting for the autosave.
+    await page.keyboard.press('Escape')
+    await canvas.cards.first().click()
+    await page.keyboard.press('Enter')
+    await panel.ready()
+    await panel.typeLines('Ship the hero')
+
+    const file = join(dirs.root, 'homepage.md')
+    await stubSaveDialog(app, file)
+    await page.getByTestId('note-panel-menu').click()
+    await page.getByTestId('note-panel-export').click()
+    await expect(page.getByText('Exported the note')).toBeVisible()
+    await page.getByTestId('toast-show-file').click()
+    await expect.poll(() => revealed(app)).toEqual([file])
+
+    const note = read(file)
+    expect(note).toMatch(/^---\nid: "[^"]+"\ntitle: "Homepage redo"\n/)
+    expect(note).toContain('Ship the hero')
+    const image = /!\[Wireframe\.png\]\((homepage-files\/[^)]+)\)/.exec(note)?.[1]
+    expect(image).toBeDefined()
+    expect(existsSync(join(dirs.root, image!))).toBe(true)
   })
 })

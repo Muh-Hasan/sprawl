@@ -302,8 +302,9 @@ interface SprawlAPI {
   settings: { getAll(): Settings; get<K>(k: K): Settings[K]; set<K>(k: K, v: Settings[K]): void };
   on(event, listener): () => void;                              // main → renderer events (below); returns unsubscribe
   vault:    { exportMarkdown(): string | null;                // asks for a folder; null = cancelled
+              exportNote(id: string): string | null;            // asks for a .md file; null = cancelled
               reveal(path: string): void;                       // shows an export in Explorer
-              exportNote(id: string): string | null; backupNow(): string };
+              backupNow(): string };
   capture:  { submit(p: { mode: 'note' | 'log'; text: string }): { ok: true; noteId?: string };
               hide(): void };                                   // capture window only
   system:   { testNotification(): void; notificationStatus(): 'granted' | 'blocked';
@@ -479,13 +480,14 @@ export-2026-11-24/
 ```
 
 Export runs in main (`services/export/`). As built:
-- **Where:** `vault.exportMarkdown()` shows the Windows folder picker in main (the renderer never names a path) and writes `export-YYYY-MM-DD` inside the chosen folder, by today's local date, or `export-YYYY-MM-DD-2` and so on when that's taken. Everything goes into `<name>.partial` first and is renamed at the end, so a failed export leaves nothing behind. One export runs at a time. `vault.reveal(path)` opens a folder in Explorer, but only one this session's exports wrote (E2E records it: test hook `openedFolders`).
+- **Where:** `vault.exportMarkdown()` shows the Windows folder picker in main (the renderer never names a path) and writes `export-YYYY-MM-DD` inside the chosen folder, by today's local date, or `export-YYYY-MM-DD-2` and so on when that's taken. Everything goes into `<name>.partial` first and is renamed at the end, so a failed export leaves nothing behind. One export runs at a time. `vault.reveal(path)` opens a folder in Explorer, but only one this session's exports wrote (E2E records it: test hook `revealed`).
 - **What:** live notes and drawings (deleted ones are left out), every log day, and every attachment row whose file is still in the vault, at the same `attachments/YYYY/MM/…` path. The rows are read in one transaction, so the files are one moment of the vault.
 - **Names:** titles slugified like attachment names (`files.ts slugify`), `untitled` for a blank note title, and `-2`, `-3`… for repeats in a folder.
 - **Notes:** YAML front matter (`id`, `title`, `color`, `due`, `due_time`, `remind`, `done` (ISO time or null), `created`, `updated` (ISO, UTC), `links` as `url`/`label` pairs), then `# Title`, then the body. The body converter (`markdown.ts`) writes GitHub-flavored markdown: headings as `##` (under the title), `- [x]` check items, numbered lists that count, nested items indented under their parent, `>` quotes, fenced code with its language, `---`, images as `![caption or name](../attachments/…)` (a caption also goes under it in italics), files as links, bold, italic, `~~strike~~`, code spans, underline as `<ins>`, and a hard break as a trailing backslash. Text that markdown would read as syntax is escaped (an `_` inside a word isn't). `[[ref]]` pills become `[[Title]]` with the target's title (a deleted target's too); a purged target writes nothing.
 - **Drawings:** `<slug>.excalidraw` is Excalidraw's file format (`type: "excalidraw"`, `version: 2`, elements, appState, files), and `<slug>.png` the stored thumbnail, when there is one.
 - **Log:** `log/YYYY-MM-DD.md`, headed `# Tuesday 24 November 2026`, one line per entry in time order: `- 09:40 ✓ <title>` for done (the live title while the note exists, else the snapshot) and `- 13:15 <text>` for manual entries, their later lines kept in the item after a hard break.
 - Settings → Export… and the palette's Export vault both run it, then show the "Exported your notes" toast with Show folder (UI_SPEC §9, §11).
+- **One note:** Export as markdown in the panel's ⋯ menu flushes the note's pending edits, then `vault.exportNote(id)` shows the Windows save dialog (`<slug>.md` in Documents) and writes the same document as a vault export. Its images and files are copied into `<name>-files/` beside the `.md` (only when it has some) and its links point there, so the pair can move together. The "Exported the note" toast's Show in folder selects the file in Explorer (`vault.reveal` shows only what this session exported; E2E records it: test hook `revealed`).
 
 ---
 
