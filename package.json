@@ -68,6 +68,7 @@
     "cn": "^0.5.2",
     "date-fns": "^4.4.0",
     "drizzle-orm": "^0.45.4",
+    "fflate": "^0.8.3",
     "lucide-react": "^1.79.0",
     "motion": "^14.14.0",
     "nanoid": "^6.0.2",
