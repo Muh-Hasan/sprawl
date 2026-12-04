@@ -1,4 +1,5 @@
 import {
+  IconArchive,
   IconEye,
   IconKeyboard,
   IconEyeOff,
@@ -25,6 +26,7 @@ import {
   SIDEBAR_SHORTCUT,
   TEXT_SIZE_SHORTCUTS,
 } from '@/lib/shortcuts'
+import { backupNow } from '@/lib/backup'
 import { exportVault } from '@/lib/exportVault'
 import { useCanvasStore } from '@/stores/canvasStore'
 import { useLogStore } from '@/stores/logStore'
@@ -179,6 +181,13 @@ export function paletteCommands({
       icon: IconFileExport,
       keywords: 'markdown md save backup folder files',
       run: () => void exportVault(),
+    },
+    {
+      id: 'backup',
+      label: 'Back up now',
+      icon: IconArchive,
+      keywords: 'backup zip save copy vault',
+      run: () => void backupNow(),
     },
     {
       id: 'settings',
