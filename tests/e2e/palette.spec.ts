@@ -2,6 +2,7 @@ import type { ElectronApplication } from '@playwright/test'
 import { expect, test } from './fixtures'
 import { CanvasPage } from './pages/CanvasPage'
 import { ListPage } from './pages/ListPage'
+import { LogPage } from './pages/LogPage'
 import { NotePanel } from './pages/NotePanel'
 import { Palette } from './pages/Palette'
 
@@ -97,10 +98,16 @@ test.describe('command palette', () => {
     await page.keyboard.press('Escape')
     await expect(palette.root).toBeHidden()
 
+    // Go to today's log shows today, even when the log was left on another day.
+    const log = new LogPage(page)
+    await log.open()
+    const today = await log.date.getAttribute('data-day')
+    await log.prev.click()
+    await expect(log.date).not.toHaveAttribute('data-day', today ?? '')
     await palette.run('>go list', 'palette-command-go-list')
     await expect(list.root).toBeVisible()
-    await palette.run('>daily log', 'palette-command-go-log')
-    await expect(page.getByTestId('view-log')).toBeVisible()
+    await palette.run('>today', 'palette-command-go-log')
+    await log.showing(today ?? '')
     await palette.run('>settings', 'palette-command-settings')
     await expect(page.getByTestId('view-settings')).toBeVisible()
 

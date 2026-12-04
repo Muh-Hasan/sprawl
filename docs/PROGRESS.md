@@ -30,6 +30,8 @@ A running log of the build, one phase per session (see `PHASES.md`). Read this f
 - **Tests:** index upkeep on create, update, delete, restore and purge for each kind, the migration backfill, query building (prefixes, escaping, accents), ranking, snippets, and the speed test with 5,000 notes.
 - **Full-text results in the palette** (`feat/palette-search`): a query runs `search.query` and lists Notes, Drawings and Log groups before Commands, with the matched words marked in titles and snippets. Enter on a note opens its panel and glides the canvas to its card (240ms); on a drawing, opens the drawing editor on the canvas (placing a card if it has none); on a log entry, opens that day scrolled to the entry with the row highlight (`logStore.landOn`). Also fixed: the results list clipped its last 16px (its padding wasn't in the height cmdk measures).
 - **Tests:** `search.spec.ts` (a note by a body word with the canvas glide, a drawing by its text, a log entry on its day, group order and `>`), unit tests for the palette's helpers and `logStore.landOn`.
+- **`>` commands** (`feat/palette-today-command`): the commands shipped with the design refresh; "Go to daily log" became **Go to today's log**, which opens the log on today even when it was left on another day (a search result or ← moves it). Export vault comes with export.
+- **Tests:** unit tests for the command list (labels that follow state, matching, today's log) and a step in `palette.spec.ts`.
 
 ### Decisions and findings (the docs are updated)
 - FTS5's `snippet()` and `highlight()` expand the query's prefixes again for every row (about 12 ms for a common 4-letter prefix at 5,000 notes), so the snippet and marks are made in JS from the indexed text.

@@ -25,6 +25,7 @@ import {
   TEXT_SIZE_SHORTCUTS,
 } from '@/lib/shortcuts'
 import { useCanvasStore } from '@/stores/canvasStore'
+import { useLogStore } from '@/stores/logStore'
 import { useSidebarStore } from '@/stores/sidebarStore'
 import { useTextSizeStore } from '@/stores/textSizeStore'
 import { useUiStore, type View } from '@/stores/uiStore'
@@ -58,6 +59,12 @@ export function newNote(title = ''): void {
 }
 
 const goTo = (view: View) => () => ui().setView(view)
+
+/** The daily log on today, whichever day it showed last (as the status pill opens it). */
+function goToToday(): void {
+  useLogStore.getState().setDay(null)
+  ui().setView('log')
+}
 
 /** The palette's commands (PRODUCT §3.6), in the order they're listed. */
 export function paletteCommands({
@@ -103,11 +110,11 @@ export function paletteCommands({
     },
     {
       id: 'go-log',
-      label: 'Go to daily log',
+      label: "Go to today's log",
       icon: IconNotebook,
       keys: keys(NAV_SHORTCUTS.log),
-      keywords: 'today journal view',
-      run: goTo('log'),
+      keywords: 'daily journal view',
+      run: goToToday,
     },
     {
       id: 'zoom-fit',
