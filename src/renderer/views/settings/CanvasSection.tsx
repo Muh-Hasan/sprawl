@@ -1,4 +1,3 @@
-import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
 import { useCanvasStore } from '@/stores/canvasStore'
 import { SettingsRow, SettingsSection } from './SettingsLayout'
@@ -38,47 +37,6 @@ export function CanvasSection({ settings, local }: SectionProps) {
             useCanvasStore.getState().setShowDone(showDone)
           }}
         />
-      </SettingsRow>
-    </SettingsSection>
-  )
-}
-
-/**
- * Settings → Backup and export (UI_SPEC §9). Every row shows "Coming soon" and stays disabled.
- * later: phase-11 (backup, export).
- */
-export function BackupSection({ settings }: SectionProps) {
-  return (
-    <SettingsSection
-      title="Backup and export"
-      blurb="Your data stays yours, in plain files."
-      testId="settings-backup"
-    >
-      <SettingsRow
-        label="Daily backup"
-        description="Keeps the last 7 as zip files in your vault."
-        soon
-      >
-        <Switch
-          data-testid="settings-auto-backup"
-          aria-label="Daily backup"
-          checked={settings?.autoBackup ?? false}
-          disabled
-        />
-      </SettingsRow>
-      <SettingsRow label="Back up now" description="Saves a zip of everything right away." soon>
-        <Button variant="secondary" data-testid="settings-backup-now" disabled>
-          Back up now
-        </Button>
-      </SettingsRow>
-      <SettingsRow
-        label="Export as markdown"
-        description="A folder of .md notes, .excalidraw drawings and your attachments."
-        soon
-      >
-        <Button variant="secondary" data-testid="settings-export" disabled>
-          Export…
-        </Button>
       </SettingsRow>
     </SettingsSection>
   )
