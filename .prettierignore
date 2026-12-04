@@ -15,3 +15,6 @@ resources/
 build/
 CLAUDE.md
 src/renderer/assets/
+
+# Stored export snapshots: byte-for-byte what the exporter writes.
+tests/unit/**/__snapshots__/

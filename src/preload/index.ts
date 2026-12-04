@@ -81,6 +81,10 @@ const api: SprawlAPI = {
     hide: () => ipcRenderer.invoke(IPC.capture.hide),
     setHeight: (px) => ipcRenderer.invoke(IPC.capture.setHeight, px),
   },
+  vault: {
+    exportMarkdown: () => ipcRenderer.invoke(IPC.vault.exportMarkdown),
+    reveal: (path) => ipcRenderer.invoke(IPC.vault.reveal, path),
+  },
   system: {
     testNotification: () => ipcRenderer.invoke(IPC.system.testNotification),
     notificationStatus: () => ipcRenderer.invoke(IPC.system.notificationStatus),

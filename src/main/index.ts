@@ -10,6 +10,7 @@ import { registerProtocol, routeArgv, routeDeepLink } from './deepLinks'
 import { env } from './env'
 import { handleFileProtocol, registerFileScheme } from './fileProtocol'
 import { broadcast, registerIpc } from './ipc/register'
+import { registerVaultIpc } from './ipc/vaultIpc'
 import { registerTestHooks } from './ipc/testHooks'
 import { CanvasService } from './services/canvas'
 import { CaptureService, viewCenterOf } from './services/capture'
@@ -18,6 +19,7 @@ import { DrawingsService } from './services/drawings'
 import { RefsService } from './services/refs'
 import { SearchService } from './services/search'
 import { FilesService, howToOpen } from './services/files'
+import { ExportService } from './services/export/vaultExport'
 import { LogService } from './services/log'
 import { NotesService, purgeDeleted } from './services/notes'
 import { notificationStatus, RecordingNotifier, WindowsNotifier } from './services/notify'
@@ -121,6 +123,8 @@ function start(): void {
       if (env.e2e) openedUrls.push(url)
       else await shell.openExternal(url)
     }
+    /** The export folders E2E runs asked to show (nothing really opens there). */
+    const openedFolders: string[] = []
 
     // Toasts are recorded in E2E mode (ARCHITECTURE §10.3), never shown.
     const recorder = env.e2e ? new RecordingNotifier() : null
@@ -240,6 +244,14 @@ function start(): void {
         pauseNotifications,
       },
     })
+    registerVaultIpc({
+      vault,
+      exporter: new ExportService({ db, root: () => vault.info().path, now }),
+      openFolder: (path) => {
+        if (env.e2e) openedFolders.push(path)
+        else void shell.openPath(path)
+      },
+    })
 
     if (env.e2e) {
       registerTestHooks({
@@ -256,6 +268,7 @@ function start(): void {
         captureVisible: () => captureWindow.isVisible(),
         openedFiles: () => openedFiles,
         openedUrls: () => openedUrls,
+        openedFolders: () => openedFolders,
       })
     }
 
