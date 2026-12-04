@@ -6,7 +6,7 @@ import { IconButton } from '@/components/IconButton'
 import { ShortcutKbd } from '@/components/ShortcutKbd'
 import { Button } from '@/components/ui/button'
 import {
-  CANVAS_SHORTCUTS,
+  NEW_NOTE_SHORTCUT,
   PALETTE_SHORTCUT,
   shortcutHint,
   shortcutLabel,
@@ -136,7 +136,7 @@ function OpenSidebar() {
             <IconPlus stroke={2} className="size-[18px]" />
             <span className="flex-1 text-left">New note</span>
             <span className="font-mono text-2xs font-medium text-primary-foreground/55">
-              {shortcutHint(CANVAS_SHORTCUTS.newNote)}
+              {shortcutHint(NEW_NOTE_SHORTCUT)}
             </span>
           </Button>
           <Button

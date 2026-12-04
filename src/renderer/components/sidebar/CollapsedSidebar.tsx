@@ -3,7 +3,7 @@ import { HintTooltip } from '@/components/HintTooltip'
 import { IconButton } from '@/components/IconButton'
 import { Button } from '@/components/ui/button'
 import {
-  CANVAS_SHORTCUTS,
+  NEW_NOTE_SHORTCUT,
   PALETTE_SHORTCUT,
   shortcutLabel,
   SIDEBAR_SHORTCUT,
@@ -69,11 +69,7 @@ export function CollapsedSidebar() {
         />
       </div>
       <div className="flex flex-col items-center gap-1">
-        <HintTooltip
-          label="New note"
-          shortcut={shortcutLabel(CANVAS_SHORTCUTS.newNote)}
-          side="right"
-        >
+        <HintTooltip label="New note" shortcut={shortcutLabel(NEW_NOTE_SHORTCUT)} side="right">
           <Button
             data-testid="sidebar-new-note"
             aria-label="New note"

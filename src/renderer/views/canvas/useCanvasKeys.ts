@@ -4,7 +4,6 @@ import { useCanvasStore } from '@/stores/canvasStore'
 import { useSelectionStore } from '@/stores/selectionStore'
 import { useUiStore } from '@/stores/uiStore'
 import {
-  createNoteAt,
   deleteSelection,
   duplicateSelection,
   endNudge,
@@ -82,7 +81,6 @@ export function useCanvasKeys(): void {
       [CANVAS_SHORTCUTS.toolDrawing, newDrawing],
       [CANVAS_SHORTCUTS.toolImage, () => pickImages(viewCenter)],
       [CANVAS_SHORTCUTS.toolLink, () => canvas.getState().setTool('link')],
-      [CANVAS_SHORTCUTS.newNote, () => createNoteAt(viewCenter(), { edit: true })],
       [CANVAS_SHORTCUTS.undo, () => canvas.getState().undo()],
       [CANVAS_SHORTCUTS.redo, () => canvas.getState().redo()],
       [CANVAS_SHORTCUTS.selectAll, selectAll],

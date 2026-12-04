@@ -231,7 +231,7 @@ Settings has a section menu: General, Appearance, Canvas, Notifications, Quick c
 | Previous / next day | Ctrl+[ / Ctrl+] (in the daily log) |
 | Delete | Delete / Backspace |
 
-Canvas single-key tools only fire when no text input is focused. Shortcuts are matched on the physical key (`KeyboardEvent.code`), so Shift+1 works even though it types `!`.
+Ctrl+N works in every view, as the sidebar's New note does: on the canvas at the middle of the view (switching to it from Log or Settings), or a note with no card in List. Nothing new is made while a drawing is open or the palette or the shortcuts sheet is. Canvas single-key tools only fire when no text input is focused. Shortcuts are matched on the physical key (`KeyboardEvent.code`), so Shift+1 works even though it types `!`.
 
 ---
 
