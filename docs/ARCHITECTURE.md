@@ -19,7 +19,7 @@ Read `PRODUCT.md` first. This document covers how to build it.
 | Styling | **Tailwind CSS v4** + shadcn's CSS-variable theme (zinc base, **dark only**) + `tw-animate-css` | All colors come from the theme variables in `globals.css` |
 | Fonts | **`geist`**, **`@fontsource/sora`** (npm) | Geist (UI), Geist Mono (times, code, kbd) and Sora 600 (brand moments only) as `.woff2` files copied into `src/renderer/assets/fonts/` and bundled locally (DESIGN_SYSTEM §3) |
 | Note editor | **BlockNote** (`@blocknote/core`, `@blocknote/react`, **`@blocknote/shadcn`**), lazy-loaded when the note panel first opens | A Notion-style editor that renders with our shadcn components and theme. **Do not use `@blocknote/xl-*` packages**, because their licenses are incompatible with MIT. |
-| Markdown export | **`@blocknote/server-util`** (main process only) | Runs BlockNote's markdown conversion in Node, so export doesn't need the renderer |
+| Markdown export | **Hand-written** (`main/services/export/markdown.ts`, main process only) | The note schema is small and fixed, so a ~200-line converter covers it. `@blocknote/server-util` was the plan, but it pulls in jsdom, React and Yjs (and needs `y-prosemirror` and `y-protocols` installed besides) |
 | Drawings | **`@excalidraw/excalidraw`** | Lazy-loaded, only when a drawing opens |
 | Canvas | **Hand-built**: DOM items inside one CSS-transformed layer | No canvas library needed |
 | Motion | **`motion`** (`motion/react`, formerly Framer Motion) + CSS springs in `globals.css` | Interruptible springs for sliding highlights and rows that join, leave and reorder; everything else is CSS, and the canvas camera is its own rAF code (DESIGN_SYSTEM §6) |
@@ -301,7 +301,9 @@ interface SprawlAPI {
   search:   { query(q: string, limit?: number): SearchResult[] };
   settings: { getAll(): Settings; get<K>(k: K): Settings[K]; set<K>(k: K, v: Settings[K]): void };
   on(event, listener): () => void;                              // main → renderer events (below); returns unsubscribe
-  vault:    { exportMarkdown(dir?: string): string; exportNote(id: string): string | null; backupNow(): string };
+  vault:    { exportMarkdown(): string | null;                // asks for a folder; null = cancelled
+              reveal(path: string): void;                       // shows an export in Explorer
+              exportNote(id: string): string | null; backupNow(): string };
   capture:  { submit(p: { mode: 'note' | 'log'; text: string }): { ok: true; noteId?: string };
               hide(): void };                                   // capture window only
   system:   { testNotification(): void; notificationStatus(): 'granted' | 'blocked';
@@ -476,7 +478,14 @@ export-2026-11-24/
   log/2026-11-24.md        # "- 09:40 ✓ Fixed nav bug" / "- 13:15 Called the bank"
 ```
 
-Export runs in main. Use `ServerBlockNoteEditor` from `@blocknote/server-util` (with the shared schema) and its `blocksToMarkdownLossy` for note bodies. Rewrite `sprawl-file://` image URLs to relative `../attachments/...` paths and `[[ref]]` pills to `[[Title]]`.
+Export runs in main (`services/export/`). As built:
+- **Where:** `vault.exportMarkdown()` shows the Windows folder picker in main (the renderer never names a path) and writes `export-YYYY-MM-DD` inside the chosen folder, by today's local date, or `export-YYYY-MM-DD-2` and so on when that's taken. Everything goes into `<name>.partial` first and is renamed at the end, so a failed export leaves nothing behind. One export runs at a time. `vault.reveal(path)` opens a folder in Explorer, but only one this session's exports wrote (E2E records it: test hook `openedFolders`).
+- **What:** live notes and drawings (deleted ones are left out), every log day, and every attachment row whose file is still in the vault, at the same `attachments/YYYY/MM/…` path. The rows are read in one transaction, so the files are one moment of the vault.
+- **Names:** titles slugified like attachment names (`files.ts slugify`), `untitled` for a blank note title, and `-2`, `-3`… for repeats in a folder.
+- **Notes:** YAML front matter (`id`, `title`, `color`, `due`, `due_time`, `remind`, `done` (ISO time or null), `created`, `updated` (ISO, UTC), `links` as `url`/`label` pairs), then `# Title`, then the body. The body converter (`markdown.ts`) writes GitHub-flavored markdown: headings as `##` (under the title), `- [x]` check items, numbered lists that count, nested items indented under their parent, `>` quotes, fenced code with its language, `---`, images as `![caption or name](../attachments/…)` (a caption also goes under it in italics), files as links, bold, italic, `~~strike~~`, code spans, underline as `<ins>`, and a hard break as a trailing backslash. Text that markdown would read as syntax is escaped (an `_` inside a word isn't). `[[ref]]` pills become `[[Title]]` with the target's title (a deleted target's too); a purged target writes nothing.
+- **Drawings:** `<slug>.excalidraw` is Excalidraw's file format (`type: "excalidraw"`, `version: 2`, elements, appState, files), and `<slug>.png` the stored thumbnail, when there is one.
+- **Log:** `log/YYYY-MM-DD.md`, headed `# Tuesday 24 November 2026`, one line per entry in time order: `- 09:40 ✓ <title>` for done (the live title while the note exists, else the snapshot) and `- 13:15 <text>` for manual entries, their later lines kept in the item after a hard break.
+- Settings → Export… and the palette's Export vault both run it, then show the "Exported your notes" toast with Show folder (UI_SPEC §9, §11).
 
 ---
 
