@@ -60,7 +60,7 @@ function assertTrustedSender(event: IpcMainInvokeEvent): void {
   if (!BrowserWindow.fromWebContents(event.sender)) throw new Error('Untrusted IPC sender')
 }
 
-function handle<S extends z.ZodType>(
+export function handle<S extends z.ZodType>(
   channel: string,
   schema: S,
   fn: (input: z.infer<S>, event: IpcMainInvokeEvent) => unknown,
@@ -71,7 +71,7 @@ function handle<S extends z.ZodType>(
   })
 }
 
-const noInput = z.undefined()
+export const noInput = z.undefined()
 
 /** Sends a main event to every window. */
 export function broadcast<E extends MainEventName>(event: E, payload: MainEvents[E]): void {

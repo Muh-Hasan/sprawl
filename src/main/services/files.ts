@@ -174,7 +174,7 @@ export function attachmentRelPath(at: number, id: string, name: string): string 
 }
 
 /** A file name safe on every file system: lowercase ASCII words joined by dashes. */
-export function slugify(name: string): string {
+export function slugify(name: string, fallback = 'file'): string {
   const slug = name
     .normalize('NFKD')
     .replace(/[̀-ͯ]/g, '')
@@ -183,7 +183,7 @@ export function slugify(name: string): string {
     .replace(/^-+|-+$/g, '')
     .slice(0, 60)
     .replace(/-+$/, '')
-  return slug || 'file'
+  return slug || fallback
 }
 
 /**

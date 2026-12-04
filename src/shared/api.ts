@@ -218,6 +218,17 @@ export interface SystemAPI {
   pauseNotifications(minutes: number): Promise<void>
 }
 
+/** Export and backup (PRODUCT §3.6, ARCHITECTURE §7). */
+export interface VaultAPI {
+  /**
+   * Asks where to export (the native folder picker), writes the whole vault there as a new
+   * `export-YYYY-MM-DD` folder of markdown, and resolves to that folder, or null if cancelled.
+   */
+  exportMarkdown(): Promise<string | null>
+  /** Shows a folder Sprawl wrote this session (an export) in Explorer. */
+  reveal(path: string): Promise<void>
+}
+
 /** Events main sends to the renderer, with their payloads. */
 export interface MainEvents {
   'vault:changed': VaultInfo
@@ -244,6 +255,7 @@ export interface SprawlAPI {
   refs: RefsAPI
   search: SearchAPI
   files: FilesAPI
+  vault: VaultAPI
   capture: CaptureAPI
   system: SystemAPI
   /** Subscribes to a main-process event. Returns the unsubscribe function. */
@@ -320,6 +332,10 @@ export const IPC = {
   files: {
     importFromBuffer: 'files:importFromBuffer',
     locate: 'files:locate',
+  },
+  vault: {
+    exportMarkdown: 'vault:exportMarkdown',
+    reveal: 'vault:reveal',
   },
   capture: {
     submit: 'capture:submit',

@@ -82,10 +82,11 @@ test('rows for features still to come are disabled', async ({ window }) => {
   await expect(window.getByTestId('settings-show-done')).toBeEnabled()
 
   await settings.menu('backup').click()
-  for (const id of ['settings-auto-backup', 'settings-backup-now', 'settings-export']) {
+  for (const id of ['settings-auto-backup', 'settings-backup-now']) {
     await expect(window.getByTestId(id)).toBeDisabled()
   }
-  await expect(settings.section('backup').getByText('Coming soon')).toHaveCount(3)
+  await expect(window.getByTestId('settings-export')).toBeEnabled()
+  await expect(settings.section('backup').getByText('Coming soon')).toHaveCount(2)
 
   await settings.menu('appearance').click()
   await expect(window.getByTestId('settings-reduce-motion')).toBeEnabled()

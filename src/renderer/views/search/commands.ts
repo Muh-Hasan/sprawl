@@ -2,6 +2,7 @@ import {
   IconEye,
   IconKeyboard,
   IconEyeOff,
+  IconFileExport,
   IconLayoutSidebar,
   IconLayoutDashboard,
   IconListCheck,
@@ -25,6 +26,7 @@ import {
   SIDEBAR_SHORTCUT,
   TEXT_SIZE_SHORTCUTS,
 } from '@/lib/shortcuts'
+import { exportVault } from '@/lib/exportVault'
 import { useCanvasStore } from '@/stores/canvasStore'
 import { useLogStore } from '@/stores/logStore'
 import { useSidebarStore } from '@/stores/sidebarStore'
@@ -171,6 +173,13 @@ export function paletteCommands({
       keys: keys(SHEET_SHORTCUT),
       keywords: 'help keys hotkeys cheat sheet',
       run: () => ui().setShortcutsOpen(true),
+    },
+    {
+      id: 'export',
+      label: 'Export vault',
+      icon: IconFileExport,
+      keywords: 'markdown md save backup folder files',
+      run: () => void exportVault(),
     },
     {
       id: 'settings',

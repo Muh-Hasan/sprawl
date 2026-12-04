@@ -67,10 +67,11 @@ describe('matchCommands', () => {
     expect(ids(matchCommands(commands(), 'toggle done'))).toEqual(['show-done'])
     expect(ids(matchCommands(commands(), 'zoom fit'))).toEqual(['zoom-fit'])
     expect(ids(matchCommands(commands(), 'help'))).toEqual(['shortcuts'])
+    expect(ids(matchCommands(commands(), 'export markdown'))).toEqual(['export'])
   })
 
   it('lists everything for no term and nothing for a word that starts none', () => {
     expect(matchCommands(commands(), '')).toHaveLength(commands().length)
-    expect(matchCommands(commands(), 'export')).toEqual([])
+    expect(matchCommands(commands(), 'import')).toEqual([])
   })
 })

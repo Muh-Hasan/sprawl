@@ -22,6 +22,8 @@ export interface TestHooks {
   openedFiles(): { id: string; how: 'open' | 'reveal' }[]
   /** The links asked to open in the browser, in order (E2E never opens them for real). */
   openedUrls(): string[]
+  /** The folders (exports) asked to show in Explorer, in order. */
+  openedFolders(): string[]
 }
 
 declare global {
