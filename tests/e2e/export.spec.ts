@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { expect, openedFolders, setNow, stubFolderPicker, test } from './fixtures'
+import { expect, revealed, setNow, stubFolderPicker, test } from './fixtures'
 import { CanvasPage } from './pages/CanvasPage'
 import { Palette } from './pages/Palette'
 import { SettingsPage } from './pages/SettingsPage'
@@ -77,7 +77,7 @@ test.describe('export as markdown', () => {
     await expect(page.getByText('Exported your notes')).toBeVisible()
     const dir = join(dirs.root, 'export-2026-11-24')
     await showFolder.click()
-    await expect.poll(() => openedFolders(app)).toEqual([dir])
+    await expect.poll(() => revealed(app)).toEqual([dir])
 
     expect(readdirSync(join(dir, 'notes')).sort()).toEqual(['call-the-bank.md', 'homepage-redo.md'])
     const note = read(dir, 'notes', 'homepage-redo.md')

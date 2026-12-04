@@ -225,7 +225,12 @@ export interface VaultAPI {
    * `export-YYYY-MM-DD` folder of markdown, and resolves to that folder, or null if cancelled.
    */
   exportMarkdown(): Promise<string | null>
-  /** Shows a folder Sprawl wrote this session (an export) in Explorer. */
+  /**
+   * Asks where to save one note (the native save dialog), writes it there as a `.md` with its
+   * files in `<name>-files/` beside it, and resolves to the file, or null if cancelled.
+   */
+  exportNote(id: string): Promise<string | null>
+  /** Shows a folder or file Sprawl exported this session in Explorer. */
   reveal(path: string): Promise<void>
 }
 
@@ -335,6 +340,7 @@ export const IPC = {
   },
   vault: {
     exportMarkdown: 'vault:exportMarkdown',
+    exportNote: 'vault:exportNote',
     reveal: 'vault:reveal',
   },
   capture: {

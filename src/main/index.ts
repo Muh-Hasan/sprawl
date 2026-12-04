@@ -123,8 +123,8 @@ function start(): void {
       if (env.e2e) openedUrls.push(url)
       else await shell.openExternal(url)
     }
-    /** The export folders E2E runs asked to show (nothing really opens there). */
-    const openedFolders: string[] = []
+    /** The exports (folders and notes) E2E runs asked to show (nothing really opens there). */
+    const revealed: string[] = []
 
     // Toasts are recorded in E2E mode (ARCHITECTURE §10.3), never shown.
     const recorder = env.e2e ? new RecordingNotifier() : null
@@ -247,8 +247,9 @@ function start(): void {
     registerVaultIpc({
       vault,
       exporter: new ExportService({ db, root: () => vault.info().path, now }),
-      openFolder: (path) => {
-        if (env.e2e) openedFolders.push(path)
+      reveal: (path, kind) => {
+        if (env.e2e) revealed.push(path)
+        else if (kind === 'file') shell.showItemInFolder(path)
         else void shell.openPath(path)
       },
     })
@@ -268,7 +269,7 @@ function start(): void {
         captureVisible: () => captureWindow.isVisible(),
         openedFiles: () => openedFiles,
         openedUrls: () => openedUrls,
-        openedFolders: () => openedFolders,
+        revealed: () => revealed,
       })
     }
 
