@@ -12,6 +12,7 @@ import { handleFileProtocol, registerFileScheme } from './fileProtocol'
 import { broadcast, registerIpc } from './ipc/register'
 import { registerVaultIpc } from './ipc/vaultIpc'
 import { registerTestHooks } from './ipc/testHooks'
+import { BackupService } from './services/backup'
 import { CanvasService } from './services/canvas'
 import { CaptureService, viewCenterOf } from './services/capture'
 import { Clock } from './services/clock'
@@ -103,6 +104,13 @@ function start(): void {
     const refs = new RefsService({ db })
     const search = new SearchService({ db })
     const files = new FilesService({ db, root: () => vault.info().path, now })
+    const root = (): string | null => vault.info().path
+    const backups = new BackupService({ db, root, now, daily: () => settings.get('autoBackup') })
+    const dailyBackup = (): Promise<string | null> =>
+      backups.daily().catch((err: unknown) => {
+        console.error('[backup] daily backup failed', err)
+        return null
+      })
     handleFileProtocol({
       attachment: (id) => files.resolve(id),
       thumb: (id) => drawings.thumb(id),
@@ -200,6 +208,7 @@ function start(): void {
         refreshTray()
       }
       if (key === 'openAtLogin') syncLoginItem()
+      if (key === 'autoBackup') void dailyBackup()
       if (key === 'textSize') {
         const size = settings.get('textSize')
         if (mainWindow && !mainWindow.isDestroyed()) applyTextSize(mainWindow, size)
@@ -246,7 +255,8 @@ function start(): void {
     })
     registerVaultIpc({
       vault,
-      exporter: new ExportService({ db, root: () => vault.info().path, now }),
+      exporter: new ExportService({ db, root, now }),
+      backups,
       reveal: (path, kind) => {
         if (env.e2e) revealed.push(path)
         else if (kind === 'file') shell.showItemInFolder(path)
@@ -270,6 +280,7 @@ function start(): void {
         openedFiles: () => openedFiles,
         openedUrls: () => openedUrls,
         revealed: () => revealed,
+        dailyBackup,
       })
     }
 
@@ -306,12 +317,15 @@ function start(): void {
     shortcut.set(settings.get('captureShortcut'))
     syncLoginItem()
     scheduler.start()
+    // The daily backup a minute after launch, then hourly. E2E runs it through a test hook.
+    if (!env.e2e) backups.start(dailyBackup)
     // Timers stop while the PC sleeps (ARCHITECTURE §2).
     powerMonitor.on('resume', () => scheduler?.check())
     powerMonitor.on('unlock-screen', () => scheduler?.check())
 
     app.on('will-quit', () => {
       scheduler?.stop()
+      backups.stop()
       shortcut.dispose()
       tray?.destroy()
       captureWindow.destroy()

@@ -230,7 +230,12 @@ export interface VaultAPI {
    * files in `<name>-files/` beside it, and resolves to the file, or null if cancelled.
    */
   exportNote(id: string): Promise<string | null>
-  /** Shows a folder or file Sprawl exported this session in Explorer. */
+  /**
+   * Backs up the vault now as `backups/sprawl-YYYY-MM-DD.zip` (the DB and its attachments,
+   * replacing today's if there is one, keeping the newest 7) and resolves to the zip.
+   */
+  backupNow(): Promise<string>
+  /** Shows a folder or file Sprawl exported or backed up this session in Explorer. */
   reveal(path: string): Promise<void>
 }
 
@@ -341,6 +346,7 @@ export const IPC = {
   vault: {
     exportMarkdown: 'vault:exportMarkdown',
     exportNote: 'vault:exportNote',
+    backupNow: 'vault:backupNow',
     reveal: 'vault:reveal',
   },
   capture: {
