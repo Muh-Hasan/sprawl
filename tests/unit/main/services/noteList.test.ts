@@ -249,6 +249,12 @@ describe('canvas.placeNote', () => {
     expect(notes.get('a').onCanvas).toBe(true)
   })
 
+  it('leaves the card off the grid while snapping is off', () => {
+    note('a', 0)
+    const free = new CanvasService({ db: () => handle, now: () => now, snap: () => false })
+    expect(free.placeNote('a', { x: 1003, y: 500 })).toMatchObject({ x: 883, y: 468 })
+  })
+
   it('refuses a deleted or missing note', () => {
     note('a', 0)
     notes.remove('a')

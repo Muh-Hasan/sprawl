@@ -28,6 +28,8 @@ export interface CanvasDeps {
   /** The open vault's database, or null before onboarding. */
   db: () => DbHandle | null
   now?: () => number
+  /** The `snap` setting: new cards land on the grid. On when left out. */
+  snap?: () => boolean
 }
 
 type ItemRow = typeof canvasItems.$inferSelect
@@ -88,7 +90,7 @@ export class CanvasService {
 
   /**
    * Gives a live note a card of the default size, centered on `center` (world, snapped to the
-   * grid) and on top of the others. If a card already sits there, it steps 40px down and right
+   * grid while snapping is on) and on top of the others. If a card already sits there, it steps 40px down and right
    * until the spot is free, so a run of captures fans out. A note that already has a card keeps
    * it, where it is.
    */
@@ -114,7 +116,8 @@ export class CanvasService {
       assertRefExists(handle, kind, refId)
       const top = handle.sqlite.prepare('SELECT max(z) FROM canvas_items').pluck().get() as
         number | null
-      const snap = (v: number): number => Math.round(v / SNAP_GRID) * SNAP_GRID
+      const grid = (this.deps.snap?.() ?? true) ? SNAP_GRID : 1
+      const snap = (v: number): number => Math.round(v / grid) * grid
       const start = { x: snap(center.x - size.w / 2), y: snap(center.y - size.h / 2) }
       const { x, y } = cascadeSpot(start, this.load())
       return this.insertItem(
