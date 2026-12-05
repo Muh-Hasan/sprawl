@@ -4,8 +4,8 @@ import { SettingsRow, SettingsSection } from './SettingsLayout'
 import type { SectionProps } from './useSettings'
 
 /**
- * Settings → Canvas (UI_SPEC §9). "Show done notes" is live; snap to grid shows its stored value
- * but stays disabled. later: phase-11 (snap).
+ * Settings → Canvas (UI_SPEC §9). Both switches go through the canvas store, so an open board
+ * follows them at once.
  */
 export function CanvasSection({ settings, local }: SectionProps) {
   return (
@@ -13,13 +13,16 @@ export function CanvasSection({ settings, local }: SectionProps) {
       <SettingsRow
         label="Snap to grid"
         description="Cards line up on the 8px grid as you drag them."
-        soon
       >
         <Switch
           data-testid="settings-snap"
           aria-label="Snap to grid"
           checked={settings?.snap ?? false}
-          disabled
+          disabled={!settings}
+          onCheckedChange={(snap) => {
+            local('snap', snap)
+            useCanvasStore.getState().setSnap(snap)
+          }}
         />
       </SettingsRow>
       <SettingsRow
