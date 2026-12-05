@@ -287,7 +287,7 @@ There's no separate Drawings page (PRODUCT §3.5). Build to the `DrawInPlace`, `
 **Goal:** your data is safe and portable.
 
 **Build**
-- Markdown export in main (ARCHITECTURE §7) via `@blocknote/server-util`, with front matter, rewritten image paths and `[[Title]]` refs.
+- Markdown export in main (ARCHITECTURE §7) with a hand-written converter, with front matter, rewritten image paths and `[[Title]]` refs.
 - Backup now plus the daily auto-backup (keep 7) as a zip via fflate.
 - Every remaining row of the Settings view working (UI_SPEC §9).
 - Recovery from a corrupt or locked DB (PRODUCT §5).

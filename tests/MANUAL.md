@@ -4,6 +4,16 @@ Things automation can't cover (ARCHITECTURE §10.4). Windows only. Each phase th
 
 <!-- Phase 12 adds the installer and high-DPI sections. -->
 
+## Phase 11 — export, backup and settings
+
+Run from `npm run dev`.
+
+- [ ] Settings → Backup and export → Export…, pick a folder: the button reads "Exporting…", then "Exported your notes" with Show folder. Open `export-YYYY-MM-DD` in VS Code and preview a few notes (Ctrl+Shift+V): titles, checklists, images and `[[links]]` read well, and the front matter is plain. Open a `.excalidraw` on excalidraw.com: it's the same drawing.
+- [ ] In a note's panel, ⋯ → Export as markdown, save it: Show in folder selects the `.md`, and its images sit in `<name>-files/` beside it.
+- [ ] Back up now (Settings and Ctrl+K "Back up now"): "Saved backup", Show in folder selects `backups/sprawl-<today>.zip`, which opens in Explorer with `sprawl.db` and `attachments/` inside. Turn Daily backup off and on: today's zip is made again if it was missing.
+- [ ] Turn Snap to grid off: a dragged card lands between the dots. Turn it back on: cards line up on the 8px grid again.
+- [ ] Quit Sprawl, hold the vault's `sprawl.db` from PowerShell (`$f = [IO.File]::Open("$HOME\Documents\Sprawl\sprawl.db", 'Open', 'ReadWrite', 'None')`), and start it: the recovery screen says another program is using it. Open backup folder shows `backups/`. Run `$f.Close()`, then Choose another vault and pick the same folder: it opens.
+
 ## Phase 10 — search and shortcuts
 
 Run from `npm run dev`.

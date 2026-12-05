@@ -14,9 +14,45 @@ A running log of the build, one phase per session (see `PHASES.md`). Read this f
 | Design refresh | ✅ Done (`docs/DESIGN_REFRESH.md`) | 2026-11-29 |
 | 7 — Attachments, images and links | ✅ Done | 2026-11-29 |
 | 8 — Drawings on the canvas (Excalidraw) | ✅ Done (PRs #31, #32 and #34) | 2026-11-29 |
-| 9 — Linking | ✅ Done, in review (PR #35 and `feat/note-links`) | 2026-11-30 |
-| 10 — Search and command palette | ✅ Done, in review (PRs #38, #39 and two more) | 2026-12-04 |
-| 11–12 | Not started | |
+| 9 — Linking | ✅ Merged (PRs #35 and #36) | 2026-12-01 |
+| 10 — Search and command palette | ✅ Merged (PRs #38–#41) | 2026-12-04 |
+| 11 — Export, backup and settings | ✅ Done, in review (PRs #42–#46) | 2026-12-05 |
+| 12 | Not started | |
+
+---
+
+## Phase 11 — Export, backup and settings ✅
+
+**Branches:** five PRs: `feat/markdown-export` (PR #42), `feat/note-export` (PR #43), `feat/backup` (PR #44), `feat/snap-to-grid` (PR #45) and `feat/db-recovery` (PR #46).
+
+### Built
+- **Markdown export** (`feat/markdown-export`): `services/export/` in main (`markdown.ts` the body converter, `documents.ts` the note, drawing and log files, `vaultExport.ts` the run). `vault.exportMarkdown()` shows the folder picker in main and writes `export-YYYY-MM-DD` through a `.partial` folder renamed at the end: notes with YAML front matter, `.excalidraw` drawings with their PNG thumbnails, the attachments at their vault paths and one file per log day (ARCHITECTURE §7). Settings → Export… and the palette's Export vault run it; the "Exported your notes" toast has Show folder, and `vault.reveal` opens only folders this session wrote. IPC moved to `ipc/vaultIpc.ts`.
+- **One note** (`feat/note-export`): Export as markdown in the panel's ⋯ menu flushes pending edits, asks where to save, and writes `<slug>.md` plus a `<name>-files/` folder for its images and files. The "Exported the note" toast's Show in folder selects the file.
+- **Backups** (`feat/backup`): `services/backup.ts` copies the database with `sqlite.backup()` and streams it with the attachments into `backups/sprawl-YYYY-MM-DD.zip` (fflate). One zip a day (a rerun replaces it), and only the newest 7 `sprawl-*.zip` are kept. The daily run starts a minute after launch and checks hourly; turning Daily backup on backs up at once. Back up now in Settings and the palette shows "Saved backup" with Show in folder.
+- **Snap to grid** (`feat/snap-to-grid`): the last "Coming soon" row in Settings. Its switch is live through `canvasStore.setSnap`, and main's placement (new cards, drawings) stops rounding to 8px while it's off. Every Settings row now works.
+- **Recovery from a vault that won't open** (`feat/db-recovery`): when the remembered vault's database throws on open, `VaultInfo.failed` says where and why (`locked`, `corrupt` or `newer`), nothing in the vault is touched and `config.json` keeps the path. The recovery screen (UI_SPEC §10a) shows in place of onboarding, with Open backup folder (`vault.openBackupFolder()`: `backups/`, or the vault folder) and Choose another vault. It shares `OnboardingFrame` and `VaultPath` with onboarding.
+- **Tests:**
+  - Unit: `markdown.test.ts` (every block and style, escaping, refs); `export.test.ts` (a note with a checklist, image and ref against the stored snapshot `__snapshots__/homepage-redo.md`, drawings, the log, names, the `.partial` folder, one-note export); `backup.test.ts` (the zip's contents, keeping 7, one a day, off means none); `settings.test.ts` (the switches persist: vault keys in the settings table, machine keys in `config.json`); the open failures in `vault.test.ts` (locked, corrupt, newer, `SPRAWL_VAULT`, the backup folder, clearing on a new vault).
+  - E2E: `export.spec.ts` (Settings, the palette and the panel), `backup.spec.ts` (Back up now's zip holds `sprawl.db` and the attachments and keeps 7, the palette, the daily backup and its switch), `settings.spec.ts` (snap off lets a card land off the grid) and `vault.spec.ts` (a corrupt database shows the recovery screen and another vault opens from it).
+
+### Exit check
+- ✅ An exported vault reads well as plain files: a copy of the dev vault exported to 5 notes, 2 log days, 4 drawings and 2 attachments. The notes open with their front matter, `# Title`, paragraphs and `![image.png](../attachments/2026/11/…)` paths that resolve; each `.excalidraw` parses as Excalidraw's v2 format with its PNG beside it. The snapshot note covers headings, checklists, bold and `[[Title]]` refs. ⏳ Opening the folder in VS Code's preview is in `tests/MANUAL.md`.
+- ✅ `npm run check` is green with #45 and #46 merged into main: typecheck, lint, 652 unit tests and 141 e2e tests, none flaky.
+
+### "It should" (checked by automation and the exported files)
+- ✅ Export everything to a folder of plain markdown files and drawings that open in any editor (`export.spec.ts`, `export.test.ts`, and the dev vault export above).
+- ✅ Keep a daily backup without you thinking about it (`backup.spec.ts`: the daily zip is made with no click, one a day, newest 7 kept).
+- ⏳ **`tests/MANUAL.md`, phase 11:** export, backup, snap and the recovery screen by hand in `npm run dev`.
+
+### Decisions and findings (the docs are updated)
+- **No `@blocknote/server-util`.** It needs `y-prosemirror` and `y-protocols` installed besides and brings jsdom, React and Yjs into main. The note schema is small and fixed, so `markdown.ts` converts the saved block JSON by hand (ARCHITECTURE §1, §7).
+- Pills export as `[[Title]]` with the target's current title, a deleted target's too; a purged one writes nothing.
+- A backup a day, named by date: a second Back up now the same day replaces that day's zip rather than adding one, so 7 zips are 7 days.
+- A lock was checked for real by holding `sprawl.db` open from PowerShell (`[IO.File]::Open(…, 'None')`): SQLite reports `SQLITE_CANTOPEN` and the screen says locked. A busy or unreadable file is called locked too, since closing the other program is the fix for all three.
+
+### Open / carried forward
+- `refSpec` in `shared/blocknoteSchema.ts` (the DOM-only `ref` meant for main's export) has no users now; it can go.
+- About's version number comes with phase 12's release work.
 
 ---
 
@@ -74,7 +110,7 @@ A running log of the build, one phase per session (see `PHASES.md`). Read this f
 ### Exit check
 - ✅ Renaming a note updates every pill that points to it (`refs.spec.ts`).
 - ✅ Deleting a linked note shows the pill as "Deleted note", struck through (`refs.spec.ts`); Undo brings the title back.
-- ✅ `npm run check` is green: CHECK_SUMMARY.
+- ✅ `npm run check` is green.
 
 ### "It should" (checked by automation and screenshots)
 - ✅ Type `[[` in any note to link to another note or a sketch (`refs.spec.ts`, `drawings.spec.ts`, and screenshots of the picker, pills and "Linked from" against the `NotePage` artboard).
@@ -158,7 +194,7 @@ A running log of the build, one phase per session (see `PHASES.md`). Read this f
 
 ### Exit check
 - ✅ The same image dropped twice gives one file on disk (`attachments.spec.ts`).
-- ✅ `npm run check` is green: CHECK_SUMMARY.
+- ✅ `npm run check` is green.
 
 ### "It should" (checked by automation and screenshots)
 - ✅ Drag a screenshot onto the canvas or into a note and see it appear, saved in the vault's attachments folder (`attachments.spec.ts`).
