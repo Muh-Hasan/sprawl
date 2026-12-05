@@ -1,4 +1,5 @@
 import { expect, relaunch, test } from './fixtures'
+import { CanvasPage } from './pages/CanvasPage'
 import { SettingsPage } from './pages/SettingsPage'
 
 test('settings round-trip through IPC and persist across a relaunch', async ({
@@ -78,7 +79,7 @@ test('the section menu shows one section at a time', async ({ window }) => {
 test('rows for features still to come are disabled', async ({ window }) => {
   const settings = new SettingsPage(window)
   await settings.open('canvas')
-  await expect(window.getByTestId('settings-snap')).toBeDisabled()
+  await expect(window.getByTestId('settings-snap')).toBeEnabled()
   await expect(window.getByTestId('settings-show-done')).toBeEnabled()
 
   await settings.menu('backup').click()
@@ -90,6 +91,29 @@ test('rows for features still to come are disabled', async ({ window }) => {
   await settings.menu('appearance').click()
   await expect(window.getByTestId('settings-reduce-motion')).toBeEnabled()
   await expect(settings.section('appearance').getByText('Coming soon')).toHaveCount(0)
+})
+
+test('Snap to grid off lets a dragged card land off the grid', async ({ window }) => {
+  const canvas = new CanvasPage(window)
+  await canvas.ready()
+  await canvas.seed([{ key: 'a', x: 400, y: 304, title: 'Loose' }])
+
+  const settings = new SettingsPage(window)
+  await settings.open('canvas')
+  const snap = window.getByTestId('settings-snap')
+  await expect(snap).toBeChecked()
+  await snap.click()
+  await expect(snap).not.toBeChecked()
+  await expect.poll(() => window.evaluate(() => self.sprawl.settings.get('snap'))).toBe(false)
+
+  await window.getByTestId('sidebar-canvas').click()
+  await canvas.ready()
+  // Snapped, a 20×12 move would land on 424×312 or 416×320.
+  const box = (await canvas.card('Loose').boundingBox())!
+  const { zoom } = await canvas.viewport()
+  const from = { x: box.x + 20, y: box.y + 6 }
+  await canvas.dragBetween(from, { x: from.x + 20 * zoom, y: from.y + 12 * zoom })
+  await expect.poll(async () => (await canvas.stored())[0]).toMatchObject({ x: 420, y: 316 })
 })
 
 test('Appearance collapses the sidebar, in step with its shortcut', async ({ window }) => {

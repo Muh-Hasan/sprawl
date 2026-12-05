@@ -74,7 +74,7 @@ An infinite, pannable and zoomable board with a dotted background.
 
 **Selecting and moving**
 - Click to select. Shift+click adds to the selection. Dragging on empty space draws a marquee selection.
-- Drag selected items to move them. Moves snap to an 8px grid unless Alt is held.
+- Drag selected items to move them. Moves snap to an 8px grid unless Alt is held or snapping is off in Settings → Canvas.
 - Resize from a corner handle. Notes and cards have minimum and maximum sizes, and images keep their aspect ratio.
 - Ctrl+A selects all. Esc clears the selection.
 - Delete/Backspace removes the selection, with undo. Deleting a note card deletes the note.

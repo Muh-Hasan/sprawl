@@ -98,7 +98,7 @@ function start(): void {
       onChange: (key) => followSetting(key),
     })
     const notes = new NotesService({ db, now })
-    const canvas = new CanvasService({ db, now })
+    const canvas = new CanvasService({ db, now, snap: () => settings.get('snap') })
     const log = new LogService({ db, now })
     const drawings = new DrawingsService({ db, now })
     const refs = new RefsService({ db })
