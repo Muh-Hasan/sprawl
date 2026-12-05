@@ -114,6 +114,7 @@ Documents\Sprawl\          (user-chosen; default = app.getPath('documents') + '/
 - The DB uses `PRAGMA journal_mode=WAL; foreign_keys=ON; synchronous=NORMAL`.
 - **Migrations:** `drizzle-kit generate` writes SQL from `db/schema.ts` into `db/migrations/` (the first one is `0000_init.sql`, drizzle-kit's numbering). Each file is imported with Vite's `?raw` in `db/migrations/index.ts`, so the SQL is bundled into main and there's no folder to ship in the asar. `db/client.ts` applies the ones newer than `PRAGMA user_version`, each in a transaction, and refuses a vault from a newer schema. The FTS5 table is hand-written, since Drizzle can't express virtual tables: `0000_init.sql` made it and `0002_search_index.sql` (from `drizzle-kit generate --custom`) rebuilt it with its views and triggers.
 - **Startup:** `SPRAWL_VAULT` wins (not remembered); otherwise the vault in `config.json` opens. If that folder no longer exists (deleted, unplugged drive), onboarding shows instead of silently recreating an empty vault there.
+- **A vault that won't open** (PRODUCT §5): when the startup vault's database throws on open, nothing is opened, created or overwritten, `config.json` keeps the path, and `VaultInfo.failed` (`{ path, problem }`) puts the renderer on the recovery screen (UI_SPEC §10a) instead of onboarding. `problem` is `newer` for a schema newer than the app's migrations (`NewerVaultError`), `locked` for SQLite's busy, locked, can't-open, permission, read-only and I/O codes or a file system `EBUSY`/`EPERM`/`EACCES` (another program holds the file), and `corrupt` for anything else (`SQLITE_NOTADB`, `SQLITE_CORRUPT`). `vault.openBackupFolder()` shows the failed vault's `backups/` in Explorer, or the vault folder when it has none, with the path taken from main, never the renderer (E2E records it in `revealed`). Choose another vault is the usual picker and `openVault`; picking the same folder again retries it, and the first vault that opens clears `failed`.
 - **Changing the vault** (Settings → Change…) opens the chosen folder's vault, or creates an empty one there, after a confirm dialog. The old vault stays where it is; nothing is moved.
 - Attachments are **copied** into the vault on drop or paste, and a SHA-256 hash is stored. When the hash already exists, the existing file is reused (and written back to its old place if it went missing from disk). Files are written to a temp file and renamed, and can be up to 100 MB.
 - **Paths:** `attachments/YYYY/MM/<attachmentId>-<slug>.<ext>` by the local month it was added, stored relative to the vault with forward slashes. The slug is the name in lowercase ASCII words joined by dashes, at most 60 characters (`file` when nothing is left).
@@ -277,7 +278,7 @@ Every call is `ipcRenderer.invoke` (so the renderer sees promises) with zod-vali
 
 ```ts
 interface SprawlAPI {
-  app:      { getVaultInfo(): VaultInfo;                     // { path: string | null (null = onboarding), defaultPath }
+  app:      { getVaultInfo(): VaultInfo;                     // { path: string | null (null = onboarding), defaultPath, failed }
               pickVaultFolder(): string | null;                 // native folder picker only; nothing is opened
               openVault(path: string): VaultInfo;               // open or create, remember, emit vault:changed
               openExternal(url: string): void };
@@ -306,7 +307,8 @@ interface SprawlAPI {
   vault:    { exportMarkdown(): string | null;                // asks for a folder; null = cancelled
               exportNote(id: string): string | null;            // asks for a .md file; null = cancelled
               reveal(path: string): void;                       // shows an export in Explorer
-              backupNow(): string };
+              backupNow(): string;
+              openBackupFolder(): void };                       // recovery screen: the failed vault's backups/
   capture:  { submit(p: { mode: 'note' | 'log'; text: string }): { ok: true; noteId?: string };
               hide(): void };                                   // capture window only
   system:   { testNotification(): void; notificationStatus(): 'granted' | 'blocked';
@@ -556,7 +558,7 @@ vitest.config.ts
 | Spec | Covers |
 |---|---|
 | `launch.spec.ts` | The app opens, a vault is created, the window has no console errors |
-| `vault.spec.ts` | Onboarding on first run; relaunch skips it; deleting `config.json` (or the vault folder) brings it back; Settings → Change… |
+| `vault.spec.ts` | Onboarding on first run; relaunch skips it; deleting `config.json` (or the vault folder) brings it back; Settings → Change…; a corrupt `sprawl.db` shows the recovery screen, whose buttons open the backups and another vault |
 | `shell.spec.ts` | Sidebar and Ctrl+1–3 navigation, collapsing with Ctrl+\ (remembered), Recent notes; the window state is remembered |
 | `pin-notes.spec.ts` | Pin from the card menu and the List, open from the sidebar's Pinned list, unpin from the panel; the order survives a relaunch |
 | `instance.spec.ts` | A second launch focuses the first window and exits |
