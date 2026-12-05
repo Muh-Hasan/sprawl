@@ -119,6 +119,15 @@ describe('canvas store', () => {
     expect(set).toHaveBeenCalledTimes(2)
     expect(set).toHaveBeenLastCalledWith('viewport', { x: 99, y: 1, zoom: 2 })
   })
+
+  it('follows the snap setting, and save it', () => {
+    useCanvasStore.getState().setSnap(false)
+    expect(useCanvasStore.getState().snap).toBe(false)
+    expect(set).toHaveBeenCalledWith('snap', false)
+    useCanvasStore.getState().setSnap(true)
+    expect(useCanvasStore.getState().snap).toBe(true)
+    expect(set).toHaveBeenLastCalledWith('snap', true)
+  })
 })
 
 describe('undo and redo', () => {

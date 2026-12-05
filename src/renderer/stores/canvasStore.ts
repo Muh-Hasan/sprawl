@@ -76,6 +76,8 @@ interface CanvasState {
   setPanning(panning: boolean): void
   /** Shows or hides done cards, and saves the `showDone` setting. */
   setShowDone(on: boolean): void
+  /** Turns snapping to the grid on or off, and saves the `snap` setting. */
+  setSnap(on: boolean): void
   /** Sends the pending ops and viewport now (on blur, unmount and close). */
   flush(): void
 }
@@ -412,6 +414,11 @@ export const useCanvasStore = create<CanvasState>()((set, get) => {
       syncGrid({ ...get(), showDone })
       set({ showDone })
       afterHistory?.(shownItems())
+    },
+
+    setSnap: (snap) => {
+      void window.sprawl.settings.set('snap', snap)
+      set({ snap })
     },
 
     flush: () => {
