@@ -10,6 +10,7 @@ import { useSidebarStore } from '@/stores/sidebarStore'
 import { useTextSizeStore } from '@/stores/textSizeStore'
 import { useVaultStore } from '@/stores/vaultStore'
 import { ChooseVault } from '@/views/onboarding/ChooseVault'
+import { VaultError } from '@/views/onboarding/VaultError'
 import { Shell } from './Shell'
 
 /** The saved text size, and Ctrl+Shift+= / - / 0 to change it from anywhere (PRODUCT §4). */
@@ -29,7 +30,7 @@ function useTextSize(): void {
   }, [])
 }
 
-/** Onboarding until a vault is open, then the app frame. */
+/** Onboarding (or the recovery screen) until a vault is open, then the app frame. */
 export function App() {
   const info = useVaultStore((s) => s.info)
   const load = useVaultStore((s) => s.load)
@@ -53,6 +54,8 @@ export function App() {
           {info === null ? (
             // Blank for the few ms until main answers, so onboarding never flashes.
             <div className="h-11 [-webkit-app-region:drag]" />
+          ) : info.failed && info.path === null ? (
+            <VaultError path={info.failed.path} problem={info.failed.problem} />
           ) : info.path === null ? (
             <ChooseVault defaultPath={info.defaultPath} />
           ) : (

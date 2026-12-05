@@ -414,6 +414,18 @@ Opened with Ctrl+K from anywhere (the note editor too; Ctrl+K again closes it) o
   - Sage, "Tick it off": "Ctrl + Enter marks it done. It lands in today's log."
   - Lilac, "Find anything": "Ctrl + K searches your notes and runs every command."
 
+### 10a. Can't open the vault
+
+Shown instead of onboarding when the remembered vault's database won't open (PRODUCT §5; testid `vault-error`). The same full window, backdrop and 440px card as onboarding, rising in the same way. Centered:
+  - A 56px tile (radius 16, `--background`, a 1px `--border`) holding a 28px icon in `--destructive`, the screen's only color: `IconLock` when another program holds the database, `IconDatabaseX` when it's damaged, `IconDatabaseExclamation` when a newer Sprawl made it.
+  - "Sprawl can't open your vault", 24px below, in Sora 600 at 24/32 with -0.02em tracking.
+  - What happened and what to do, at 15/24 muted (testid `vault-error-text`):
+    - Locked: "Another program is using its database. Close that program, then choose this folder again."
+    - Damaged: "Its database is damaged. Unzip the newest backup into a new folder, then choose that folder."
+    - Newer: "A newer version of Sprawl made it. Update Sprawl to open it, or choose another vault."
+  - 28px below, left-aligned: the label "Vault folder" (`text-xs` 500) over the vault's path in the same read-only mono field as onboarding, scrolled to its end. If the folder picked next won't open either, "Couldn't open a vault there. Choose another folder." shows under it in `--destructive`.
+  - 24px below, two 42px buttons side by side, radius 10: **Open backup folder** (secondary with a border; testid `vault-error-backups`) shows the vault's `backups/` in Explorer, or the vault folder when it has none, and **Choose another vault** (default/white, 600; testid `vault-error-choose`) opens the folder picker, starting in this vault, and opens the vault chosen there.
+
 ---
 
 ## 11. Dialogs and toasts
