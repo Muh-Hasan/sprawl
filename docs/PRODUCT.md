@@ -156,7 +156,7 @@ There's no separate Drawings page. A drawing is a canvas item, drawn and edited 
 - A command palette overlay. Typing searches note titles and bodies, the labels and URLs of links attached to notes, drawing titles and text, and manual log entries. Link cards on the canvas aren't searched in v1.
 - Results are grouped (Notes, Drawings, Log), with a highlighted snippet.
 - ↑↓ moves through results. Enter opens the result: a note opens its panel and **pans the canvas to its card** if it has one; a log entry opens that day.
-- Commands are also listed when the query starts with `>`: New note, New drawing, Go to today's log, Zoom to fit, Export vault, Toggle show done.
+- Commands are also listed when the query starts with `>`: New note, New drawing, Go to today's log, Zoom to fit, Export vault, Back up now, Toggle show done.
 
 ### 3.7 Quick capture
 A small always-on-top window for getting things out of your head fast, from any app.

@@ -153,6 +153,7 @@ interface Hooks {
   openedFiles(): { id: string; how: 'open' | 'reveal' }[]
   openedUrls(): string[]
   revealed(): string[]
+  dailyBackup(): Promise<string | null>
 }
 
 /** Calls one of main's E2E test hooks (ARCHITECTURE §10.3). */
@@ -193,6 +194,9 @@ export const openedUrls = (app: ElectronApplication) => hook(app, 'openedUrls')
 
 /** The exports main was asked to show in Explorer (E2E mode records instead). */
 export const revealed = (app: ElectronApplication) => hook(app, 'revealed')
+
+/** Runs main's daily backup check now (E2E never starts its timer); resolves to the new zip. */
+export const dailyBackup = (app: ElectronApplication) => hook(app, 'dailyBackup')
 
 /**
  * Opens quick capture as the global shortcut would, and returns its page (the app's second

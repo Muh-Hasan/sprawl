@@ -2,6 +2,7 @@ import { join, resolve } from 'node:path'
 import { app, BrowserWindow, dialog } from 'electron'
 import { IPC } from '@shared/api'
 import { noteIdInput, revealInput } from '@shared/schemas'
+import type { BackupService } from '../services/backup'
 import type { ExportService } from '../services/export/vaultExport'
 import type { VaultService } from '../services/vault'
 import { handle, noInput } from './register'
@@ -9,13 +10,14 @@ import { handle, noInput } from './register'
 export interface VaultIpcDeps {
   vault: VaultService
   exporter: ExportService
+  backups: BackupService
   /** Opens a folder in Explorer, or shows a file selected in its folder; E2E records it. */
   reveal: (path: string, kind: 'folder' | 'file') => void
 }
 
-/** Export (and, later, backup): the `vault` namespace (ARCHITECTURE §5). */
-export function registerVaultIpc({ vault, exporter, reveal }: VaultIpcDeps): void {
-  /** What Sprawl exported this session: the only paths `reveal` shows. */
+/** Export and backup: the `vault` namespace (ARCHITECTURE §5). */
+export function registerVaultIpc({ vault, exporter, backups, reveal }: VaultIpcDeps): void {
+  /** What Sprawl exported or backed up this session: the only paths `reveal` shows. */
   const written = new Map<string, 'folder' | 'file'>()
 
   // The user picks the place in a native dialog, so main writes only where they chose.
@@ -53,9 +55,15 @@ export function registerVaultIpc({ vault, exporter, reveal }: VaultIpcDeps): voi
     return file
   })
 
+  handle(IPC.vault.backupNow, noInput, async () => {
+    const zip = await backups.backupNow()
+    written.set(resolve(zip), 'file')
+    return zip
+  })
+
   handle(IPC.vault.reveal, revealInput, (path) => {
     const kind = written.get(resolve(path))
-    if (!kind) throw new Error('Sprawl only shows what it exported')
+    if (!kind) throw new Error('Sprawl only shows what it exported or backed up')
     reveal(path, kind)
   })
 }

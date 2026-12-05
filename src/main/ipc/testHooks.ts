@@ -24,6 +24,8 @@ export interface TestHooks {
   openedUrls(): string[]
   /** The exports (folders and single notes) asked to show in Explorer, in order. */
   revealed(): string[]
+  /** Runs the daily backup check now; resolves to the zip it made, or null. */
+  dailyBackup(): Promise<string | null>
 }
 
 declare global {

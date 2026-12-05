@@ -84,6 +84,7 @@ const api: SprawlAPI = {
   vault: {
     exportMarkdown: () => ipcRenderer.invoke(IPC.vault.exportMarkdown),
     exportNote: (id) => ipcRenderer.invoke(IPC.vault.exportNote, id),
+    backupNow: () => ipcRenderer.invoke(IPC.vault.backupNow),
     reveal: (path) => ipcRenderer.invoke(IPC.vault.reveal, path),
   },
   system: {
