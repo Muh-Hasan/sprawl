@@ -167,7 +167,7 @@ export function registerIpc({
     const parent = BrowserWindow.fromWebContents(event.sender)
     const options: Electron.OpenDialogOptions = {
       title: 'Choose a folder for your Sprawl vault',
-      defaultPath: vault.info().path ?? vault.defaultPath,
+      defaultPath: vault.info().path ?? vault.info().failed?.path ?? vault.defaultPath,
       properties: ['openDirectory', 'createDirectory'],
     }
     const result = parent

@@ -31,11 +31,22 @@ import type {
  * `ipcRenderer.invoke`, so it returns a promise. Namespaces are added phase by phase.
  */
 
+/**
+ * Why a vault couldn't open (PRODUCT §5): another program holds its database, the file is
+ * damaged or not a database, or a newer Sprawl made it.
+ */
+export type VaultProblem = 'locked' | 'corrupt' | 'newer'
+
 export interface VaultInfo {
   /** The open vault folder, or null before onboarding. */
   path: string | null
   /** The suggested folder for onboarding: Documents\Sprawl. */
   defaultPath: string
+  /**
+   * The vault that failed to open at startup, while no other is open: the renderer shows the
+   * recovery screen instead of onboarding. Null once a vault opens.
+   */
+  failed: { path: string; problem: VaultProblem } | null
 }
 
 export interface AppAPI {
@@ -237,6 +248,11 @@ export interface VaultAPI {
   backupNow(): Promise<string>
   /** Shows a folder or file Sprawl exported or backed up this session in Explorer. */
   reveal(path: string): Promise<void>
+  /**
+   * The recovery screen's Open backup folder: shows the failed vault's `backups/` in Explorer,
+   * or the vault folder itself when it has none.
+   */
+  openBackupFolder(): Promise<void>
 }
 
 /** Events main sends to the renderer, with their payloads. */
@@ -348,6 +364,7 @@ export const IPC = {
     exportNote: 'vault:exportNote',
     backupNow: 'vault:backupNow',
     reveal: 'vault:reveal',
+    openBackupFolder: 'vault:openBackupFolder',
   },
   capture: {
     submit: 'capture:submit',

@@ -13,6 +13,16 @@ export interface DbHandle {
   close(): void
 }
 
+/** The vault's schema is newer than this app's migrations: a newer Sprawl made it. */
+export class NewerVaultError extends Error {
+  constructor(found: number, known: number) {
+    super(
+      `This vault was created by a newer version of Sprawl (schema ${found}, this app knows ${known}).`,
+    )
+    this.name = 'NewerVaultError'
+  }
+}
+
 /**
  * Applies every migration newer than the DB's `user_version`, each in its own transaction.
  * Returns how many were applied.
@@ -20,9 +30,7 @@ export interface DbHandle {
 export function migrate(sqlite: Database.Database): number {
   const current = sqlite.pragma('user_version', { simple: true }) as number
   if (current > MIGRATIONS.length) {
-    throw new Error(
-      `This vault was created by a newer version of Sprawl (schema ${current}, this app knows ${MIGRATIONS.length}).`,
-    )
+    throw new NewerVaultError(current, MIGRATIONS.length)
   }
   const pending = MIGRATIONS.slice(current)
   pending.forEach((migration, i) => {

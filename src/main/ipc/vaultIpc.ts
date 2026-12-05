@@ -66,4 +66,11 @@ export function registerVaultIpc({ vault, exporter, backups, reveal }: VaultIpcD
     if (!kind) throw new Error('Sprawl only shows what it exported or backed up')
     reveal(path, kind)
   })
+
+  // The folder comes from main (the vault that failed to open), never from the renderer.
+  handle(IPC.vault.openBackupFolder, noInput, () => {
+    const folder = vault.backupFolder()
+    if (!folder) throw new Error('No vault failed to open')
+    reveal(folder, 'folder')
+  })
 }
