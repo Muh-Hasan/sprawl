@@ -1,7 +1,15 @@
-import { existsSync, readFileSync, rmSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { ElectronApplication, Page } from '@playwright/test'
-import { expect, relaunch, renderedFonts, stubFolderPicker, test, type TestDirs } from './fixtures'
+import {
+  expect,
+  relaunch,
+  renderedFonts,
+  revealed,
+  stubFolderPicker,
+  test,
+  type TestDirs,
+} from './fixtures'
 
 // The real first-run flow: no SPRAWL_VAULT, and (PHASES.md) the E2E flag off.
 const FIRST_RUN = { useVault: false, env: { SPRAWL_E2E: '0' } }
@@ -128,5 +136,45 @@ test.describe('changing the vault', () => {
     await expect(window.getByTestId('settings-vault-path')).toHaveText(other)
     expect(existsSync(join(other, 'sprawl.db'))).toBe(true)
     expect(JSON.parse(readFileSync(configFile(dirs), 'utf8')).vaultPath).toBe(other)
+  })
+})
+
+test.describe('a vault that fails to open', () => {
+  test('a corrupt database shows the recovery screen, not onboarding; another vault opens from it', async ({
+    app,
+    window,
+    dirs,
+    consoleProblems,
+  }) => {
+    await expect(window.getByTestId('shell')).toBeVisible()
+    await app.close()
+
+    // Windows can hold the SQLite files for a moment after the app exits.
+    const db = join(dirs.vault, 'sprawl.db')
+    for (const file of [db, `${db}-wal`, `${db}-shm`]) {
+      rmSync(file, { force: true, maxRetries: 10, retryDelay: 200 })
+    }
+    writeFileSync(db, 'this is not a database '.repeat(200))
+    mkdirSync(join(dirs.vault, 'backups'))
+
+    await relaunch(dirs, consoleProblems, async (app, page) => {
+      await expect(page.getByTestId('vault-error')).toBeVisible()
+      await expect(page.getByTestId('onboarding')).toHaveCount(0)
+      await expect(page.getByText("Sprawl can't open your vault")).toBeVisible()
+      await expect(page.getByTestId('vault-error-text')).toContainText('damaged')
+      await expect(page.getByLabel('Vault folder')).toHaveValue(dirs.vault)
+
+      await page.getByTestId('vault-error-backups').click()
+      await expect.poll(() => revealed(app)).toEqual([join(dirs.vault, 'backups')])
+
+      const other = join(dirs.root, 'Other vault')
+      await stubFolderPicker(app, other)
+      await page.getByTestId('vault-error-choose').click()
+      await expect(page.getByTestId('shell')).toBeVisible()
+      await expect(page.getByTestId('vault-error')).toHaveCount(0)
+      expect(existsSync(join(other, 'sprawl.db'))).toBe(true)
+    })
+    // The damaged file is left as it was, for the user to recover.
+    expect(readFileSync(db, 'utf8')).toMatch(/^this is not a database/)
   })
 })
