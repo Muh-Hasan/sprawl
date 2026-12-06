@@ -30,6 +30,9 @@ test('renders UI text in Geist and paths and keys in Geist Mono', async ({ windo
   expect(await renderedFonts(window, '[data-testid="settings-vault-path"]')).toEqual(['Geist Mono'])
   await new SettingsPage(window).menu('about').click()
   expect(await renderedFonts(window, '[data-testid="settings-about-name"]')).toEqual(['Sora'])
+  expect(await renderedFonts(window, '[data-testid="settings-about-version"]')).toEqual([
+    'Geist Mono',
+  ])
 })
 
 test('uses the type scale and control sizes', async ({ window }) => {

@@ -1,4 +1,4 @@
-import { cpSync, createReadStream, existsSync } from 'node:fs'
+import { cpSync, createReadStream, existsSync, readFileSync } from 'node:fs'
 import { resolve, sep } from 'node:path'
 import { defineConfig } from 'electron-vite'
 import react from '@vitejs/plugin-react'
@@ -6,6 +6,11 @@ import tailwindcss from '@tailwindcss/vite'
 import type { Plugin } from 'vite'
 
 const sharedAlias = { '@shared': resolve(__dirname, 'src/shared') }
+
+/** The app version from package.json, baked into the renderer for Settings → About. */
+const { version } = JSON.parse(readFileSync(resolve(__dirname, 'package.json'), 'utf8')) as {
+  version: string
+}
 
 /**
  * Injects the Content-Security-Policy <meta>. The production policy is strict;
@@ -79,6 +84,7 @@ export default defineConfig({
     resolve: { alias: sharedAlias },
   },
   renderer: {
+    define: { __APP_VERSION__: JSON.stringify(version) },
     resolve: {
       alias: { ...sharedAlias, '@': resolve(__dirname, 'src/renderer') },
     },
