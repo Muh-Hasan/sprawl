@@ -94,7 +94,7 @@ Three fonts, all bundled locally as `.woff2` with `@font-face` in `globals.css` 
 | Font | Class | Use | Package |
 |---|---|---|---|
 | **Geist** (variable, 100–900) | `font-sans` (default) | The whole app UI and note text | `geist` |
-| **Geist Mono** (variable) | `font-mono` | Times, `kbd`, code blocks, the zoom %, the vault path, the List row's edited time | `geist` |
+| **Geist Mono** (variable) | `font-mono` | Times, `kbd`, code blocks, the zoom %, the vault path, the List row's edited time, the app version in About | `geist` |
 | **Sora** SemiBold (600 only) | `font-brand` | **Only** the onboarding title "Welcome to sprawl" and the app name in About. The logo wordmark is already outlined in the brand SVGs, so Sora appears nowhere else. | `@fontsource/sora` |
 
 | Token | Size / line height | Weight | Use |
