@@ -7,7 +7,7 @@ import { focusWindow } from './window'
 /**
  * Registers Sprawl as the `sprawl://` handler (ARCHITECTURE §2), so clicking a toast (even an
  * old one in Action Center) opens Sprawl at the right note. The installer registers it as well
- * (phase 12). E2E runs never call this.
+ * (build/installer.nsh). E2E runs never call this.
  *
  * `npm run dev` registers the dev build (electron.exe plus the app folder) so real toasts can
  * be clicked while testing; set `SPRAWL_NO_PROTOCOL=1` to leave your machine's handler alone.

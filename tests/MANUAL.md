@@ -2,7 +2,20 @@
 
 Things automation can't cover (ARCHITECTURE §10.4). Windows only. Each phase that needs manual checks adds a section here. Tick the items on your own machine before the phase is merged, and run the whole list before each release.
 
-<!-- Phase 12 adds the installer and high-DPI sections. -->
+<!-- Phase 12 adds the high-DPI section. -->
+
+## Installer
+
+Build it with `npm run dist`, then run `dist\Sprawl-Setup-<version>.exe`.
+
+- [ ] **Install:** no admin prompt and no "who is this for" page; the folder page offers `%LOCALAPPDATA%\Programs\Sprawl`. The welcome and finish pages show the dark Sprawl sidebar. Finish with "Run Sprawl" ticked: Sprawl opens on your vault (or onboarding on a new machine).
+- [ ] Start menu → Sprawl opens it, with the Sprawl icon in the taskbar. Pin it to the taskbar: the pinned icon and the running window are one button.
+- [ ] Tick "Create a desktop shortcut" on a second install: the shortcut appears and opens Sprawl. Left unticked, none appears.
+- [ ] Settings → **Send a test notification** from the installed app: the toast shows the Sprawl icon and name. Click a reminder toast: Sprawl opens at the note.
+- [ ] Windows Settings → System → Notifications → turn Sprawl off: Sprawl's Settings shows "Windows is blocking Sprawl's notifications" (the per-app check only works in the installed app).
+- [ ] Turn on "Start Sprawl when Windows starts", **reboot**: Sprawl is in the tray with no window shown. Turn it off again.
+- [ ] **Upgrade:** bump `version` in `package.json`, `npm run dist`, and install over the running app: the installer asks to close Sprawl, keeps the shortcuts, and the vault and settings are unchanged.
+- [ ] **Uninstall** from Windows Settings → Apps: the app folder, the Start-menu and desktop shortcuts are gone; `Documents\Sprawl` (the vault) and `%APPDATA%\Sprawl` are still there. Reinstalling opens the same vault.
 
 ## Phase 11 — export, backup and settings
 
