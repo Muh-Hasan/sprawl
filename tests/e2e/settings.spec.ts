@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { expect, relaunch, test } from './fixtures'
 import { CanvasPage } from './pages/CanvasPage'
 import { SettingsPage } from './pages/SettingsPage'
@@ -74,6 +76,16 @@ test('the section menu shows one section at a time', async ({ window }) => {
   await settings.menu('shortcuts').click()
   await expect(window.getByTestId('settings-shortcut-palette')).toContainText('CtrlK')
   await expect(window.getByTestId('settings-shortcut-capture')).toContainText('CtrlShiftSpace')
+})
+
+test('About shows the version from package.json', async ({ window }) => {
+  const { version } = JSON.parse(
+    readFileSync(resolve(__dirname, '../../package.json'), 'utf8'),
+  ) as { version: string }
+  const settings = new SettingsPage(window)
+  await settings.open()
+  await settings.menu('about').click()
+  await expect(window.getByTestId('settings-about-version')).toHaveText(version)
 })
 
 test('rows for features still to come are disabled', async ({ window }) => {

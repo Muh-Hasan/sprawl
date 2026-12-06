@@ -84,15 +84,23 @@ export function ShortcutsSection({ settings }: SectionProps) {
   )
 }
 
-/** Settings → About (UI_SPEC §9): the mark, the name, the license and the repo link. later: phase-12 (version). */
+/** Settings → About (UI_SPEC §9): the mark, the name and version, the license and the repo link. */
 export function AboutSection() {
   return (
     <SettingsSection title="About" blurb="License and source." testId="settings-about">
       <div className="flex items-center gap-3.5 px-[18px] py-4">
         <img src={markGradient} alt="" aria-hidden className="size-10" draggable={false} />
         <div className="flex flex-col">
-          <span data-testid="settings-about-name" className="font-brand text-lg font-semibold">
-            Sprawl
+          <span className="flex items-baseline gap-2">
+            <span data-testid="settings-about-name" className="font-brand text-lg font-semibold">
+              Sprawl
+            </span>
+            <span
+              data-testid="settings-about-version"
+              className="font-mono text-xs text-muted-foreground"
+            >
+              {__APP_VERSION__}
+            </span>
           </span>
           <span className="text-xs text-muted-foreground">
             Open source under the MIT license ·{' '}
