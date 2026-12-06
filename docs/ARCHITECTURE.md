@@ -526,7 +526,7 @@ vitest.config.ts
 - **Native module:** `better-sqlite3` (v13+) ships **N-API prebuilt binaries** in its npm package (`prebuilds/win32-x64.node`, with `"gypfile": false`). N-API is ABI-stable, so the same binary loads in plain Node (Vitest) and in Electron. There's **no rebuild step**: no `postinstall`, no `electron-builder install-app-deps`, and no build tools needed. (This was verified in phase 0 with Node 26 and Electron 45.)
   - It needs **npm ≥ 11**. Older npm ignores `"gypfile": false` and tries to compile with node-gyp, which fails without Visual Studio. `package.json` `engines` plus `.npmrc` `engine-strict=true` make an old npm fail with a clear message.
   - npm 11's install-script allowlist (`allowScripts` in `package.json`) denies better-sqlite3's implicit `node-gyp rebuild`.
-  - Packaging (phase 12): set electron-builder's `npmRebuild: false`, and make sure the `.node` file is unpacked from the asar.
+  - Packaging: electron-builder runs with `npmRebuild: false` and unpacks `prebuilds/win32-x64.node` from the asar (§10.5).
 - **Shared:** `parseCapture` (every `!date` form, times, removing the token, ignoring a `!` that isn't a date) and the `notes.list` query builder (each filter, sort, the color filter and the due grouping).
 - **Renderer logic:** viewport math (screen↔world, zoom around the cursor), canvas op inversion (undo/redo), spatial culling, the shortcut dispatcher, and due-state calculation.
 - **Components** (`@testing-library/react` + jsdom): NoteCard chips, NoteRow, DuePicker (with time and remind), ColorSwatches, ShortcutRecorder and the log Entry.
@@ -615,6 +615,15 @@ Kept in `tests/MANUAL.md`, and run before each tagged release:
   "dist": "electron-vite build && electron-builder --win nsis"
 }
 ```
+
+**Packaging** (`electron-builder.yml`, `build/`): `npm run dist` writes `dist/Sprawl-Setup-<version>.exe`, an x64 NSIS installer.
+- **Per-user**, no admin prompt: it installs to `%LOCALAPPDATA%\Programs\Sprawl` (the folder can be changed) and skips the "Only for me / Anyone" page (`customInstallMode` in `build/installer.nsh`).
+- **Shortcuts:** the Start-menu shortcut always, the desktop one only when "Create a desktop shortcut" is ticked on the finish page (unticked by default). Both carry the AppUserModelId `dev.sprawl.app` (`appId`), which toasts need.
+- **`sprawl://`** is registered by the installer under `HKCU\Software\Classes\sprawl` (electron-builder's `protocols` only reaches macOS), and the app re-registers itself on launch (§2).
+- **Uninstall** removes the app, both shortcuts and the `sprawl://` key, and keeps the vault and `%APPDATA%\Sprawl` (`config.json`), so a reinstall opens the same vault. An upgrade runs the old uninstaller with `--updated`, which keeps the shortcuts and the protocol.
+- **What ships:** `out/`, `resources/` (the window and tray icons, unpacked from the asar) and main's runtime packages, which are the only `dependencies`: better-sqlite3 (its win32-x64 prebuild only, unpacked), date-fns, drizzle-orm, fflate, nanoid and zod. Everything the renderer uses is bundled by Vite, so it's a devDependency. Add a package to `dependencies` only when main or preload `require`s it at runtime. The Geist and Sora font licenses (OFL) go to `resources/licenses/`.
+- No auto-update (`publish: null`), and the build isn't code-signed, so SmartScreen warns on first run.
+- The welcome and finish pages use `build/installerSidebar.bmp` (164×314): the brand's Truchet pattern and mark.
 
 ### 10.6 CI
 - **No CI/CD in v1.** `npm run check` on your Windows machine is the gate before every commit, and the installer is built locally with `npm run dist`.
