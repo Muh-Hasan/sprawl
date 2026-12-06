@@ -1,0 +1,72 @@
+# Packaging (ARCHITECTURE §10.5). `npm run dist` builds the Windows installer into dist/.
+appId: dev.sprawl.app # = APP_USER_MODEL_ID in src/shared/constants.ts
+productName: Sprawl
+copyright: Copyright © 2026 Muh-Hasan
+
+directories:
+  buildResources: build
+  output: dist
+
+# electron-vite bundles the renderer, so only main's runtime packages (`dependencies`) ship.
+files:
+  - out/**
+  - resources/** # the window and tray icons, imported with ?asset
+  - package.json
+  - '!**/node_modules/better-sqlite3/{deps,src}/**'
+  - '!**/node_modules/better-sqlite3/binding.gyp'
+  - '!**/node_modules/better-sqlite3/prebuilds/{darwin,linux,linuxmusl}-*.node'
+  - '!**/node_modules/better-sqlite3/prebuilds/win32-arm64.node'
+# The bundled fonts are under the SIL Open Font License, which travels with them.
+extraResources:
+  - from: node_modules/geist/LICENSE.txt
+    to: licenses/Geist-OFL.txt
+  - from: node_modules/@fontsource/sora/LICENSE
+    to: licenses/Sora-OFL.txt
+
+# better-sqlite3 ships an N-API prebuild that loads in Electron as it is (ARCHITECTURE §10.2).
+npmRebuild: false
+asarUnpack:
+  - resources/**
+  - '**/node_modules/better-sqlite3/prebuilds/*.node'
+
+# No auto-update in v1, so no app-update.yml or latest.yml.
+publish: null
+
+# macOS only: on Windows build/installer.nsh registers sprawl://.
+protocols:
+  - name: Sprawl
+    schemes: [sprawl]
+
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+  icon: build/icon.ico
+  executableName: Sprawl
+
+nsis:
+  oneClick: false
+  perMachine: false # per-user, no admin prompt
+  allowElevation: false
+  allowToChangeInstallationDirectory: true
+  createStartMenuShortcut: true
+  shortcutName: Sprawl
+  # The desktop shortcut is a choice on the finish page (build/installer.nsh).
+  createDesktopShortcut: false
+  # The vault (Documents\Sprawl by default) and %APPDATA%\Sprawl are kept on uninstall.
+  deleteAppDataOnUninstall: false
+  installerIcon: build/icon.ico
+  uninstallerIcon: build/icon.ico
+  # 164x314, the brand's Truchet pattern and mark (welcome and finish pages).
+  installerSidebar: build/installerSidebar.bmp
+  uninstallerSidebar: build/installerSidebar.bmp
+  include: build/installer.nsh
+  artifactName: Sprawl-Setup-${version}.${ext}
+
+# Not official in v1 and untested; kept so the config is ready (ARCHITECTURE §1).
+mac:
+  target: dmg
+  category: public.app-category.productivity
+linux:
+  target: AppImage
+  category: Office
