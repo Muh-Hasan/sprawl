@@ -162,6 +162,8 @@ export default function Editor({
   const card = variant === 'card'
   const editor = useCreateBlockNote({
     schema: editorSchema,
+    // The editable area's accessible name (it has no visible label).
+    domAttributes: { editor: { 'aria-label': card ? 'Card text' : 'Note body' } },
     dictionary: card ? CARD_DICTIONARY : PANEL_DICTIONARY,
     // Start from what the note's other editor shows (it may hold unsaved typing), else the
     // latest body. BlockNote accepts partial blocks and fills in the defaults.

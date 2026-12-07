@@ -15,7 +15,7 @@ export function OnboardingFrame({
   children: ReactNode
 }) {
   return (
-    <div data-testid={testId} className="relative flex h-full flex-col bg-background">
+    <main data-testid={testId} className="relative flex h-full flex-col bg-background">
       <OnboardingBackdrop />
       <div className="relative h-11 shrink-0 [-webkit-app-region:drag]" />
       <div className="relative flex flex-1 items-center justify-center pb-11">
@@ -27,6 +27,6 @@ export function OnboardingFrame({
           {children}
         </section>
       </div>
-    </div>
+    </main>
   )
 }

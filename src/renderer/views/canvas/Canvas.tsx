@@ -162,7 +162,12 @@ export function Canvas() {
         </div>
         {/* The top bar is transparent on the canvas. */}
         <div data-canvas-chrome className="absolute inset-x-0 top-0">
-          <TopBar transparent right={ready && <ShowDoneToggle />} />
+          {/* The canvas has no visible title; this names the view for screen readers. */}
+          <TopBar
+            transparent
+            left={<h1 className="sr-only">Canvas</h1>}
+            right={ready && <ShowDoneToggle />}
+          />
         </div>
         <EmptyCanvas />
         <Marquee />
