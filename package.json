@@ -1,7 +1,7 @@
 {
   "name": "sprawl",
   "productName": "Sprawl",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
   "description": "Sticky notes, to-dos, notes, sketches and a daily log on one local canvas.",
   "author": "Muh-Hasan",
