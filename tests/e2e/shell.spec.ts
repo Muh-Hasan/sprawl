@@ -21,7 +21,7 @@ test('opens on the canvas with the sidebar open', async ({ window }) => {
   await expect(sidebar).toHaveAttribute('data-collapsed', 'false')
   expect(await sidebarWidth(window)).toBe(248)
   await expect(sidebar).toContainText('New note')
-  await expect(sidebar).toContainText('Search or jump to…')
+  await expect(sidebar).toContainText('Search…')
   await expect(window.getByTestId('sidebar-log')).toContainText('Daily log')
   await expect(window.getByTestId('sidebar-list')).toContainText('Ctrl 2')
   await expectActive(window, 'canvas')
@@ -84,7 +84,7 @@ test('Ctrl+\\ collapses the sidebar to a rail with tooltips, and the choice surv
   expect(await sidebarWidth(window)).toBe(60)
   // The canvas takes the room the sidebar gave up.
   await expect.poll(() => canvasWidth(window)).toBe(before + 188)
-  await expect(sidebar).not.toContainText('Search or jump to…')
+  await expect(sidebar).not.toContainText('Search…')
 
   // The rail still switches views, with a tooltip naming each one and its shortcut.
   await window.getByTestId('sidebar-list').hover()
