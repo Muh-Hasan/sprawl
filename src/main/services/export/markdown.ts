@@ -84,6 +84,11 @@ function renderBlock(block: Block, type: string, number: number, ctx: MarkdownCo
       return withChildren(image(props, ctx), block, ctx)
     case 'file':
       return withChildren(file(props, ctx), block, ctx)
+    case 'bookmark': {
+      // A bookmark is its page's address, as an autolink.
+      const url = props['url']
+      return withChildren(typeof url === 'string' && url ? [`<${url}>`] : [], block, ctx)
+    }
     default: {
       const body = text()
       return withChildren(body.trim() === '' ? [] : prefixed('', body), block, ctx)

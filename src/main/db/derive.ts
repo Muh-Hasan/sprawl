@@ -35,7 +35,7 @@ export interface DerivedFields {
 /** The parts of a BlockNote block that derivation reads. Anything else is ignored. */
 interface BlockLike {
   type?: unknown
-  props?: { checked?: unknown } | null
+  props?: { checked?: unknown; url?: unknown } | null
   content?: unknown
   children?: unknown
 }
@@ -95,8 +95,11 @@ export function deriveBody(blocks: readonly unknown[], title: RefTitle = NO_TITL
         if (block.props?.checked === true) checkDone++
       }
       if (typeof block.type === 'string' && ATTACHMENT_BLOCKS.has(block.type)) attachCount++
-      // Blocks without inline content (divider, image, file) add no line.
-      if (Array.isArray(block.content)) {
+      // Blocks without inline content (divider, image, file) add no line; a bookmark adds its
+      // URL, so search finds it.
+      if (block.type === 'bookmark' && typeof block.props?.url === 'string' && block.props.url) {
+        lines.push(block.props.url)
+      } else if (Array.isArray(block.content)) {
         lines.push(inlineText(block.content, title))
         collectRefs(block.content, refs)
       }

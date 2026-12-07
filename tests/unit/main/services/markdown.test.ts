@@ -42,6 +42,15 @@ describe('blocks to markdown', () => {
     )
   })
 
+  it('writes a bookmark as its address, and an empty one as nothing', () => {
+    expect(md(block('bookmark', undefined, { url: 'https://example.test/post' }))).toBe(
+      '<https://example.test/post>',
+    )
+    expect(md(block('bookmark', undefined, { url: '' }), block('paragraph', [text('next')]))).toBe(
+      'next',
+    )
+  })
+
   it('keeps list items together, numbers them and nests children', () => {
     expect(
       md(

@@ -4,9 +4,11 @@ import type {
   InlineContentSchema,
   StyleSchema,
 } from '@blocknote/core'
+import { insertOrUpdateBlockForSlashMenu } from '@blocknote/core'
 import { en } from '@blocknote/core/locales'
 import { getDefaultReactSlashMenuItems, type DefaultReactSuggestionItem } from '@blocknote/react'
 import {
+  IconBookmark,
   IconCode,
   IconHeading,
   IconList,
@@ -20,6 +22,7 @@ import {
   type Icon,
 } from '@tabler/icons-react'
 import { blockNoteKeysToHint } from '@/lib/shortcuts'
+import type { EditorSchema } from './refs/editorSchema'
 
 /**
  * The `/` menu (PRODUCT §3.2, UI_SPEC §5.1): BlockNote's slash items, cut to Sprawl's blocks
@@ -105,4 +108,19 @@ export function slashMenuItems<
         badge: item.badge && blockNoteKeysToHint(item.badge),
       }
     })
+}
+
+/** Bookmark, last under Media: an empty bookmark asking for its link (`BookmarkBlock`). */
+export function bookmarkSlashItem(editor: EditorSchema['BlockNoteEditor']): SlashItem {
+  return {
+    key: 'bookmark',
+    title: 'Bookmark',
+    subtext: "A link with the page's preview",
+    group: MEDIA_GROUP,
+    aliases: ['link', 'url', 'web', 'embed'],
+    icon: <IconBookmark aria-hidden stroke={1.75} className="size-4" />,
+    onItemClick: () => {
+      insertOrUpdateBlockForSlashMenu(editor, { type: 'bookmark' })
+    },
+  }
 }
