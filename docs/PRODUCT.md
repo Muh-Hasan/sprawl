@@ -39,7 +39,7 @@ Sync or accounts, collaboration, mobile, plugins, databases or tables à la Noti
 | **Note** | A title plus a block-editor body. It has a color, optional links, an optional due date (with an optional time and reminder) and a done state. It appears on the canvas as a sticky card, and every note appears in the list view. |
 | **Drawing** | An Excalidraw scene with a title. It appears on the canvas as a card with a thumbnail. |
 | **Image** | An image file dropped on the canvas, shown as a card with the image. |
-| **Link card** | A URL dropped or pasted on the canvas, shown as a compact card with its domain and an editable title. |
+| **Link card** | A URL dropped or pasted on the canvas, shown with the page's preview (its image, title and description, fetched once) or, without one, as a compact card with its domain. The title is editable. |
 | **Log entry** | One line in a day's log, either automatic (from marking a note done) or written by hand. |
 | **Attachment** | A file stored in the vault's `attachments/` folder, used by images, note embeds and file blocks. |
 
@@ -103,7 +103,7 @@ Opening a note (Enter on its selected card or Open in its menu, or clicking it i
   - Pasting or dropping an image saves it to attachments and inserts an image block.
   - Typing `[[` opens a picker of notes and drawings and inserts an internal link. Clicking the link opens that item.
 - **Meta row** below the body:
-  - **Links:** a list of URLs, each with a favicon placeholder, the domain and an editable label. "Add link" accepts a pasted URL. Clicking a link opens it in the system browser.
+  - **Links:** a list of URLs, each with the site's icon, the domain and an editable label (the page's title until it's given one). "Add link" accepts a pasted URL. Clicking a link opens it in the system browser.
   - **Due:** "Add due date" opens a small date picker with quick picks (Today, Tomorrow, Next week, meaning next Monday) and a clear button.
     - **Time (optional):** "Add time" sets a time of day. Without a time, the note is due "sometime that day".
     - **Remind me:** None (default), At due time, 15 min before, 1 hour before, Morning of (09:00), 1 day before (09:00). The first three need a time. One reminder per note. If the time is removed while one of those three is set, the reminder resets to None.
