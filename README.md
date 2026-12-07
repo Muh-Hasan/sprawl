@@ -5,7 +5,7 @@
 Sticky notes, to-dos, Notion-style notes, Excalidraw sketches and a daily log, all on one open canvas. Local-first, dark only, and open source.
 
 <p align="center">
-  <img src="docs/screenshots/canvas.png" alt="The Sprawl canvas with sticky notes in six colors, checklists and due dates" width="100%" />
+  <img src="docs/screenshots/canvas.png" alt="The Sprawl canvas with sticky notes, checklists, due dates, a sketch, an image and links" width="100%" />
 </p>
 
 ## What it does
@@ -25,19 +25,27 @@ Sticky notes, to-dos, Notion-style notes, Excalidraw sketches and a daily log, a
 <table>
   <tr>
     <td width="50%"><img src="docs/screenshots/note.png" alt="A note open in the side panel with headings and a checklist" /></td>
-    <td width="50%"><img src="docs/screenshots/list.png" alt="The list view, grouped by due date" /></td>
+    <td width="50%"><img src="docs/screenshots/sketch.png" alt="An Excalidraw sketch drawn right on the canvas" /></td>
   </tr>
   <tr>
     <td align="center">Open a note beside the canvas</td>
-    <td align="center">Everything due, in one list</td>
+    <td align="center">Sketch right on the board</td>
   </tr>
   <tr>
+    <td width="50%"><img src="docs/screenshots/list.png" alt="The list view, grouped by due date" /></td>
     <td width="50%"><img src="docs/screenshots/log.png" alt="The daily log with entries and finished notes" /></td>
-    <td width="50%"><img src="docs/screenshots/palette.png" alt="The command palette over the canvas" /></td>
   </tr>
   <tr>
+    <td align="center">Everything due, in one list</td>
     <td align="center">What you did today</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/palette.png" alt="The command palette over the canvas" /></td>
+    <td width="50%"><img src="docs/screenshots/settings.png" alt="Settings: vault, background running and start at login" /></td>
+  </tr>
+  <tr>
     <td align="center">Search and commands with Ctrl+K</td>
+    <td align="center">Backups, export, reminders and shortcuts in Settings</td>
   </tr>
 </table>
 
