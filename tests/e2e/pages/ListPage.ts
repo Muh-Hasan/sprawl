@@ -72,7 +72,9 @@ export class ListPage {
   async hover(row: Locator): Promise<void> {
     await expect(async () => {
       await row.hover()
-      await expect(row.getByTestId('list-row-menu')).toBeVisible({ timeout: 500 })
+      // The actions are only visually hidden at rest (Tab reaches them), so wait for the time
+      // they replace to go.
+      await expect(row.getByTestId('list-row-time')).toBeHidden({ timeout: 500 })
     }).toPass()
   }
 

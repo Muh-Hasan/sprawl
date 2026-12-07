@@ -60,8 +60,8 @@ export const NoteRow = memo(function NoteRow({
   const time = done ? doneLabel(row.doneAt!, now) : editedLabel(row.updatedAt, now)
   return (
     <div
-      role="option"
-      aria-selected={selected}
+      role="listitem"
+      aria-current={selected || undefined}
       data-testid="list-row"
       data-note-id={row.id}
       data-selected={selected || undefined}
@@ -135,13 +135,20 @@ export const NoteRow = memo(function NoteRow({
         data-testid="list-row-time"
         className={cn(
           'w-16 shrink-0 text-right font-mono text-xs text-subtle-foreground group-hover:hidden',
+          'group-has-[[data-row-actions]:focus-within]:hidden',
           menuOpen && 'hidden',
         )}
       >
         {time}
       </span>
+      {/* Shown on hover; otherwise only visually hidden, so Tab still reaches the buttons and
+          they show while one has focus. */}
       <span
-        className={cn('hidden w-16 shrink-0 justify-end group-hover:flex', menuOpen && 'flex')}
+        data-row-actions
+        className={cn(
+          'flex w-16 shrink-0 justify-end',
+          !menuOpen && 'sr-only group-hover:not-sr-only focus-within:not-sr-only',
+        )}
         onClick={(e) => e.stopPropagation()}
       >
         {row.onCanvas && !done && (

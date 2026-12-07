@@ -167,12 +167,7 @@ export function NoteList() {
       </div>
       {/* `layoutScroll`: rows that move are measured within the scroll, not the window. */}
       <motion.div layoutScroll className="mt-4 min-h-0 flex-1 overflow-y-auto">
-        <div
-          role="listbox"
-          aria-label="Notes"
-          data-testid="list-rows"
-          className="relative mx-auto w-full max-w-[880px] px-10 pb-16"
-        >
+        <div data-testid="list-rows" className="relative mx-auto w-full max-w-[880px] px-10 pb-16">
           {rows !== null && rows.length === 0 && (
             <ListEmpty filtering={filtering} tab={filter.tab} />
           )}
@@ -187,7 +182,9 @@ export function NoteList() {
                 ))}
               </AnimatePresence>
             ) : (
-              <AnimatePresence mode="popLayout">{shown.map(nextRow)}</AnimatePresence>
+              <div role="list" aria-label="Notes">
+                <AnimatePresence mode="popLayout">{shown.map(nextRow)}</AnimatePresence>
+              </div>
             )}
           </div>
         </div>

@@ -94,7 +94,7 @@ export const DrawingTile = memo(function DrawingTile({
       </span>
       <span
         className={cn(
-          'absolute top-2 right-2 rounded-[9px] bg-popover opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100',
+          'absolute top-2 right-2 rounded-[9px] bg-popover opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 focus-within:opacity-100',
           menuOpen && 'opacity-100',
         )}
         onClick={(e) => e.stopPropagation()}
