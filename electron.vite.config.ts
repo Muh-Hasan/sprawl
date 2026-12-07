@@ -86,7 +86,12 @@ export default defineConfig({
   renderer: {
     define: { __APP_VERSION__: JSON.stringify(version) },
     resolve: {
-      alias: { ...sharedAlias, '@': resolve(__dirname, 'src/renderer') },
+      alias: [
+        // shadcn's components import `cn` bare: give them Sprawl's configured merger.
+        { find: /^cn$/, replacement: resolve(__dirname, 'src/renderer/lib/cn.ts') },
+        { find: '@shared', replacement: sharedAlias['@shared'] },
+        { find: '@', replacement: resolve(__dirname, 'src/renderer') },
+      ],
     },
     plugins: [react(), tailwindcss(), cspPlugin(), excalidrawAssetsPlugin()],
     build: {
