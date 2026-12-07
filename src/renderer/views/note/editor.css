@@ -35,6 +35,11 @@
   background: transparent;
 }
 
+/* BlockNote sets line-height 1.5 on every block (24px at 16px): keep the editor's 26px. */
+.sprawl-editor .bn-block-outer {
+  line-height: inherit;
+}
+
 /* 4px between blocks. */
 .sprawl-editor .bn-block-outer:not(:first-child) {
   margin-top: 4px;

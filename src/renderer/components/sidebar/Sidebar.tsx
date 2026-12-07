@@ -143,10 +143,10 @@ function OpenSidebar() {
             variant="ghost"
             data-testid="sidebar-search"
             onClick={() => useUiStore.getState().setPaletteOpen(true)}
-            className="h-[38px] justify-start gap-2 rounded-[10px] border border-border bg-background pr-2.5 pl-3 font-normal text-muted-foreground hover:text-foreground"
+            className="h-[38px] justify-start gap-2 rounded-[10px] border border-border bg-background font-normal has-[>svg]:pr-2.5 has-[>svg]:pl-3 text-muted-foreground hover:text-foreground"
           >
             <IconSearch stroke={1.75} className="size-[18px]" />
-            <span className="min-w-0 flex-1 truncate text-left">Search or jump to…</span>
+            <span className="min-w-0 flex-1 truncate text-left">Search…</span>
             <ShortcutKbd>{shortcutHint(PALETTE_SHORTCUT)}</ShortcutKbd>
           </Button>
         </div>

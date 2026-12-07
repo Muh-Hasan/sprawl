@@ -71,7 +71,7 @@ export function DrawingList() {
                 testId="drawings-empty"
                 action={{ label: 'New drawing', testId: 'drawings-empty-new', onClick: newDrawing }}
               >
-                Press D on the canvas and drag, or start one here.
+                Press D on the canvas, or start one here.
               </EmptyState>
             </div>
           ) : (

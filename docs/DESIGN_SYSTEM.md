@@ -128,7 +128,7 @@ Three fonts, all bundled locally as `.woff2` with `@font-face` in `globals.css` 
   - Note cards and canvas cards: 12px (`rounded-card`).
   - Menus and popovers: 12px (`rounded-menu`). The command palette: 16px (`rounded-2xl`).
   - Panels and dialogs: 12px (`rounded-xl`).
-  - Quick capture window: 14px (`rounded-capture`).
+  - Quick capture window: 16px (`rounded-capture`).
 - **Borders:** 1px `--border` everywhere. No double borders, and panels separate from the canvas with one hairline.
 - **Shadows** are used sparingly, because on black most depth comes from surface steps:
   - `--shadow-card`: `0 1px 0 0 rgb(255 255 255 / 0.04) inset, 0 1px 2px rgb(0 0 0 / 0.4), 0 4px 12px -6px rgb(0 0 0 / 0.5)`
@@ -176,7 +176,7 @@ Three fonts, all bundled locally as `.woff2` with `@font-face` in `globals.css` 
 | New | `IconPlus` |
 | Drag handle | `IconGripVertical` |
 | Duplicate | `IconCopy` |
-| Bring to front / send to back | `IconStackFront` / `IconStackBack` |
+| Bring to front / send to back | `IconArrowUp` / `IconArrowDown` |
 | Delete | `IconTrash` |
 
 ---
@@ -494,7 +494,7 @@ Never edit `components/ui/*`. Theme shadcn components through the CSS variables,
   --radius-xl: calc(var(--radius) + 4px);
   --radius-card: 12px;
   --radius-menu: 12px;
-  --radius-capture: 14px;
+  --radius-capture: 16px;
 
   /* the 140px the native caption buttons take (UI_SPEC §1): they don't zoom with the page */
   --spacing-caption: calc(140px / var(--app-zoom));

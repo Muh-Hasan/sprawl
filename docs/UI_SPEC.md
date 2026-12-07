@@ -37,7 +37,7 @@ Artboards: `Sidebar`, `Main` (open and collapsed). `--surface` background with a
 - **Header** (52px, a drag region): `sprawl-mark-light` at 22px, "Sprawl" in `--font-brand` 16px 600 (-0.01em), and on the right the toggle: a 32px ghost icon button with `IconLayoutSidebar`, tooltip "Collapse sidebar" with `Ctrl+\` (testid `sidebar-toggle`, `no-drag`). 16px left and 12px right padding, 10px gaps.
 - **Actions** (12px side padding, 4px above, 8px apart), both 38px tall with a 10px radius:
   - **New note** (primary, 600): `IconPlus` 18px, the label, and "Ctrl N" in Geist Mono 12px on the right at 60% of the button text. It does what the palette's New note does (§8). testid `sidebar-new-note`.
-  - **Search**: `--background` with a `--border` hairline, `--muted-foreground` text: `IconSearch` 18px, "Search or jump to…", and a `Ctrl K` kbd. It opens the palette (§8). testid `sidebar-search`.
+  - **Search**: `--background` with a `--border` hairline, `--muted-foreground` text: `IconSearch` 18px, "Search…" (12px left and 10px right padding, 8px gaps) and a `Ctrl K` kbd. It opens the palette (§8). testid `sidebar-search`.
 - **Views** (8px side padding, 16px above, 2px apart): Canvas, List and Daily log. Each row is 36px, radius 8, 12px gap: the icon at 19px, the label (`text-sm` 500), and its shortcut on the right ("Ctrl 1", in Geist Mono `text-kbd`, `--subtle-foreground`). testids `sidebar-canvas`, `sidebar-list`, `sidebar-log`.
   - **Rest:** `--muted-foreground`. **Hover:** the ghost hover and `--foreground`. **Active:** `--muted` background and `--foreground`, with `aria-current="page"`.
   - **List badge:** while anything is overdue, a 20px pill takes the shortcut's place: the count in `text-2xs` 600, `--due-overdue` on `--due-overdue-bg`, "99+" past 99. testid `sidebar-list-badge`.
@@ -63,7 +63,7 @@ A drag region with a 1px bottom border on every view **except the canvas**. On t
 | Canvas | none | "Show done" toggle (ghost, `IconEye` when on / `IconEyeOff` when off, 28px, pressed state when on; testid `show-done-toggle`) |
 | List | none (the view has its own header row, §5b) | none |
 | Log | "Daily log" (`text-sm`, 500) | none |
-| Settings | "Settings" | none |
+| Settings | none (the page has its own "Settings" title, §9) | none |
 
 ---
 
@@ -181,7 +181,7 @@ Artboard: `Main`.
 ### 4.9 Selection and marquee
 - Selection follows DESIGN_SYSTEM §8: a 1.5px white outline 3.5px outside the card. A click selects, Shift+click toggles, a click on empty space clears; resize handles show at the outline's four corners on a single selected card.
 - **Marquee:** a 1px `--muted-foreground` dashed outline with a `--marquee-fill` (`rgb(250 250 250 / .04)`) fill. It selects every card it touches (Shift+drag adds to the selection).
-- **Selection toolbar:** over selected notes, FigJam-style (DESIGN_SYSTEM §8), centered 14px above the selection. Every button has a tooltip with its name and shortcut:
+- **Selection toolbar:** over selected notes, FigJam-style (DESIGN_SYSTEM §8), centered 14px above the selection (below it when there's no room above), its center kept 250px inside the canvas left uncovered by an open side panel. Every button has a tooltip with its name and shortcut:
   - The six color swatches (20px, the card color in a ring of the bright hue); the current color has a white ring.
   - A divider, then **Open** (`IconArrowsDiagonal`, one note only; Enter) and **Mark done** (`IconCheck`, every selected note; Ctrl+Enter). When they're all done (only with "Show done") it reads **Mark not done** and shows pressed.
   - A divider, then **Duplicate** (Ctrl+D) and **Delete** (Del). Bring to front and Send to back stay in the context menu and on Ctrl+] / Ctrl+[.
@@ -347,7 +347,7 @@ There's no Drawings page: drawings live on the canvas (§4.6), and the List's Dr
   - **Menu** (`drawing-tile-menu`, `IconDots`, 30px, top right on a `--popover` chip; it shows on hover or focus): **Rename** (`IconCursorText`; the title becomes an input in place, Enter or a click away saves, Esc cancels, a blank title goes back to "Untitled drawing") · **Place on canvas** (`IconLayoutDashboard`, for a drawing with no card; it gets one in the middle of the last view) or **Show on canvas** (`IconFocus2`; switches to the canvas, selects the card and glides to it) · **Duplicate** (`IconCopy`; a copy of the scene and thumbnail with no card, "Duplicated") · **Delete** (`IconTrash`, destructive). Testids `drawing-tile-rename` (input `drawing-tile-rename-input`), `-place`, `-show`, `-duplicate`, `-delete`.
   - **Delete** asks first (§11, testid `drawing-delete-confirm`): "Delete this drawing?", "“Title” and its card on the canvas go to the trash. It's deleted for good after 30 days.", Cancel and a destructive Delete. Then "Deleted · Undo".
 - **New drawing tile** (`drawing-tile-new`), after the drawings: at least 214px tall, a 1px dashed `--border-strong` border, radius 14, `IconPlus` 22px, "New drawing" in `text-sm` 500 muted and "Ctrl Shift D" in Geist Mono `text-2xs` subtle. Hover brightens the border and text. It makes a drawing in the middle of the canvas view and starts drawing in it, as Ctrl+Shift+D does.
-- **Empty:** the empty state (`drawings-empty`) with `IconScribble`, "Sketch something", "Press D on the canvas and drag, or start one here." and a New drawing button (`drawings-empty-new`).
+- **Empty:** the empty state (`drawings-empty`) with `IconScribble`, "Sketch something", "Press D on the canvas, or start one here." and a New drawing button (`drawings-empty-new`).
 
 ### 7.3 New drawing
 - **Ctrl+Shift+D** works in every view, but not while a drawing is open: it switches to the canvas and starts a 640×420 drawing in the middle of the view. The palette's **New drawing** does the same.
@@ -390,7 +390,7 @@ Opened with Ctrl+K from anywhere (the note editor too; Ctrl+K again closes it) o
 - **Row:** at least 64px, padding 12/18. The label is `text-base` 500 with an optional description under it in `text-xs` muted; the control sits on the right. Buttons are `secondary` at the default size; one-of-N choices are the bordered `SegmentedControl` (`md`). A row whose feature isn't built yet shows a "Coming soon" badge (`text-2xs` 500 on `--muted`, radius 6) after its label, and its control is disabled.
 - **Sections:**
   - **General** ("Where your notes live and how Sprawl runs."): Vault folder, its path under the label in mono `text-2xs`, with a "Change…" button (a failed switch shows its error under the path in destructive text); Keep Sprawl running in the background (Switch, "Needed for reminders and quick capture. Closing the window hides Sprawl to the tray."); Start Sprawl when Windows starts (Switch, "Starts hidden in the tray.").
-  - **Appearance** ("Make Sprawl easier on your eyes."): Text size (Small | Default | Large | Larger, "Scales the whole app. Ctrl+Shift+= and Ctrl+Shift+- work anywhere."); Sidebar (Labels | Icons only, "Ctrl+\ toggles it.", the same choice as Ctrl+\); Reduce motion (Switch, "Turns off slides and lifts. Follows Windows by default.", Coming soon until the motion work lands).
+  - **Appearance** ("Make Sprawl easier on your eyes."): Text size (Small | Default | Large | Larger, "Scales the whole app. Ctrl+Shift+= and Ctrl+Shift+- work anywhere."); Sidebar (Labels | Icons only, "Ctrl+\ toggles it.", the same choice as Ctrl+\); Reduce motion (Switch, "Turns off slides, lifts and glides. Follows Windows by default."; while Windows has animation effects off it stays on and disabled, reading "On, because Windows has animation effects turned off.").
   - **Canvas** ("How the board behaves."): Snap to grid (Switch, "Cards line up on the 8px grid as you drag them.", on by default; off, moves, resizes and new cards land where they are put, as Alt does for one drag); Show done notes (Switch, "Done notes stay on the board, faded and struck through.", the same setting as the canvas top bar's toggle).
   - **Notifications** ("Reminders arrive as Windows notifications."): Due reminders (Switch); Morning summary (a time `Select` in 30-minute steps plus a Switch); Test notification ("Send a test"). If Windows blocks Sprawl's notifications, the card starts with a row in `--due-overdue` text, "Windows is blocking Sprawl's notifications", with an "Open Windows settings" button.
   - **Quick capture** ("Jot something down from any app."): Shortcut (a `ShortcutRecorder` showing the current combo as `kbd` keys; click "Change", press the new combo, and conflicts show "Already used by another app" in destructive text); Default mode (Note | Log, "What the window opens in.").

@@ -269,6 +269,22 @@ test.describe('notes on the canvas', () => {
       .toMatchObject({ x: 301, y: 200 })
   })
 
+  test('the selection toolbar stays clear of the open side panel', async ({ window }) => {
+    await canvas.seed([{ key: 'a', x: 880, y: 260 }])
+    await canvas.card('Card a').click()
+    await window.keyboard.press('Enter')
+    const panel = window.getByTestId('note-panel')
+    await expect(panel).toBeVisible()
+    const toolbar = window.getByTestId('selection-toolbar')
+    await expect(toolbar).toBeVisible()
+    await expect
+      .poll(async () => {
+        const [bar, side] = await Promise.all([toolbar.boundingBox(), panel.boundingBox()])
+        return bar && side ? side.x - (bar.x + bar.width) : null
+      })
+      .toBeGreaterThanOrEqual(0)
+  })
+
   test('a note made while zoomed out glides into view at 100%', async ({ window }) => {
     for (let i = 0; i < 4; i++) await window.keyboard.press('Control+Minus')
     await expect(canvas.zoomLabel).toHaveText('50%')

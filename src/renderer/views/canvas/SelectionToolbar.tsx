@@ -15,6 +15,7 @@ import { CANVAS_SHORTCUTS, shortcutLabel } from '@/lib/shortcuts'
 import { cn } from '@/lib/utils'
 import { useCanvasStore } from '@/stores/canvasStore'
 import { useSelectionStore } from '@/stores/selectionStore'
+import { panelCover, useUiStore } from '@/stores/uiStore'
 import {
   deleteSelection,
   duplicateSelection,
@@ -138,11 +139,15 @@ function Action({
  * The floating toolbar over selected notes (UI_SPEC §4.9, FigJam-style): the six colors, then
  * Open (one note) and Mark done, then Duplicate and Delete. Several notes add an "N selected"
  * count in front and turn the actions into text buttons. It sits centered above the selection,
- * or below it when there's no room above, and hides while a move, resize or marquee is under way.
+ * or below it when there's no room above, kept inside the part of the canvas an open side panel
+ * doesn't cover, and hides while a move, resize or marquee is under way.
  */
 export function SelectionToolbar() {
   const state = useSelectionScreenBox()
-  const width = useCanvasStore((s) => s.size.width)
+  const fullWidth = useCanvasStore((s) => s.size.width)
+  // Re-render when the side panel opens, closes or resizes: the toolbar stays clear of it.
+  useUiStore((s) => (s.panelMode === 'side' && s.openNoteId !== null ? s.panelWidth : null))
+  const width = fullWidth - panelCover(fullWidth)
   if (!state) return null
   const { box, colors, count, allDone } = state
   const above = box.y - GAP - TOOLBAR_H >= MIN_TOP
