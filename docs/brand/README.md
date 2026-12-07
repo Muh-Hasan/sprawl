@@ -28,7 +28,7 @@ Two thick arcs from a **Truchet tile**, a square tile with two quarter-circle cu
 - The pattern is decoration only. Keep it low contrast (`#18181B`–`#27272A` lines on `#09090B`), and never put body text directly on it without a solid backing.
 
 ## In the repo
-Copies, not links, so the app build never reads `brand/`:
+Copies, not links, so the app build never reads `docs/brand/`:
 - `build/icon.ico` ← `icon.ico` (electron-builder: installer and exe icon)
 - `resources/icon.ico` ← `icon.ico` (the BrowserWindow icon in dev and the packaged app)
 - `resources/tray.ico` ← `tray.ico` (the tray, phase 6)

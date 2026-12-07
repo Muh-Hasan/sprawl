@@ -10,7 +10,7 @@ src/renderer/components/ui/
 
 # Source documents and assets, not code.
 docs/
-brand/
+docs/brand/
 resources/
 build/
 CLAUDE.md
