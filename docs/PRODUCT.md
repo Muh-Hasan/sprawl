@@ -13,7 +13,7 @@ Most people juggle three or four apps: a to-do app, a notes app, a whiteboard an
 
 - **Sticky notes** you drop anywhere on the canvas. A note can be one line or a full page.
 - **To-dos** are just notes or checklist items. A note can be marked done, and a due date is optional; most notes won't have one.
-- **Notes** open in a Notion-style block editor with a `/` menu, headings, lists, checklists, images, code and quotes.
+- **Notes** open in a Notion-style block editor with a `/` menu, headings, lists, checklists, images, code, quotes and bookmarks (a pasted link can become a card with the page's preview).
 - **Drawings** are Excalidraw sketches that live on the canvas. You draw right on the board, and a drawing settles into a card around what you drew when you're done.
 - **Images and files** can be dropped onto the canvas or into a note.
 - The **daily log** is a separate page per day. Finished notes land there automatically with a timestamp, and you can type quick entries by hand.
