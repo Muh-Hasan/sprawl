@@ -7,14 +7,12 @@ import {
   FilePanelController,
   FormattingToolbar,
   FormattingToolbarController,
-  getDefaultReactSlashMenuItems,
   getFormattingToolbarItems,
   RemoveBlockItem,
   SideMenu,
   SideMenuController,
   SuggestionMenuController,
   useCreateBlockNote,
-  type DefaultReactSuggestionItem,
   type SideMenuProps,
 } from '@blocknote/react'
 import { BlockNoteView } from '@blocknote/shadcn'
@@ -23,6 +21,8 @@ import { currentBody, liveBody, useNoteStore } from '@/stores/noteStore'
 import { NoteFilePanel } from './NoteFilePanel'
 import { editorSchema } from './refs/editorSchema'
 import { RefPicker } from './refs/RefPicker'
+import { SlashMenu } from './SlashMenu'
+import { SLASH_MENU_DICTIONARY, slashMenuItems, type SlashItem } from './slashItems'
 import { uploadFile } from './uploadFile'
 import { useFocusRequest } from './useFocusRequest'
 
@@ -43,12 +43,7 @@ import { useFocusRequest } from './useFocusRequest'
 const dictionary = (placeholder: string) => ({
   ...en,
   placeholders: { ...en.placeholders, default: placeholder, emptyDocument: placeholder },
-  slash_menu: {
-    ...en.slash_menu,
-    heading: { ...en.slash_menu.heading, title: 'Heading', subtext: 'A section heading' },
-    image: { ...en.slash_menu.image, subtext: 'Paste, drop or choose an image' },
-    file: { ...en.slash_menu.file, subtext: 'Attach any file' },
-  },
+  slash_menu: SLASH_MENU_DICTIONARY,
   formatting_toolbar: {
     ...en.formatting_toolbar,
     // The button opens the vault's copy in its app (main routes the attachment URL).
@@ -77,20 +72,6 @@ const CARD_DISABLED_EXTENSIONS = [
   'divider-block-shortcuts',
   'code-block-keyboard-shortcuts',
 ]
-
-/** The slash-menu items Sprawl offers (PRODUCT §3.2). Links come from `[[` (`RefPicker`). */
-const SLASH_KEYS = new Set([
-  'paragraph',
-  'heading',
-  'bullet_list',
-  'numbered_list',
-  'check_list',
-  'quote',
-  'code_block',
-  'divider',
-  'image',
-  'file',
-])
 
 /**
  * The formatting toolbar without text alignment: it isn't part of the note model (markdown
@@ -184,13 +165,7 @@ export default function Editor({
         }
       : undefined,
   })
-  const items = useMemo(
-    () =>
-      getDefaultReactSlashMenuItems(editor).filter((item) =>
-        SLASH_KEYS.has((item as DefaultReactSuggestionItem & { key: string }).key),
-      ),
-    [editor],
-  )
+  const items = useMemo(() => slashMenuItems(editor), [editor])
 
   const focusEnd = useCallback(() => {
     const last = editor.document.at(-1)
@@ -258,9 +233,11 @@ export default function Editor({
           <SideMenuController sideMenu={NoteSideMenu} />
           <FormattingToolbarController formattingToolbar={NoteFormattingToolbar} />
           <FilePanelController filePanel={NoteFilePanel} />
-          <SuggestionMenuController
+          <SuggestionMenuController<(query: string) => Promise<SlashItem[]>>
             triggerCharacter="/"
             getItems={async (query) => filterSuggestionItems(items, query)}
+            suggestionMenuComponent={SlashMenu}
+            onItemClick={(item) => item.onItemClick()}
           />
           <RefPicker noteId={noteId} />
         </>

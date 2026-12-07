@@ -241,6 +241,38 @@ test.describe('note panel', () => {
     await expect(panel.title).toHaveValue('Other')
   })
 
+  test('the / menu lists Sprawl blocks in sentence case and inserts one from the keyboard', async ({
+    window: page,
+  }) => {
+    const canvas = new CanvasPage(page)
+    const panel = new NotePanel(page)
+    await canvas.ready()
+    await canvas.seed([{ key: 'a', x: 100, y: 120, title: 'Plan' }])
+    await canvas.cards.first().click()
+    await page.keyboard.press('Enter')
+    await panel.ready()
+
+    await panel.typeLines('/')
+    const menu = page.getByTestId('slash-menu')
+    const options = menu.getByTestId('slash-menu-option')
+    await expect(options).toHaveCount(10)
+    await expect(options.first()).toHaveAttribute('data-block', 'paragraph')
+    const checklist = options.and(page.locator('[data-block="check_list"]'))
+    await expect(checklist).toContainText('Checklist')
+    await expect(checklist).toContainText('Ctrl Shift 9')
+    await expect(options.and(page.locator('[data-block="code_block"]'))).toContainText('Ctrl Alt C')
+
+    // Typing filters; arrows move the highlight and Enter inserts it.
+    await page.keyboard.type('list')
+    await expect(options).toHaveCount(3)
+    await page.keyboard.press('ArrowDown')
+    await page.keyboard.press('ArrowDown')
+    await expect(checklist).toHaveAttribute('aria-selected', 'true')
+    await page.keyboard.press('Enter')
+    await expect(menu).toHaveCount(0)
+    await expect(panel.checkboxes()).toHaveCount(1)
+  })
+
   test('the menu opens a note and its due date', async ({ window: page }) => {
     const canvas = new CanvasPage(page)
     const panel = new NotePanel(page)
