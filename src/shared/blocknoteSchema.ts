@@ -1,18 +1,12 @@
-import {
-  BlockNoteSchema,
-  createHeadingBlockSpec,
-  createInlineContentSpec,
-  defaultBlockSpecs,
-  defaultInlineContentSpecs,
-  defaultStyleSpecs,
-} from '@blocknote/core'
+import { createHeadingBlockSpec, defaultBlockSpecs, defaultStyleSpecs } from '@blocknote/core'
 import { REF_KINDS } from './types'
 
 /**
- * The note body schema (PRODUCT §3.2, ARCHITECTURE §6), shared by the editor and (phase 11)
- * the markdown export: paragraph, one heading level, bullet, numbered and check lists, quote, code
- * block, divider, image and file, plus the `ref` inline content for `[[links]]`. No tables,
- * toggles, audio or video.
+ * The parts of the note body schema (PRODUCT §3.2, ARCHITECTURE §6), which the editor builds into
+ * its schema (`views/note/refs/editorSchema.tsx`): paragraph, one heading level, bullet, numbered
+ * and check lists, quote, code block, divider, image and file, plus the `ref` inline content for
+ * `[[links]]`. No tables, toggles, audio or video. Main doesn't load the schema: it reads the saved
+ * block JSON by hand (`db/derive.ts`, `services/export/markdown.ts`).
  *
  * Styles are the text ones only (bold, italic, underline, strike, code): the app is
  * monochrome, so BlockNote's text and background colors are left out (DESIGN_SYSTEM §2).
@@ -53,25 +47,3 @@ export const refConfig = {
   },
   content: 'none',
 } as const
-
-/**
- * The `ref` without React, for main (the export) and anything else outside the editor: a span
- * carrying its target. The editor swaps in a pill that shows the title (`views/note/refs`).
- */
-export const refSpec = createInlineContentSpec(refConfig, {
-  render: () => {
-    // This file is also built for main, which has no DOM types; it only renders where there's a
-    // document (the editor, or server-util's).
-    const doc = (globalThis as unknown as { document: { createElement(tag: 'span'): object } })
-      .document
-    return { dom: doc.createElement('span') as never }
-  },
-})
-
-export const noteSchema = BlockNoteSchema.create({
-  blockSpecs: noteBlockSpecs,
-  inlineContentSpecs: { ...defaultInlineContentSpecs, ref: refSpec },
-  styleSpecs: noteStyleSpecs,
-})
-
-export type NoteSchema = typeof noteSchema

@@ -383,7 +383,7 @@ src/
     ipc/           register.ts (one handler per API method), validate.ts (zod parsing, IpcInputError), testHooks.ts (E2E only)
   preload/         index.ts
   shared/          api.ts, types.ts, constants.ts, schemas.ts (zod + the settings schema), deepLink.ts, parseCapture.ts, due.ts, accelerator.ts,
-                   blocknoteSchema.ts (blocks + ref inline; used by the editor and the export)
+                   blocknoteSchema.ts (the note's blocks, styles and ref inline; the editor builds its schema from them)
   renderer/
     main.tsx, App.tsx (onboarding or shell), Shell.tsx (sidebar + views, Ctrl+1–3, Ctrl+\), capture.html + capture.tsx (quick-capture window entry)
     styles/        globals.css (Tailwind v4 + shadcn theme vars, dark only + Sprawl tokens)
@@ -450,7 +450,7 @@ src/
 - The schema lives in `shared/blocknoteSchema.ts`. Main's markdown export doesn't load it: `services/export/markdown.ts` walks the saved block JSON by hand (§7).
 - Custom schema: the default blocks minus anything not listed in PRODUCT §3.2, plus the inline content `ref` (renders as a pill, click → open). The panel editor's `uploadFile` sends the file's bytes to `files.importFromBuffer` and returns `sprawl-file://attachment/<id>`, so pasting, dropping or choosing an image or file goes into the vault (`views/note/uploadFile.ts`, `NoteFilePanel.tsx`). The empty block's file panel is Sprawl's own (a Choose button, no Embed tab). Image sizes come from the file's header in main (`services/imageSize.ts`: PNG, JPEG, GIF and WebP).
 - `[[` triggers a suggestion menu built with BlockNote's `SuggestionMenuController` using `refs.targets` (`views/note/refs/RefPicker.tsx`; phase 10 may move it to `search.query`).
-- `ref` is declared once in `shared/blocknoteSchema.ts` (`refConfig`, props `kind` and `id`, no content) with a plain DOM render, so main can load the schema for the export. The editor builds the same schema with a React render instead (`views/note/refs/editorSchema.tsx`): the pill. Pills keep only the target; `stores/refStore.ts` looks titles up in batched `refs.lookup` calls as pills show, and again 400ms after the canvas, the List, the open note or main's `data:changed` change, or when the window comes back.
+- `ref` is declared once in `shared/blocknoteSchema.ts` (`refConfig`, props `kind` and `id`, no content). The editor builds the schema with a React render for it (`views/note/refs/editorSchema.tsx`): the pill. Pills keep only the target; `stores/refStore.ts` looks titles up in batched `refs.lookup` calls as pills show, and again 400ms after the canvas, the List, the open note or main's `data:changed` change, or when the window comes back.
 - Debounce saves by 500ms and flush on blur, on panel close and on `beforeunload`.
 - **As built (phase 4, BlockNote 0.57):**
   - `@blocknote/shadcn` 0.57 renders its menus with its own copies of the shadcn components, built on Base UI (not Radix), so the app's Radix components can't be passed in. They use the same token classes (`bg-popover`, `text-muted-foreground`…), and `globals.css` has an `@source` for `@blocknote/shadcn/dist` so Tailwind generates them from our theme. `views/note/editor.css` maps BlockNote's `--bn-*` variables and block styles onto the tokens.
