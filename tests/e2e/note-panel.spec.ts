@@ -10,6 +10,33 @@ async function dblclickBody(page: Page, card: Locator): Promise<void> {
   await page.mouse.dblclick(box.x + box.width - 40, box.y + box.height - 16)
 }
 
+/**
+ * What the canvas's bottom row shows (UI_SPEC §4.2–4.4): the status pill in full, as the date
+ * alone or hidden; the zoom control in full, without − and + or hidden; and whether every shown
+ * control keeps at least 12px from the toolbar.
+ */
+function bottomRow(page: Page) {
+  return page.evaluate(() => {
+    const el = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`)!
+    const shown = (e: HTMLElement) => e.getBoundingClientRect().width > 0
+    const pill = el('status-pill')
+    const zoom = el('zoom-controls')
+    const bar = el('canvas-toolbar').getBoundingClientRect()
+    const gaps = []
+    if (shown(pill)) gaps.push(bar.left - pill.getBoundingClientRect().right)
+    if (shown(zoom)) gaps.push(zoom.getBoundingClientRect().left - bar.right)
+    return {
+      pill: !shown(pill)
+        ? 'hidden'
+        : getComputedStyle(el('status-pill-done')).position === 'absolute'
+          ? 'date'
+          : 'full',
+      zoom: !shown(zoom) ? 'hidden' : shown(el('zoom-out')) ? 'full' : 'compact',
+      clear: gaps.every((g) => g >= 12),
+    }
+  })
+}
+
 /** The local day key `n` days from today, as the app computes it. */
 function dayFromToday(page: Page, n: number): Promise<string> {
   return page.evaluate((days) => {
@@ -329,6 +356,43 @@ test.describe('note panel', () => {
     await expect.poll(async () => Math.round(await width())).toBe(532)
     await page.keyboard.press('ArrowRight')
     await expect.poll(() => page.evaluate(() => self.sprawl.settings.get('panelWidth'))).toBe(516)
+  })
+
+  test('the status pill and zoom control give way as the panel narrows the canvas, never running under the toolbar', async ({
+    window: page,
+  }) => {
+    const canvas = new CanvasPage(page)
+    const panel = new NotePanel(page)
+    await canvas.ready()
+    await canvas.seed([{ key: 'a', x: 100, y: 120, title: 'Homepage redo' }])
+    // The default 1440px window with the sidebar open leaves the row 1192px: everything fits.
+    expect(await bottomRow(page)).toEqual({ pill: 'full', zoom: 'full', clear: true })
+
+    // The default 440px panel leaves 740px: the pill shows the date alone, but still names the
+    // count for screen readers.
+    await canvas.cards.first().click()
+    await page.keyboard.press('Enter')
+    await panel.ready()
+    await expect.poll(() => bottomRow(page)).toEqual({ pill: 'date', zoom: 'full', clear: true })
+    await expect(page.getByTestId('status-pill')).toHaveAccessibleName(/Nothing done yet/)
+
+    // 568px leaves 612px: the zoom control drops − and +.
+    const handle = page.getByTestId('note-panel-handle')
+    await handle.focus()
+    for (let i = 0; i < 8; i++) await page.keyboard.press('ArrowLeft')
+    await expect.poll(() => bottomRow(page)).toEqual({ pill: 'date', zoom: 'compact', clear: true })
+
+    // 720px leaves 460px: the toolbar stands alone.
+    for (let i = 0; i < 10; i++) await page.keyboard.press('ArrowLeft')
+    await expect
+      .poll(() => bottomRow(page))
+      .toEqual({ pill: 'hidden', zoom: 'hidden', clear: true })
+
+    // Closing the panel brings them all back.
+    await page.keyboard.press('Escape')
+    await page.keyboard.press('Escape')
+    await expect(panel.root).toHaveCount(0)
+    await expect.poll(() => bottomRow(page)).toEqual({ pill: 'full', zoom: 'full', clear: true })
   })
 
   test('the panel floats over the canvas, which centers its controls on what is left', async ({
