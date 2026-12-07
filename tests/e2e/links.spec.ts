@@ -353,4 +353,74 @@ test.describe('link previews', () => {
     await expect(row.getByTestId('note-link-open')).toHaveText('Launch post')
     expect(consoleProblems).toEqual([])
   })
+
+  test("a URL pasted into a note stays a link, or becomes a bookmark with the page's preview", async ({
+    app,
+    window: page,
+    consoleProblems,
+  }) => {
+    await serveImages(page)
+    await setPages(app, { [POST]: POST_HTML })
+    await canvas.seed([{ key: 'a', x: 100, y: 120, title: 'Reading' }])
+    await canvas.cards.first().click()
+    await page.keyboard.press('Enter')
+    const panel = new NotePanel(page)
+    await panel.ready()
+    const menu = page.getByTestId('paste-link-menu')
+    const bookmark = page.getByTestId('bookmark')
+    const links = panel.editor.locator(`a[href="${POST}"]`)
+    await app.evaluate(({ clipboard }, u) => clipboard.writeText(u), POST)
+
+    // Esc keeps it a link in the text (so does any other key).
+    await panel.typeLines('Read ')
+    await page.keyboard.press('Control+v')
+    await expect(menu).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(menu).toHaveCount(0)
+    await expect(panel.root).toBeVisible()
+    await expect(links).toHaveCount(1)
+    await expect(bookmark).toHaveCount(0)
+
+    // ↓ Enter makes a bookmark: the URL leaves the text and the page's card takes its line.
+    await page.keyboard.press('Enter')
+    await page.keyboard.press('Control+v')
+    await expect(menu).toBeVisible()
+    await page.keyboard.press('ArrowDown')
+    await page.keyboard.press('Enter')
+    await expect(menu).toHaveCount(0)
+    await expect(bookmark).toHaveAttribute('data-rich', 'true')
+    await expect(bookmark.getByTestId('bookmark-title')).toHaveText('Sprawl ships')
+    await expect(bookmark.getByTestId('bookmark-description')).toHaveText(
+      'A canvas for everything.',
+    )
+    await expect(bookmark.getByTestId('bookmark-domain')).toHaveText('example.test')
+    await expect(bookmark.getByTestId('bookmark-image')).toHaveJSProperty('naturalWidth', 1)
+    await expect(links).toHaveCount(1)
+    await panel.saved()
+    const blocks = JSON.parse((await panel.stored()).bodyJson) as {
+      type: string
+      props: { url?: string }
+    }[]
+    expect(blocks.filter((b) => b.type === 'bookmark').map((b) => b.props.url)).toEqual([POST])
+    expect((await panel.stored()).bodyText).toContain(POST)
+
+    // A click opens the page in the browser.
+    await bookmark.click()
+    await expect.poll(() => openedUrls(app)).toEqual([POST])
+
+    // From the / menu, an empty bookmark asks for its link.
+    await panel.editor.locator('[data-content-type="paragraph"]').last().click()
+    await page.keyboard.type('/bookmark')
+    await expect(page.getByTestId('slash-menu-option')).toHaveCount(1)
+    await page.keyboard.press('Enter')
+    const input = page.getByTestId('bookmark-input')
+    await expect(input).toBeFocused()
+    await input.fill('example.test/post')
+    await page.keyboard.press('Enter')
+    await expect(bookmark).toHaveCount(2)
+    await expect(bookmark.nth(1).getByTestId('bookmark-title')).toHaveText('Sprawl ships')
+    // The page was asked once for both.
+    expect(await fetchedPages(app)).toEqual([POST])
+    expect(consoleProblems).toEqual([])
+  })
 })
