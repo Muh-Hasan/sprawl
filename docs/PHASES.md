@@ -30,7 +30,7 @@ Rules for every phase:
 - Vitest configured. better-sqlite3's N-API prebuild loads in both Node and Electron with no rebuild (ARCHITECTURE §10.2). Prove it with a test that opens an in-memory DB.
 - The Playwright e2e fixture (`tests/e2e/fixtures.ts`) with a temp vault, a temp userData, the `SPRAWL_E2E`, `SPRAWL_USER_DATA` and `SPRAWL_VAULT` variables (ARCHITECTURE §10.3), and the console check with an empty `tests/e2e/known-warnings.ts`.
 - An empty `tests/MANUAL.md`. (No CI workflow in v1; see ARCHITECTURE §10.6.)
-- `README.md` (short), `LICENSE` (MIT), and the `docs/brand/` files copied to `resources/` and `build/`.
+- `README.md` (short), `LICENSE` (MIT), and the logo files in `resources/` and `build/`.
 
 **Tests**
 - Unit: a trivial `cn()` test to prove Vitest runs, and a `better-sqlite3` in-memory open-and-query test to prove the native module loads.

@@ -13,13 +13,16 @@ Reference feel: Linear, Vercel, Raycast. Quiet chrome, sharp type, content first
 ### Logo
 The mark is **two thick arcs from a Truchet tile**: a square tile with two quarter-circle curves. Rotated at random and placed side by side, Truchet tiles join into an endless winding pattern. One tile is a single note; many tiles are the sprawl.
 
-**`brand/README.md` is the source of truth** for the geometry, every brand file and where each one is copied in the repo (`build/icon.ico`, `resources/icon.ico`, `resources/tray.ico`, `src/renderer/assets/brand/`). In the app:
-- The sidebar logo is `sprawl-mark-light.svg` (flat white), beside "Sprawl" in Sora.
-- Onboarding and About use `sprawl-mark-gradient.svg` (white → zinc-400).
-- The window, taskbar and installer use `icon.ico`, and the tray uses `tray.ico`.
+- **Geometry** (512 grid): a 280×280 tile at (116, 116). The arcs have radius 140, centred on the tile's top-left and bottom-right corners. Stroke 64 with round caps. The tray icon uses stroke 76 so it stays clear at 16px.
+- **Finish:** a white (`#FFFFFF`) to zinc-400 (`#A1A1AA`) linear gradient, top-left to bottom-right. Flat white or black where a gradient isn't possible.
+
+Each logo file lives where it's used:
+- `src/renderer/assets/brand/`: the sidebar logo is `sprawl-mark-light.svg` (flat white), beside "Sprawl" in Sora; onboarding and About use `sprawl-mark-gradient.svg`.
+- `resources/icon.ico` (the window and taskbar) and `build/icon.ico` (the installer and exe), multi-size 16–256; `resources/tray.ico` for the tray.
+- `docs/readme-header.svg`: the README banner (the Truchet pattern and lockup). The pattern is decoration only: keep it low contrast (`#18181B`–`#27272A` lines on `#09090B`) and never put text on it without a solid backing.
 
 **Rules:**
-- The wordmark is always lowercase: **sprawl**. It's set in Sora SemiBold, outlined in the brand SVGs (see §3 for where Sora appears in the app).
+- The wordmark is always lowercase: **sprawl**. It's set in Sora SemiBold with −0.05em tracking (see §3 for where Sora appears in the app).
 - Keep clear space around the mark of at least half the stroke width.
 - Don't recolor the mark beyond white, black or the white→zinc-400 gradient. Don't rotate it, outline it, add effects to it or swap the arcs.
 - The minimum size is 16px for the mark and the tray, and 96px wide for the lockup.

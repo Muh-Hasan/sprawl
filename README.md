@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/brand/readme-header.svg" alt="Sprawl" width="100%" />
+  <img src="docs/readme-header.svg" alt="Sprawl" width="100%" />
 </p>
 
 Sticky notes, to-dos, Notion-style notes, Excalidraw sketches and a daily log, all on one open canvas. Local-first, dark only, and open source.
