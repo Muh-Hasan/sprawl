@@ -14,7 +14,7 @@ Sticky notes, to-dos, Notion-style notes, Excalidraw sketches and a daily log, a
 - **To-dos without the ceremony.** Any note can have a due date, a reminder and checklists. Ctrl+Enter marks it done.
 - **A real editor.** Open a note for a block editor with a `/` menu, headings, lists, checklists, images, code and quotes. Link notes to each other with `[[`.
 - **Drawings on the board.** Excalidraw sketches live on the canvas next to your notes.
-- **Images, files and links.** Paste or drop them onto the canvas or into a note.
+- **Images, files and links.** Paste or drop them onto the canvas or into a note. Links show the page's title, image and icon, as cards on the canvas and as bookmarks in a note.
 - **A list of everything.** One sortable, filterable list answers "what's due?" and "what's still open?".
 - **A daily log.** Finished notes land in today's log with the time, and you can jot entries by hand.
 - **Find anything.** Ctrl+K searches every note, drawing and log entry and runs every command.
@@ -24,7 +24,7 @@ Sticky notes, to-dos, Notion-style notes, Excalidraw sketches and a daily log, a
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/note.png" alt="A note open in the side panel with headings and a checklist" /></td>
+    <td width="50%"><img src="docs/screenshots/note.png" alt="A note open in the side panel with headings, a checklist and a bookmark" /></td>
     <td width="50%"><img src="docs/screenshots/sketch.png" alt="An Excalidraw sketch drawn right on the canvas" /></td>
   </tr>
   <tr>
