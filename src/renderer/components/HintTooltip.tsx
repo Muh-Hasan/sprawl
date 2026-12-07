@@ -28,7 +28,7 @@ export function HintTooltip({ label, shortcut, side = 'bottom', children }: Hint
       >
         <span>{label}</span>
         {shortcut && (
-          <kbd className="font-mono text-kbd font-normal text-background/55">
+          <kbd className="font-mono text-kbd font-normal text-background/60">
             {labelToHint(shortcut)}
           </kbd>
         )}

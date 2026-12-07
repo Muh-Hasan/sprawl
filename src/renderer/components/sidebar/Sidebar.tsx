@@ -135,7 +135,7 @@ function OpenSidebar() {
           >
             <IconPlus stroke={2} className="size-[18px]" />
             <span className="flex-1 text-left">New note</span>
-            <span className="font-mono text-2xs font-medium text-primary-foreground/55">
+            <span className="font-mono text-2xs font-medium text-primary-foreground/60">
               {shortcutHint(NEW_NOTE_SHORTCUT)}
             </span>
           </Button>

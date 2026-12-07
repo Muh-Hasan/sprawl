@@ -127,7 +127,7 @@ export function EmptyCanvas() {
       className="pointer-events-none absolute top-[46%] left-[calc((100%_-_var(--canvas-inset-right,0px))/2)] z-[5] flex w-[640px] max-w-[calc(100%_-_48px)] -translate-x-1/2 -translate-y-1/2 animate-in flex-col items-center text-center animation-duration-500 ease-(--ease-out) fade-in slide-in-from-bottom-2"
     >
       <Stack />
-      <h1 className="text-title text-foreground">Your canvas is empty</h1>
+      <h2 className="text-title text-foreground">Your canvas is empty</h2>
       <p className="mt-2.5 text-base text-muted-foreground">
         Double-click anywhere to add a sticky note, or start from one of these.
       </p>

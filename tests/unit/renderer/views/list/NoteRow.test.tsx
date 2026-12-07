@@ -109,7 +109,7 @@ describe('NoteRow', () => {
 
   it('marks the keyboard-selected row', () => {
     renderRow(row(), actions(), true)
-    expect(screen.getByTestId('list-row').getAttribute('aria-selected')).toBe('true')
+    expect(screen.getByTestId('list-row').getAttribute('aria-current')).toBe('true')
     expect(screen.getByTestId('list-row').hasAttribute('data-selected')).toBe(true)
   })
 })

@@ -38,7 +38,7 @@ export function WeekStrip({ days, selected, today, marked, onPick }: WeekStripPr
               data-selected={isSelected || undefined}
               data-today={isToday || undefined}
               data-has-entries={hasEntries || undefined}
-              aria-label={format(date, 'EEEE d MMMM')}
+              aria-label={format(date, 'EEE d MMMM')}
               aria-current={isSelected ? 'date' : undefined}
               onClick={() => onPick(day)}
               className={cn(
@@ -65,6 +65,7 @@ export function WeekStrip({ days, selected, today, marked, onPick }: WeekStripPr
               >
                 {format(date, 'EEE')}
               </span>
+              {/* Keeps "Mon 7" apart in the button's text, so it matches the label. */}{' '}
               <span className="relative text-[18px] leading-6 font-semibold">
                 {format(date, 'd')}
               </span>

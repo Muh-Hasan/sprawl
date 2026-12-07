@@ -43,7 +43,7 @@ Short, plain and lowercase-friendly. Use sentence case everywhere, with no excla
 | `--border` | `#27272A` | Hairlines and dividers |
 | `--border-strong` | `#3F3F46` | Input borders on focus-within, capture window border |
 | `--muted-foreground` | `#A1A1AA` | Secondary text |
-| `--subtle-foreground` | `#808089` | Placeholders, timestamps, captions |
+| `--subtle-foreground` | `#87878f` | Placeholders, timestamps, captions |
 | `--foreground` | `#FAFAFA` | Primary text, icons |
 | `--primary` | `#FAFAFA` | Primary button background (white button, black text) |
 | `--primary-foreground` | `#09090B` | Text on primary |
@@ -82,7 +82,7 @@ The token names are `--note-{name}-{bg|border|text|swatch}` plus `--note-{name}-
 **Contrast** (WCAG):
 - Each note `text` on its `bg` is ≥ 10.9:1 (stone 14.8:1), so the 70% preview text is still well above AA.
 - `--muted-foreground` on `--background` is 7.8:1.
-- `--subtle-foreground` is 5.1:1 on `--background`, 4.9:1 on `--surface`, 4.7:1 on `--card` and 4.5:1 on `--popover`. Don't use it on note cards; use the note's `text` color at 60% opacity instead (for example the "Untitled" placeholder).
+- `--subtle-foreground` is 5.6:1 on `--background`, 5.4:1 on `--surface`, 5.2:1 on `--card`, 5.0:1 on `--popover` and 4.6:1 on `--muted` (a selected row), so it passes WCAG AA everywhere it sits. Don't use it on note cards; use the note's `text` color at 60% opacity instead (for example the "Untitled" placeholder).
 - Never use subtle text below 12px.
 
 ---
@@ -259,7 +259,7 @@ Never edit `components/ui/*`. Theme shadcn components through the CSS variables,
 - **Top bar:** 44px, the same as the native title-bar overlay (`TITLE_BAR_HEIGHT`).
 - **Input:** 36px, transparent background with a `--border` border; on focus the border is `--border-strong` plus a 2px `--ring` at 30% alpha.
 - **Kbd:** Geist Mono 11px (`text-kbd`), `--muted` background, 1px `--border`, 4px radius, 2px 5px padding.
-- **Tooltip** (`HintTooltip`): inverted so it stands out over the dark app, with a `--foreground` background and `--background` text. 30px tall, 8px radius, 10px side padding, no arrow. The label is 13px (`text-xs`) 500, and the shortcut follows 8px later in Geist Mono `text-kbd` at 55% of the text color, with spaces between its keys ("Ctrl Enter"). 400ms delay. Every icon button has one.
+- **Tooltip** (`HintTooltip`): inverted so it stands out over the dark app, with a `--foreground` background and `--background` text. 30px tall, 8px radius, 10px side padding, no arrow. The label is 13px (`text-xs`) 500, and the shortcut follows 8px later in Geist Mono `text-kbd` at 60% of the text color (the least that keeps 4.5:1), with spaces between its keys ("Ctrl Enter"). 400ms delay. Every icon button has one.
 - **Command (palette):** 640px wide, 16px radius, `--card` background with a `--border` hairline, `--shadow-palette`, over `--overlay`. Input row 60px, items 44px tall with a 10px radius and a `--muted` selected background. See UI_SPEC §8.
 - **Context menu and dropdown:** use the content and item wrappers in `components/Menu.tsx`: `--popover` background, 12px radius, 6px padding, `--shadow-popover`, items 34px tall at 14px with an 8px radius and 10px gaps, a 16px icon first, separators in `--border`. `MenuShortcut` puts an item's keys on the right ("Ctrl D", Geist Mono `text-kbd`, `--subtle-foreground`).
 - **Toast (Sonner):** bottom center for 4s, 380×48, `--popover` with a `--border` hairline, 12px radius, an 18px icon, 14px text and an optional 32px "Undo" (600). Show them with `showToast` in `components/toasts.tsx`, which takes the icon. See UI_SPEC §11.
@@ -345,7 +345,7 @@ Never edit `components/ui/*`. Theme shadcn components through the CSS variables,
   /* sprawl neutrals */
   --surface: #0f0f11;
   --border-strong: #3f3f46;
-  --subtle-foreground: #808089;
+  --subtle-foreground: #87878f;
   --selection: #fafafa;
   --canvas-dot: #27272a;
   --inset: #0c0c0e;

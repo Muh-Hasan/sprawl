@@ -1,5 +1,5 @@
 import { motion } from 'motion/react'
-import type { ReactNode } from 'react'
+import { useId, type ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 import { DUE_GROUP_LABELS, type DueGroup } from './listLogic'
 
@@ -29,6 +29,7 @@ export function ListGroup({
   order: string
   children: ReactNode
 }) {
+  const heading = useId()
   return (
     <motion.section
       layout="position"
@@ -40,6 +41,7 @@ export function ListGroup({
       className="mt-5 first:mt-0"
     >
       <h2
+        id={heading}
         className={cn(
           'sticky top-0 z-10 flex h-9 items-center gap-2 bg-background px-3 text-xs font-semibold',
           HEADING_COLOR[group],
@@ -50,7 +52,9 @@ export function ListGroup({
           {count}
         </span>
       </h2>
-      {children}
+      <div role="list" aria-labelledby={heading}>
+        {children}
+      </div>
     </motion.section>
   )
 }

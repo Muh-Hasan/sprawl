@@ -167,9 +167,9 @@ test.describe('list view', () => {
     await list.open()
     // Most recent first: Third, Second, First.
     await page.keyboard.press('ArrowDown')
-    await expect(list.row('Third')).toHaveAttribute('aria-selected', 'true')
+    await expect(list.row('Third')).toHaveAttribute('aria-current', 'true')
     await page.keyboard.press('ArrowDown')
-    await expect(list.row('Second')).toHaveAttribute('aria-selected', 'true')
+    await expect(list.row('Second')).toHaveAttribute('aria-current', 'true')
     await page.keyboard.press('Enter')
     await panel.ready()
     await expect(panel.title).toHaveValue('Second')
@@ -181,7 +181,7 @@ test.describe('list view', () => {
     await expect(list.rows).toHaveCount(2)
 
     await page.keyboard.press('ArrowUp')
-    await expect(list.row('Third')).toHaveAttribute('aria-selected', 'true')
+    await expect(list.row('Third')).toHaveAttribute('aria-current', 'true')
     await page.keyboard.press('Delete')
     await expect(list.row('Third')).toHaveCount(0)
     await expect(page.getByText('Deleted')).toBeVisible()
@@ -194,7 +194,7 @@ test.describe('list view', () => {
     await page.keyboard.press('Backspace')
     await expect(list.rows).toHaveCount(2)
     await list.filter.press('ArrowDown')
-    await expect(list.row('Third')).toHaveAttribute('aria-selected', 'true')
+    await expect(list.row('Third')).toHaveAttribute('aria-current', 'true')
   })
 
   test('"Show on canvas" flies to the card and selects it', async ({ window: page }) => {
@@ -221,6 +221,34 @@ test.describe('list view', () => {
         return Math.round(Math.hypot(dx, dy))
       })
       .toBeLessThan(40)
+  })
+
+  test('Tab reaches a row’s hover actions, which show while focused', async ({ window: page }) => {
+    const list = new ListPage(page)
+    await list.seed([{ id: 'k', title: 'Keyboard', card: { x: 0, y: 0 } }])
+    await list.open()
+    const row = list.row('Keyboard')
+    const time = row.getByTestId('list-row-time')
+    await expect(time).toBeVisible()
+
+    await row.getByTestId('list-row-check').focus()
+    await page.keyboard.press('Tab')
+    await expect(row.getByTestId('list-row-show')).toBeFocused()
+    await expect(time).toBeHidden()
+    const box = await row.getByTestId('list-row-show').boundingBox()
+    expect(box?.width).toBeGreaterThan(20)
+    await page.keyboard.press('Tab')
+    await expect(row.getByTestId('list-row-menu')).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(page.locator('[role="menu"][data-state="open"]')).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(row.getByTestId('list-row-menu')).toBeFocused()
+
+    // Focus leaves the row: the time comes back.
+    await page.keyboard.press('Shift+Tab')
+    await page.keyboard.press('Shift+Tab')
+    await expect(row.getByTestId('list-row-check')).toBeFocused()
+    await expect(time).toBeVisible()
   })
 
   test('list-only notes: New note, "Not on canvas", Place on canvas, and the panel', async ({
