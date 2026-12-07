@@ -260,7 +260,7 @@
   --radius-xl: calc(var(--radius) + 4px);
   --radius-card: 12px;
   --radius-menu: 12px;
-  --radius-capture: 14px;
+  --radius-capture: 16px;
 
   /* the 140px the native caption buttons take (UI_SPEC §1): they don't zoom with the page */
   --spacing-caption: calc(140px / var(--app-zoom));

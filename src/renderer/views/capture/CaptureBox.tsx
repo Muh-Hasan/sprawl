@@ -132,7 +132,7 @@ export function CaptureBox() {
       ref={card}
       data-testid="capture-root"
       data-mode={mode}
-      className="flex flex-col overflow-hidden rounded-2xl border border-border-strong bg-card shadow-(--shadow-popover)"
+      className="flex flex-col overflow-hidden rounded-capture border border-border-strong bg-card shadow-(--shadow-popover)"
     >
       {saved !== null ? (
         <div
