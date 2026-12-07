@@ -27,6 +27,18 @@ describe('deriveBody', () => {
     expect(deriveBody(doc).bodyText).toBe('Plan\nRead this link\nnpm test')
   })
 
+  it('reads a bookmark as its URL, so search finds it, and an empty one as nothing', () => {
+    const doc = [
+      block('paragraph', text('Read later')),
+      block('bookmark', undefined, { props: { url: 'https://example.test/post' } }),
+      block('bookmark', undefined, { props: { url: '' } }),
+      block('paragraph', text('done')),
+    ]
+    expect(deriveBody(doc).bodyText).toBe(
+      ['Read later', 'https://example.test/post', 'done'].join('\n'),
+    )
+  })
+
   it('walks nested children in document order', () => {
     const doc = [
       block('bulletListItem', text('parent'), {

@@ -22,7 +22,12 @@ import { NoteFilePanel } from './NoteFilePanel'
 import { editorSchema } from './refs/editorSchema'
 import { RefPicker } from './refs/RefPicker'
 import { SlashMenu } from './SlashMenu'
-import { SLASH_MENU_DICTIONARY, slashMenuItems, type SlashItem } from './slashItems'
+import {
+  bookmarkSlashItem,
+  SLASH_MENU_DICTIONARY,
+  slashMenuItems,
+  type SlashItem,
+} from './slashItems'
 import { uploadFile } from './uploadFile'
 import { useFocusRequest } from './useFocusRequest'
 
@@ -165,7 +170,7 @@ export default function Editor({
         }
       : undefined,
   })
-  const items = useMemo(() => slashMenuItems(editor), [editor])
+  const items = useMemo(() => [...slashMenuItems(editor), bookmarkSlashItem(editor)], [editor])
 
   const focusEnd = useCallback(() => {
     const last = editor.document.at(-1)
