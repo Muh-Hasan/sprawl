@@ -17,7 +17,50 @@ A running log of the build, one phase per session (see `PHASES.md`). Read this f
 | 9 — Linking | ✅ Merged (PRs #35 and #36) | 2026-12-01 |
 | 10 — Search and command palette | ✅ Merged (PRs #38–#41) | 2026-12-04 |
 | 11 — Export, backup and settings | ✅ Done, in review (PRs #42–#46) | 2026-12-05 |
-| 12 | Not started | |
+| 12 — Polish and release | 🟡 Built (PRs #48–#56); installed-build checks and the release still open | 2026-12-07 |
+
+---
+
+## Phase 12 — Polish and release 🟡
+
+**Branches:** `build/nsis-installer` (PR #48), `feat/about-version` (PR #49), `test/relaunch-spec` (PR #50), `feat/a11y-pass` (PR #51), `refactor/drop-ref-spec` (PR #52), the design pass in `fix/canvas-bottom-row` (PR #53), `fix/slash-menu-labels` (PR #54) and `fix/design-pass` (PR #55), then `feat/link-previews` (PR #56) and `docs/readme`.
+
+### Built
+- **Installer** (`build/nsis-installer`): `electron-builder.yml` builds a per-user NSIS installer (`npm run dist` → `dist/Sprawl-Setup-<version>.exe`): no admin prompt, `%LOCALAPPDATA%\Programs\Sprawl`, a Start-menu shortcut with the AppUserModelId `dev.sprawl.app`, an optional desktop shortcut, the `sprawl://` protocol, and an uninstaller that leaves the vault and `%APPDATA%\Sprawl` alone. `npmRebuild: false` with better-sqlite3's N-API prebuild unpacked from the asar, and the fonts' OFL texts ship in `resources/licenses/`. `dependencies` now holds only main's runtime packages.
+- **Version in About** (`feat/about-version`): Settings → About shows the version from `package.json`, through a Vite define (`__APP_VERSION__`), with no IPC.
+- **`relaunch.spec.ts`** (`test/relaunch-spec`): one session closes like a user mid-typing; after relaunch the text is saved and the viewport, the panel width and the list filter are restored (the viewport flush was checked by breaking it on purpose). `closeLikeAUser` moved into the fixtures.
+- **Accessibility pass** (`feat/a11y-pass`): an axe-core audit of every screen (run from the scratchpad, not a dependency) and a Tab walk. Subtle text went to `#87878f` and kbd hints to 60% for AA contrast; list rows are a real `role=list` with `aria-current`, and their hover actions are reachable by Tab; the canvas, the note editor, the log days and onboarding's `<main>` have names.
+- **Design pass** against DESIGN_SYSTEM and UI_SPEC, from screenshots of every screen on the welcome board:
+  - The status pill and zoom control give way under the toolbar as the panel widens (`BottomControls` is a container: under 820px the pill shows the date alone, under 680px the zoom drops − and +, under 570px both hide).
+  - The slash menu is Sprawl's own (`SlashMenu.tsx`, drawn like the `[[` menu) with grouped items, Tabler icons and shortcut hints.
+  - `cn` keeps Sprawl's text sizes when merging classes (tailwind-merge dropped `text-kbd` and `text-2xs` next to a text color, so every kbd was 13px); the editor keeps its 26px line height; the selection toolbar stays clear of the side panel; the sidebar search label fits; the Drawings empty state and the capture box's radius match the spec; the design docs were settled where they disagreed with the app.
+- **Link previews** (`feat/link-previews`, PR #56): main fetches what a linked page says about itself (title, description, image, icon) once and keeps it for a week in `link_previews`; link cards and a note's links show it, and the image and icon load straight from the web (CSP `img-src https:`), never stored in the vault. A page that refuses gets the compact card.
+- **README** (`docs/readme`): screenshots of the canvas, the note panel, the list, the daily log and the palette (`docs/screenshots/`), install steps, running from source, building the installer and how to contribute.
+- The welcome board and every empty state were already in place from earlier phases.
+- **Tests:**
+  - E2E: `relaunch.spec.ts`; the bottom row giving way and the slash menu's labels and keyboard insert (`note-panel.spec.ts`); link previews on cards and in a note (`links.spec.ts`).
+  - Unit: `linkPreview.test.ts` (reading the page, caching).
+
+### Exit check
+- ✅ `npm run check` is green on each PR (CI on GitHub: lint, typecheck and unit on Ubuntu, e2e on Windows).
+- ✅ The NSIS installer builds with `npm run dist`.
+- ⏳ **On the installed build** (`tests/MANUAL.md`, Installer): install, upgrade and uninstall; the per-app notification check under the AppUserModelId; start at login; high-DPI; sleep and wake. Windows 11 at least.
+- ⏳ Cold start under 1.5s, measured on the installed build.
+- ⏳ Every PRODUCT §6 "Definition of done" item, and each phase's "It should", once more on the installed build.
+- ⏳ Bump `package.json` to 0.1.0 and tag `v0.1.0` (ask first).
+
+### "It should"
+- ⏳ Feel like a finished, calm, fast app you'd happily use every day and put on GitHub: judged on the installed build with the checks above.
+
+### Decisions and findings (the docs are updated)
+- **Link previews go online.** The user chose rich link cards over the old "no network calls" rule: one fetch of the page's text per link, images straight from the web, nothing stored in the vault. The user agent isn't spoofed, so sites that block bots just get the compact card.
+- **The design pass finished on one branch** (`fix/design-pass`, one commit per fix), at the user's request.
+- **axe-core** ran from a scratch folder against the built app, so it isn't a dependency.
+- Left as they are after the accessibility pass: canvas cards aren't Tab stops, inline title and composer fields show a caret but no ring, and Excalidraw's and Radix's own `aria-hidden` warnings.
+
+### Open / carried forward
+- The installed-build checks, cold start and the release above.
+- Possible follow-up: make canvas cards reachable by Tab.
 
 ---
 
