@@ -94,7 +94,9 @@ Read `PRODUCT.md` first. This document covers how to build it.
 - **Toasts** (`services/notify.ts`): use Electron `Notification` with a custom `toastXml` whose `launch` attribute is the deep link and whose `activationType="protocol"`. Clicking the toast then works even from Action Center after the app has restarted, not only while the toast is visible. A `click` handler routes the link too, in case Windows hands the click to the running app; toasts are kept referenced until they close. In E2E mode a `RecordingNotifier` keeps them instead.
 - **"Notifications blocked" detection:** Electron has no API for this, so read the registry with `reg query` (child_process). Notifications are blocked if `HKCU\Software\Microsoft\Windows\CurrentVersion\PushNotifications` has `ToastEnabled = 0` (all apps off), or `HKCU\Software\Microsoft\Windows\CurrentVersion\Notifications\Settings\<AUMID>` has `Enabled = 0` (Sprawl off). A missing key means allowed.
 
-**Security:** `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true` and a strict CSP. External links open via `shell.openExternal`, and only `http`, `https` and `mailto` are allowed. The renderer never touches `fs` or the DB directly.
+- **Link previews** (`services/linkPreview.ts`, `pageFetch.ts`): a link card or note link shows what its page says about itself (title, description, image, icon). The renderer asks `links.preview(url)` the first time it shows a URL in a session. Main reads the page's start through its own in-memory session (`sprawl-previews`: no cookies sent or kept, nothing about the user in the request), with an 8 s timeout, stopping once the head has ended and Open Graph tags were seen, or at 2 MB. `parsePreview` takes the `og:` (then `twitter:`) title, description and image, falling back to `<title>` and the `description` meta, and the page's icon (`/favicon.ico` when it names none); images and icons are kept only as https URLs. The text goes in `link_previews` for a week. Images are never stored: the card's `<img>` loads them from the web when it's shown (lazily, no referrer) and Chromium's cache keeps them. A page that can't be reached stores nothing and is tried again next launch; meanwhile, and offline, the last preview stays. E2E never reaches the web: main reads the pages a test sets (test hooks `setPages`, `fetchedPages`).
+
+**Security:** `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true` and a strict CSP (`img-src` allows `https:` for link previews' images and icons; nothing else is loaded from the web). External links open via `shell.openExternal`, and only `http`, `https` and `mailto` are allowed. The renderer never touches `fs` or the DB directly.
 
 ---
 
@@ -160,6 +162,15 @@ CREATE TABLE note_links (            -- external URLs attached to a note
   url       TEXT NOT NULL,
   label     TEXT,
   position  INTEGER NOT NULL
+);
+
+CREATE TABLE link_previews (         -- what a web page says about itself, fetched once a week (§2)
+  url          TEXT PRIMARY KEY,
+  title        TEXT,
+  description  TEXT,
+  image_url    TEXT,                  -- https only; loaded from the web when shown, never stored
+  icon_url     TEXT,
+  fetched_at   INTEGER NOT NULL
 );
 
 CREATE TABLE refs (                  -- internal [[links]], derived on save
@@ -302,6 +313,7 @@ interface SprawlAPI {
               update(id, patch): LogEntry; remove(id): void; daysWithEntries(month: string): string[];
               carriedOver(day: string): NoteSummary[]; streak(day: string): number };
   search:   { query(q: string, limit?: number): SearchResult[] };
+  links:    { preview(url: string): LinkPreview | null };      // §2 link previews; null for mailto or a page that says nothing
   settings: { getAll(): Settings; get<K>(k: K): Settings[K]; set<K>(k: K, v: Settings[K]): void };
   on(event, listener): () => void;                              // main → renderer events (below); returns unsubscribe
   vault:    { exportMarkdown(): string | null;                // asks for a folder; null = cancelled
@@ -376,9 +388,9 @@ Main also sends these events to the renderer: `vault:changed` (after a vault swi
 ```
 src/
   main/            index.ts, env.ts, config.ts (config.json), window.ts, windowState.ts, closeGuard.ts, deepLinks.ts, protocol.ts,
-                   captureWindow.ts (the capture window + global shortcut), tray.ts
+                   captureWindow.ts (the capture window + global shortcut), tray.ts, pageFetch.ts (link previews)
     db/            client.ts, schema.ts, migrations/, derive.ts
-    services/      notes.ts, canvas.ts, drawings.ts, files.ts, log.ts (+ setNoteDone), search.ts, vault.ts, export.ts,
+    services/      notes.ts, canvas.ts, drawings.ts, files.ts, log.ts (+ setNoteDone), search.ts, vault.ts, export.ts, linkPreview.ts,
                    reminders.ts, notify.ts, capture.ts (saving a capture), noteList.ts (the List query), clock.ts (injectable now())
     ipc/           register.ts (one handler per API method), validate.ts (zod parsing, IpcInputError), testHooks.ts (E2E only)
   preload/         index.ts
@@ -503,7 +515,7 @@ See **`PHASES.md`**. It lists 13 phases (0–12), each with what to build, the t
 - TypeScript strict, with no `any` in shared types.
 - Every DB write goes through a service function. Multi-row changes use a transaction.
 - Every IPC handler parses its input with a zod schema from `src/shared/schemas.ts`, and invalid input throws a typed error. Settings are read through a zod schema with defaults, so a bad or old value never crashes the app.
-- No network calls at all, apart from the user clicking a link.
+- No network calls apart from the user clicking a link and link previews (§2): one request to a page the user added, and its image and icon when a card shows them. Nothing about the user is sent.
 
 ## 10. Testing
 

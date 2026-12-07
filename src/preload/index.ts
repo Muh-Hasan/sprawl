@@ -71,6 +71,9 @@ const api: SprawlAPI = {
   search: {
     query: (q, limit) => ipcRenderer.invoke(IPC.search.query, { q, limit }),
   },
+  links: {
+    preview: (url) => ipcRenderer.invoke(IPC.links.preview, url),
+  },
   files: {
     importFromBuffer: (name, mime, data) =>
       ipcRenderer.invoke(IPC.files.importFromBuffer, { name, mime, data }),

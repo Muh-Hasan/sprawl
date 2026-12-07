@@ -12,6 +12,7 @@ import { handleFileProtocol, registerFileScheme } from './fileProtocol'
 import { broadcast, registerIpc } from './ipc/register'
 import { registerVaultIpc } from './ipc/vaultIpc'
 import { registerTestHooks } from './ipc/testHooks'
+import { fetchPage } from './pageFetch'
 import { BackupService } from './services/backup'
 import { CanvasService } from './services/canvas'
 import { CaptureService, viewCenterOf } from './services/capture'
@@ -21,6 +22,7 @@ import { RefsService } from './services/refs'
 import { SearchService } from './services/search'
 import { FilesService, howToOpen } from './services/files'
 import { ExportService } from './services/export/vaultExport'
+import { LinkPreviewService, type FetchedPage } from './services/linkPreview'
 import { LogService } from './services/log'
 import { NotesService, purgeDeleted } from './services/notes'
 import { notificationStatus, RecordingNotifier, WindowsNotifier } from './services/notify'
@@ -104,6 +106,23 @@ function start(): void {
     const refs = new RefsService({ db })
     const search = new SearchService({ db })
     const files = new FilesService({ db, root: () => vault.info().path, now })
+    /** E2E runs never reach the web: link previews see the pages a test sets. */
+    let testPages: Record<string, { html: string; contentType?: string }> = {}
+    const fetchedPages: string[] = []
+    const fetchTestPage = (url: string): Promise<FetchedPage | null> => {
+      fetchedPages.push(url)
+      const page = testPages[url]
+      return Promise.resolve(
+        page
+          ? { url, ok: true, contentType: page.contentType ?? 'text/html', html: page.html }
+          : null,
+      )
+    }
+    const previews = new LinkPreviewService({
+      db,
+      now,
+      fetchPage: env.e2e ? fetchTestPage : fetchPage,
+    })
     const root = (): string | null => vault.info().path
     const backups = new BackupService({ db, root, now, daily: () => settings.get('autoBackup') })
     const dailyBackup = (): Promise<string | null> =>
@@ -226,6 +245,7 @@ function start(): void {
       refs,
       search,
       files,
+      previews,
       onReadyToClose: readyToClose,
       openExternal,
       capture,
@@ -280,6 +300,8 @@ function start(): void {
         openedFiles: () => openedFiles,
         openedUrls: () => openedUrls,
         revealed: () => revealed,
+        setPages: (pages) => void (testPages = pages),
+        fetchedPages: () => fetchedPages,
         dailyBackup,
       })
     }

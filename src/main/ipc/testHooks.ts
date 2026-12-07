@@ -24,6 +24,13 @@ export interface TestHooks {
   openedUrls(): string[]
   /** The exports (folders and single notes) asked to show in Explorer, in order. */
   revealed(): string[]
+  /**
+   * The pages link previews see, by URL (E2E never reaches the web): a URL that isn't here
+   * can't be reached. Replaces the earlier set.
+   */
+  setPages(pages: Record<string, { html: string; contentType?: string }>): void
+  /** The URLs link previews fetched, in order. */
+  fetchedPages(): string[]
   /** Runs the daily backup check now; resolves to the zip it made, or null. */
   dailyBackup(): Promise<string | null>
 }

@@ -161,3 +161,16 @@ export const settings = sqliteTable('settings', {
   key: text('key').primaryKey(),
   value: text('value').notNull(),
 })
+
+/**
+ * What a web page says about itself (its title, description, preview image and icon), fetched
+ * once per URL for link cards and note links. Only text: the images load from the web when shown.
+ */
+export const linkPreviews = sqliteTable('link_previews', {
+  url: text('url').primaryKey(),
+  title: text('title'),
+  description: text('description'),
+  imageUrl: text('image_url'),
+  iconUrl: text('icon_url'),
+  fetchedAt: integer('fetched_at').notNull(),
+})

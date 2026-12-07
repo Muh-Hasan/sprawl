@@ -2,15 +2,18 @@ import { useRef, useState } from 'react'
 import { IconLink, IconPencil, IconPlus, IconX } from '@tabler/icons-react'
 import type { NoteLink } from '@shared/types'
 import { moveItem } from '@/lib/reorder'
-import { domainLetter, domainOf, normalizeUrl } from '@/lib/urls'
+import { SiteIcon } from '@/components/SiteIcon'
+import { domainOf, normalizeUrl } from '@/lib/urls'
 import { cn } from '@/lib/utils'
 import { useNoteStore } from '@/stores/noteStore'
+import { useLinkPreview } from '@/stores/previewStore'
 import { MetaRow } from './MetaRow'
 
 /**
- * The note's links (UI_SPEC §5): one row each, with the domain letter, the label (or the URL)
- * and hover actions to edit the label or remove it. Clicking a link opens it in the browser;
- * rows can be dragged into a new order. "Add link" turns into a "Paste a URL" field.
+ * The note's links (UI_SPEC §5): one row each, with the site's icon, the label (else the page's
+ * title, else the URL) and hover actions to edit the label or remove it. Clicking a link opens
+ * it in the browser; rows can be dragged into a new order. "Add link" turns into a "Paste a URL"
+ * field.
  */
 export function LinksSection({ links }: { links: NoteLink[] }) {
   const [adding, setAdding] = useState(false)
@@ -66,7 +69,8 @@ export function LinksSection({ links }: { links: NoteLink[] }) {
 
 function LinkRow({ link }: { link: NoteLink }) {
   const [editing, setEditing] = useState(false)
-  const text = link.label || link.url
+  const preview = useLinkPreview(link.url)
+  const text = link.label || preview?.title || link.url
 
   if (editing) {
     return (
@@ -74,7 +78,7 @@ function LinkRow({ link }: { link: NoteLink }) {
         <LinkInput
           testId="note-link-label-input"
           initial={link.label ?? ''}
-          placeholder={domainOf(link.url)}
+          placeholder={preview?.title || domainOf(link.url)}
           onSubmit={(value) => {
             const label = value.trim() === '' ? null : value.trim()
             if (label !== link.label) void useNoteStore.getState().updateLink(link.id, { label })
@@ -92,12 +96,13 @@ function LinkRow({ link }: { link: NoteLink }) {
       data-url={link.url}
       className="group -mx-2 flex h-8 items-center gap-2 rounded-md px-2 text-sm hover:bg-muted"
     >
-      <span
-        aria-hidden
-        className="flex size-4 shrink-0 items-center justify-center rounded-[4px] bg-muted text-[10px] font-semibold text-foreground group-hover:bg-border-strong"
-      >
-        {domainLetter(link.url)}
-      </span>
+      <SiteIcon
+        data-testid="note-link-icon"
+        url={link.url}
+        iconUrl={preview?.iconUrl}
+        className="size-4 rounded-[4px] text-[10px] group-hover:bg-border-strong"
+        iconClassName="size-3"
+      />
       <button
         type="button"
         data-testid="note-link-open"

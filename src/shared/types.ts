@@ -94,6 +94,17 @@ export interface NewDrawing {
 }
 
 /** An external URL attached to a note (`note_links`). */
+/**
+ * What a web page says about itself (ARCHITECTURE §2, link previews), for link cards and note
+ * links. The image and icon are https URLs the renderer loads when it shows them.
+ */
+export interface LinkPreview {
+  title: string | null
+  description: string | null
+  imageUrl: string | null
+  iconUrl: string | null
+}
+
 export interface NoteLink {
   id: string
   noteId: string

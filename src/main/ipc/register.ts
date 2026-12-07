@@ -15,6 +15,7 @@ import {
   drawingsSaveInput,
   filesImportBufferInput,
   filesLocateInput,
+  linkPreviewInput,
   linksAddInput,
   linksReorderInput,
   linksUpdateInput,
@@ -49,6 +50,7 @@ import type { DrawingsService } from '../services/drawings'
 import type { RefsService } from '../services/refs'
 import type { SearchService } from '../services/search'
 import type { FilesService } from '../services/files'
+import type { LinkPreviewService } from '../services/linkPreview'
 import type { LogService } from '../services/log'
 import type { NotesService } from '../services/notes'
 import type { SettingsService } from '../services/settings'
@@ -90,6 +92,7 @@ export interface IpcDeps {
   refs: RefsService
   search: SearchService
   files: FilesService
+  previews: LinkPreviewService
   /** The renderer of `sender`'s window has saved everything (the close handshake). */
   onReadyToClose: (sender: Electron.WebContents) => void
   /** Opens an allowed (http, https, mailto) URL in the browser; E2E records it instead. */
@@ -127,6 +130,7 @@ export function registerIpc({
   refs,
   search,
   files,
+  previews,
   onReadyToClose,
   openExternal,
   capture,
@@ -257,6 +261,9 @@ export function registerIpc({
 
   // search -------------------------------------------------------------------------------
   handle(IPC.search.query, searchQueryInput, ({ q, limit }) => search.query(q, limit))
+
+  // link previews ----------------------------------------------------------------------
+  handle(IPC.links.preview, linkPreviewInput, (url) => previews.preview(url))
 
   // files --------------------------------------------------------------------------------
   handle(IPC.files.importFromBuffer, filesImportBufferInput, ({ name, mime, data }) =>

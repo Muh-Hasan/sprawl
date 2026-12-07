@@ -9,6 +9,7 @@ import type {
   DrawingSummary,
   LogDay,
   LogEntry,
+  LinkPreview,
   LogEntryPatch,
   NewNote,
   Note,
@@ -125,6 +126,15 @@ export interface RefsAPI {
   targets(term: string, exclude?: string): Promise<RefCandidate[]>
   /** The current title, color and state of each target, for the pills that show them. */
   lookup(targets: RefTarget[]): Promise<RefInfo[]>
+}
+
+export interface LinksAPI {
+  /**
+   * What an http or https page says about itself: title, description, preview image and icon.
+   * Fetched once and kept for a week; null for a mailto, a page that says nothing, or one that
+   * can't be reached (tried again next time).
+   */
+  preview(url: string): Promise<LinkPreview | null>
 }
 
 export interface SearchAPI {
@@ -280,6 +290,7 @@ export interface SprawlAPI {
   drawings: DrawingsAPI
   refs: RefsAPI
   search: SearchAPI
+  links: LinksAPI
   files: FilesAPI
   vault: VaultAPI
   capture: CaptureAPI
@@ -354,6 +365,9 @@ export const IPC = {
   },
   search: {
     query: 'search:query',
+  },
+  links: {
+    preview: 'links:preview',
   },
   files: {
     importFromBuffer: 'files:importFromBuffer',

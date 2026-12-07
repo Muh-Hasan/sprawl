@@ -55,6 +55,28 @@ export const DRAWING_SIZE = {
 /** A link card's size (UI_SPEC §4.8). It isn't resized. */
 export const LINK_SIZE = { w: 260, h: 60 } as const
 
+/**
+ * A link card with a preview image (UI_SPEC §4.8): as wide as a compact one, the image 136 tall
+ * (the 1.91:1 of a preview image) over the text.
+ */
+export const LINK_RICH_W = 260
+export const LINK_IMAGE_H = 136
+
+/**
+ * A link card's size for its preview: the rich card when the page has an image (taller when it
+ * has a description too), else the compact one.
+ */
+export function linkSize(
+  preview: { imageUrl: string | null; description: string | null } | null | undefined,
+): {
+  w: number
+  h: number
+} {
+  if (!preview?.imageUrl) return LINK_SIZE
+  // 10 + label 18 + (2 + two lines of 16) + 8 + domain 16 + 10
+  return { w: LINK_RICH_W, h: LINK_IMAGE_H + (preview.description ? 96 : 62) }
+}
+
 /** Moves and resizes snap to the 8px grid unless Alt is held (PRODUCT §3.1). */
 export { SNAP_GRID }
 
