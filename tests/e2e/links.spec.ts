@@ -1,5 +1,5 @@
-import type { Locator, Page } from '@playwright/test'
-import { expect, openedUrls, test } from './fixtures'
+import type { ElectronApplication, Locator, Page } from '@playwright/test'
+import { expect, fetchedPages, openedUrls, setPages, test } from './fixtures'
 import { CanvasPage } from './pages/CanvasPage'
 
 /** Drops a link dragged from a browser onto `target` at `at` (page px). */
@@ -205,5 +205,123 @@ test.describe('link cards', () => {
     await page.keyboard.press('Control+z')
     await expect(link).toHaveCount(1)
     expect(consoleProblems).toEqual([])
+  })
+})
+
+/** A page with Open Graph tags (E2E never reaches the web: main sees it through a test hook). */
+const POST = 'https://example.test/post'
+const POST_HTML = `<!doctype html><html><head>
+  <title>Fallback title</title>
+  <meta property="og:title" content="Sprawl ships">
+  <meta property="og:description" content="A canvas for everything.">
+  <meta property="og:image" content="https://img.test/card.png">
+  <link rel="icon" href="https://img.test/icon.png">
+</head><body></body></html>`
+/** A 1×1 PNG, served for the page's image and icon. */
+const PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+  'base64',
+)
+
+/** Serves the page's image and icon, or (with `fail`) refuses them, as when offline. */
+async function serveImages(page: Page, fail = false): Promise<void> {
+  await page.route('https://img.test/**', (route) =>
+    fail ? route.abort() : route.fulfill({ contentType: 'image/png', body: PNG }),
+  )
+}
+
+async function pasteLink(
+  app: ElectronApplication,
+  page: Page,
+  canvas: CanvasPage,
+  url: string,
+): Promise<void> {
+  await app.evaluate(({ clipboard }, u) => clipboard.writeText(u), url)
+  await canvas.root.click({ position: { x: 200, y: 200 } })
+  await page.keyboard.press('Control+KeyV')
+}
+
+test.describe('link previews', () => {
+  let canvas: CanvasPage
+  test.beforeEach(async ({ window }) => {
+    canvas = new CanvasPage(window)
+    await canvas.ready()
+  })
+
+  test("a link card shows the page's title, description, image and icon", async ({
+    app,
+    window: page,
+    consoleProblems,
+  }) => {
+    await serveImages(page)
+    await setPages(app, { [POST]: POST_HTML })
+    await pasteLink(app, page, canvas, POST)
+
+    const link = page.getByTestId('link-card')
+    await expect(link).toHaveAttribute('data-rich', 'true')
+    await expect(link.getByTestId('link-card-label')).toHaveText('Sprawl ships')
+    await expect(link.getByTestId('link-card-description')).toHaveText('A canvas for everything.')
+    await expect(link.getByTestId('link-card-domain')).toHaveText('example.test')
+    await expect(link.getByTestId('link-card-image')).toHaveJSProperty('naturalWidth', 1)
+    await expect(link.locator('[data-icon="site"]')).toHaveCount(1)
+    // The card grows to the rich size; the page's title isn't stored as its label.
+    await expect
+      .poll(() => storedLinks(canvas))
+      .toEqual([expect.objectContaining({ url: POST, title: null, w: 260, h: 232 })])
+    await expect.poll(() => link.boundingBox()).toMatchObject({ width: 260, height: 232 })
+
+    // Growing follows the page, so it's no undo step: one Ctrl+Z takes the paste away.
+    await page.keyboard.press('Control+z')
+    await expect(link).toHaveCount(0)
+    await page.keyboard.press('Control+Shift+KeyZ')
+    await expect(link).toHaveAttribute('data-rich', 'true')
+
+    // A label still wins over the page's title, and an empty one goes back to it.
+    await link.getByTestId('link-card-label').dblclick()
+    const input = link.getByTestId('link-card-label-input')
+    await expect(input).toHaveAttribute('placeholder', 'Sprawl ships')
+    await input.fill('Read later')
+    await page.keyboard.press('Enter')
+    await expect(link.getByTestId('link-card-label')).toHaveText('Read later')
+    await expect
+      .poll(() => storedLinks(canvas))
+      .toEqual([expect.objectContaining({ title: 'Read later' })])
+
+    // The page was asked once, however often the card showed.
+    expect(await fetchedPages(app)).toEqual([POST])
+    expect(consoleProblems).toEqual([])
+  })
+
+  test("a card keeps its size when the image doesn't load, and a page that can't be reached stays compact", async ({
+    app,
+    window: page,
+    consoleProblems,
+  }) => {
+    await serveImages(page, true)
+    await setPages(app, { [POST]: POST_HTML })
+    await pasteLink(app, page, canvas, POST)
+
+    const link = page.getByTestId('link-card')
+    await expect(link.getByTestId('link-card-image-fallback')).toBeVisible()
+    await expect(link.getByTestId('link-card-image')).toHaveCount(0)
+    // No icon either: the domain's letter, in the image's place too.
+    await expect(link.getByTestId('link-card-image-fallback')).toHaveText('E')
+    await expect
+      .poll(() => storedLinks(canvas))
+      .toEqual([expect.objectContaining({ w: 260, h: 232 })])
+
+    await page.keyboard.press('Delete')
+    await pasteLink(app, page, canvas, 'https://offline.test/')
+    await expect(link.getByTestId('link-card-label')).toHaveText('offline.test')
+    await expect.poll(() => fetchedPages(app)).toContain('https://offline.test/')
+    await expect(link).not.toHaveAttribute('data-rich')
+    await expect(link.getByTestId('link-card-letter')).toHaveText('O')
+    await expect
+      .poll(() => storedLinks(canvas))
+      .toEqual([expect.objectContaining({ w: 260, h: 60 })])
+    // Only the refused image and icon complain.
+    const refused = /Failed to load resource: net::ERR_FAILED/
+    expect(consoleProblems.filter((p) => !refused.test(p))).toEqual([])
+    consoleProblems.splice(0)
   })
 })

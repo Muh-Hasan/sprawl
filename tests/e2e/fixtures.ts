@@ -168,6 +168,8 @@ interface Hooks {
   openedFiles(): { id: string; how: 'open' | 'reveal' }[]
   openedUrls(): string[]
   revealed(): string[]
+  setPages(pages: Record<string, { html: string; contentType?: string }>): void
+  fetchedPages(): string[]
   dailyBackup(): Promise<string | null>
 }
 
@@ -209,6 +211,20 @@ export const openedUrls = (app: ElectronApplication) => hook(app, 'openedUrls')
 
 /** The exports main was asked to show in Explorer (E2E mode records instead). */
 export const revealed = (app: ElectronApplication) => hook(app, 'revealed')
+
+/**
+ * The pages link previews see, by URL, as HTML (E2E never reaches the web: any other URL can't
+ * be reached).
+ */
+export const setPages = (app: ElectronApplication, pages: Record<string, string>) =>
+  hook(
+    app,
+    'setPages',
+    Object.fromEntries(Object.entries(pages).map(([url, html]) => [url, { html }])),
+  )
+
+/** The URLs link previews fetched, in order. */
+export const fetchedPages = (app: ElectronApplication) => hook(app, 'fetchedPages')
 
 /** Runs main's daily backup check now (E2E never starts its timer); resolves to the new zip. */
 export const dailyBackup = (app: ElectronApplication) => hook(app, 'dailyBackup')

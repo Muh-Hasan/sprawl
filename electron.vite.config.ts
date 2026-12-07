@@ -20,7 +20,8 @@ function cspPlugin(): Plugin {
   const base = [
     "default-src 'self'",
     "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data: blob: sprawl-file:",
+    // https: for link previews' images and icons, loaded from the web when a card shows them.
+    "img-src 'self' data: blob: sprawl-file: https:",
     "font-src 'self' data:",
     "object-src 'none'",
     "base-uri 'none'",

@@ -1,13 +1,17 @@
 import { memo, useCallback, useEffect, useRef, useState } from 'react'
 import { IconExternalLink } from '@tabler/icons-react'
-import type { CanvasItem } from '@shared/types'
+import type { CanvasItem, LinkPreview } from '@shared/types'
 import { IconButton } from '@/components/IconButton'
+import { SiteIcon } from '@/components/SiteIcon'
 import { leaveGhost } from '@/lib/ghost'
-import { domainLetter, domainOf, linkLabel } from '@/lib/urls'
+import { domainOf, linkLabel } from '@/lib/urls'
 import { cn } from '@/lib/utils'
+import { useCanvasStore } from '@/stores/canvasStore'
+import { useLinkPreview } from '@/stores/previewStore'
 import { useSelectionStore } from '@/stores/selectionStore'
 import { takeFresh, takeRemoved } from '../fresh'
 import { openLink, setLinkLabel } from '../links'
+import { LINK_IMAGE_H, linkSize } from '../ops'
 import { LIFT, OUTLINE } from './cardStyles'
 
 interface LinkCardProps {
@@ -16,17 +20,83 @@ interface LinkCardProps {
   simplified: boolean
 }
 
-/** The domain's letter in a 28px `--muted` square (no remote favicons, UI_SPEC §4.8). */
-export function DomainSquare({ url }: { url: string | null }) {
+/** The site's icon, or the domain's letter, in a 28px `--muted` square (UI_SPEC §4.8). */
+export function DomainSquare({ url, iconUrl }: { url: string | null; iconUrl?: string | null }) {
   return (
-    <span
-      aria-hidden
+    <SiteIcon
       data-testid="link-card-letter"
-      className="grid size-7 shrink-0 place-items-center rounded-[7px] bg-muted text-xs font-semibold text-foreground"
-    >
-      {url ? domainLetter(url) : '?'}
-    </span>
+      url={url}
+      iconUrl={iconUrl}
+      className="size-7 rounded-[7px] text-xs"
+      iconClassName="size-4"
+    />
   )
+}
+
+/**
+ * The page's preview image, loaded from the web as the card shows it. When it can't load
+ * (offline), the site's icon sits in its place so the card keeps its size.
+ *
+ * It covers its box, centered, but not with `object-fit: cover`: Chromium draws a cropped image
+ * without mipmaps, so a big one shrunk to the card (1200px into 260) comes out jagged. The whole
+ * image is drawn instead, sized by its longer side, and the box's overflow crops it.
+ */
+function PreviewImage({ src, url, iconUrl }: { src: string; url: string; iconUrl: string | null }) {
+  const [failed, setFailed] = useState<string | null>(null)
+  // Wider than the box: as tall as it, cropped at the sides. Else as wide, cropped top and bottom.
+  const [wide, setWide] = useState(false)
+  return (
+    <div
+      className="relative grid shrink-0 place-items-center overflow-hidden bg-muted"
+      style={{ height: LINK_IMAGE_H }}
+    >
+      {failed === src ? (
+        <SiteIcon
+          data-testid="link-card-image-fallback"
+          url={url}
+          iconUrl={iconUrl}
+          className="size-10 rounded-[10px] bg-border text-base"
+          iconClassName="size-6"
+        />
+      ) : (
+        <img
+          data-testid="link-card-image"
+          src={src}
+          alt=""
+          draggable={false}
+          referrerPolicy="no-referrer"
+          loading="lazy"
+          decoding="async"
+          onLoad={(e) => {
+            const img = e.currentTarget
+            const box = img.parentElement!
+            setWide(img.naturalWidth * box.clientHeight > img.naturalHeight * box.clientWidth)
+          }}
+          onError={() => setFailed(src)}
+          className={cn(
+            'absolute top-1/2 left-1/2 max-w-none -translate-1/2',
+            wide ? 'h-full w-auto' : 'h-auto w-full',
+          )}
+        />
+      )}
+    </div>
+  )
+}
+
+/**
+ * Keeps a link card the size its preview needs (the rich card once the page has an image). Not
+ * an undo step: it follows the page, not something the user did.
+ */
+function useFitPreview(item: CanvasItem, preview: LinkPreview | null | undefined): void {
+  const { w, h } = linkSize(preview)
+  const known = preview !== undefined
+  const dragging = useSelectionStore((s) => s.transient?.has(item.id) ?? false)
+  useEffect(() => {
+    if (!known || dragging || (item.w === w && item.h === h)) return
+    useCanvasStore.getState().apply([{ op: 'update', id: item.id, patch: { w, h } }], {
+      record: false,
+    })
+  }, [known, dragging, item.id, item.w, item.h, w, h])
 }
 
 /**
@@ -74,9 +144,10 @@ function LabelInput({ item, placeholder }: { item: CanvasItem; placeholder: stri
 }
 
 /**
- * A link card (UI_SPEC §4.8): the domain's letter, the label (the address until it's given
- * one) and the domain. A click selects it; Ctrl+click (the select gestures) or the open button
- * on hover opens it in the browser, and a double-click edits the label.
+ * A link card (UI_SPEC §4.8): the site's icon, the label (the page's title, or the address,
+ * until it's given one) and the domain; with the page's preview image and description above and
+ * below the label when it has an image. A click selects it; Ctrl+click (the select gestures) or
+ * the open button on hover opens it in the browser, and a double-click edits the label.
  */
 export const LinkCard = memo(function LinkCard({ item, simplified }: LinkCardProps) {
   const selected = useSelectionStore((s) => s.selected.has(item.id))
@@ -85,8 +156,14 @@ export const LinkCard = memo(function LinkCard({ item, simplified }: LinkCardPro
   const dragging = useSelectionStore((s) => s.gesture === 'move' && selected)
   const [fresh, setFresh] = useState(() => takeFresh(item.id))
   const url = item.url ?? ''
+  const preview = useLinkPreview(url || null)
+  useFitPreview(item, preview)
   const address = linkLabel(url)
-  const label = item.title || address
+  // The page's own title until the card's given a label; the address when it has none.
+  const placeholder = preview?.title || address
+  const label = item.title || placeholder
+  const image = preview?.imageUrl ?? null
+  const iconUrl = preview?.iconUrl ?? null
   const rect = transient ?? item
 
   // A deleted card leaves a still copy behind that shrinks away (DESIGN_SYSTEM §6).
@@ -112,8 +189,10 @@ export const LinkCard = memo(function LinkCard({ item, simplified }: LinkCardPro
       onAnimationEnd={(e) => {
         if (e.target === e.currentTarget && e.animationName === 'card-pop') setFresh(false)
       }}
+      data-rich={image ? true : undefined}
       className={cn(
-        'group absolute flex items-center gap-2.5 rounded-xl border border-border bg-card px-3',
+        'group absolute rounded-xl border border-border bg-card',
+        image ? 'flex flex-col overflow-hidden' : 'flex items-center gap-2.5 px-3',
         OUTLINE,
         !simplified && 'shadow-(--shadow-card)',
         !simplified && LIFT,
@@ -123,24 +202,63 @@ export const LinkCard = memo(function LinkCard({ item, simplified }: LinkCardPro
       )}
       style={{ left: rect.x, top: rect.y, width: rect.w, height: rect.h, zIndex: item.z }}
     >
-      <DomainSquare url={url} />
-      <span className="flex min-w-0 flex-1 flex-col">
-        {editing ? (
-          <LabelInput item={item} placeholder={address} />
-        ) : (
-          <span data-testid="link-card-label" className="truncate text-xs font-medium">
-            {label}
+      {image ? (
+        <>
+          <PreviewImage src={image} url={url} iconUrl={iconUrl} />
+          <span className="flex min-w-0 flex-1 flex-col px-3 py-2.5">
+            {editing ? (
+              <LabelInput item={item} placeholder={placeholder} />
+            ) : (
+              <span data-testid="link-card-label" className="truncate text-xs font-medium">
+                {label}
+              </span>
+            )}
+            {preview?.description && (
+              <span
+                data-testid="link-card-description"
+                className="mt-0.5 line-clamp-2 text-2xs font-normal text-muted-foreground"
+              >
+                {preview.description}
+              </span>
+            )}
+            <span className="mt-2 flex min-w-0 items-center gap-1.5 pr-7">
+              <SiteIcon
+                url={url}
+                iconUrl={iconUrl}
+                className="size-4 rounded-[4px] text-[10px]"
+                iconClassName="size-3"
+              />
+              <span
+                data-testid="link-card-domain"
+                className="truncate text-2xs font-normal text-subtle-foreground"
+              >
+                {domainOf(url)}
+              </span>
+            </span>
           </span>
-        )}
-        {!simplified && (
-          <span
-            data-testid="link-card-domain"
-            className="truncate text-2xs font-normal text-subtle-foreground"
-          >
-            {domainOf(url)}
+        </>
+      ) : (
+        <>
+          <DomainSquare url={url} iconUrl={iconUrl} />
+          <span className="flex min-w-0 flex-1 flex-col">
+            {editing ? (
+              <LabelInput item={item} placeholder={placeholder} />
+            ) : (
+              <span data-testid="link-card-label" className="truncate text-xs font-medium">
+                {label}
+              </span>
+            )}
+            {!simplified && (
+              <span
+                data-testid="link-card-domain"
+                className="truncate text-2xs font-normal text-subtle-foreground"
+              >
+                {domainOf(url)}
+              </span>
+            )}
           </span>
-        )}
-      </span>
+        </>
+      )}
       {!simplified && !editing && (
         <IconButton
           data-testid="link-card-open"
@@ -150,7 +268,10 @@ export const LinkCard = memo(function LinkCard({ item, simplified }: LinkCardPro
           shortcut="Ctrl+Click"
           tooltipSide="top"
           size="sm"
-          className="-mr-1.5 shrink-0 opacity-0 transition-opacity duration-150 group-hover:opacity-100 focus-visible:opacity-100"
+          className={cn(
+            'shrink-0 opacity-0 transition-opacity duration-150 group-hover:opacity-100 focus-visible:opacity-100',
+            image ? 'absolute right-1.5 bottom-1.5' : '-mr-1.5',
+          )}
           onClick={() => openLink(url)}
         />
       )}
