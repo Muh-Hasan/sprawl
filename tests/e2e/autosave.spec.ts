@@ -1,21 +1,6 @@
-import type { ElectronApplication } from '@playwright/test'
-import { expect, relaunch, test } from './fixtures'
+import { closeLikeAUser, expect, relaunch, test } from './fixtures'
 import { CanvasPage } from './pages/CanvasPage'
 import { NotePanel } from './pages/NotePanel'
-
-/**
- * Closes the window the way a user does (the title-bar X), which fires its `close` event, and
- * waits for the app to quit. Playwright's `app.close()` would skip the close-time save.
- */
-async function closeLikeAUser(app: ElectronApplication): Promise<void> {
-  const quit = app.waitForEvent('close')
-  await app.evaluate(({ BrowserWindow }) =>
-    BrowserWindow.getAllWindows()
-      .find((w) => w.getTitle() !== 'Sprawl quick capture')
-      ?.close(),
-  )
-  await quit
-}
 
 test.describe('autosave (nothing is ever lost)', () => {
   test('text typed just before the window closes is there after a relaunch', async ({

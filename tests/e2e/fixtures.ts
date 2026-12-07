@@ -87,6 +87,21 @@ export async function relaunch(
 }
 
 /**
+ * Closes the main window the way a user does (the title-bar X), which fires its `close` event
+ * and the save handshake, and waits for the app to quit. Playwright's `app.close()` would skip
+ * the close-time save.
+ */
+export async function closeLikeAUser(app: ElectronApplication): Promise<void> {
+  const quit = app.waitForEvent('close')
+  await app.evaluate(({ BrowserWindow }) =>
+    BrowserWindow.getAllWindows()
+      .find((w) => w.getTitle() !== 'Sprawl quick capture')
+      ?.close(),
+  )
+  await quit
+}
+
+/**
  * The font families Chromium actually rendered the element's text with (DevTools' "Rendered
  * Fonts"), via the CDP. Proves a face is used, not just declared. Chromium reports the face's
  * full name, so a family comes back as e.g. "Geist Thin" (a variable font's default
