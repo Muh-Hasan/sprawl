@@ -51,7 +51,6 @@ A running log of the build, one phase per session (see `PHASES.md`). Read this f
 - A lock was checked for real by holding `sprawl.db` open from PowerShell (`[IO.File]::Open(…, 'None')`): SQLite reports `SQLITE_CANTOPEN` and the screen says locked. A busy or unreadable file is called locked too, since closing the other program is the fix for all three.
 
 ### Open / carried forward
-- `refSpec` in `shared/blocknoteSchema.ts` (the DOM-only `ref` meant for main's export) has no users now; it can go.
 - About's version number comes with phase 12's release work.
 
 ---
