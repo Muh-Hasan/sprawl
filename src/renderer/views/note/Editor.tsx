@@ -12,7 +12,9 @@ import {
   SideMenu,
   SideMenuController,
   SuggestionMenuController,
+  useBlockNoteEditor,
   useCreateBlockNote,
+  useSelectedBlocks,
   type SideMenuProps,
 } from '@blocknote/react'
 import { BlockNoteView } from '@blocknote/shadcn'
@@ -90,6 +92,10 @@ const toolbarItems = getFormattingToolbarItems().filter(
 )
 
 function NoteFormattingToolbar() {
+  // A selected bookmark has nothing to format, and BlockNote would offer it the file buttons
+  // (it has a `url` prop like a file block).
+  const selected = useSelectedBlocks(useBlockNoteEditor(editorSchema))
+  if (selected.some((block) => block.type === 'bookmark')) return null
   return <FormattingToolbar>{toolbarItems}</FormattingToolbar>
 }
 
