@@ -63,7 +63,7 @@ A drag region with a 1px bottom border on every view **except the canvas**. On t
 | Canvas | none | "Show done" toggle (ghost, `IconEye` when on / `IconEyeOff` when off, 28px, pressed state when on; testid `show-done-toggle`) |
 | List | none (the view has its own header row, §5b) | none |
 | Log | "Daily log" (`text-sm`, 500) | none |
-| Settings | "Settings" | none |
+| Settings | none (the page has its own "Settings" title, §9) | none |
 
 ---
 
@@ -389,7 +389,7 @@ Opened with Ctrl+K from anywhere (the note editor too; Ctrl+K again closes it) o
 - **Row:** at least 64px, padding 12/18. The label is `text-base` 500 with an optional description under it in `text-xs` muted; the control sits on the right. Buttons are `secondary` at the default size; one-of-N choices are the bordered `SegmentedControl` (`md`). A row whose feature isn't built yet shows a "Coming soon" badge (`text-2xs` 500 on `--muted`, radius 6) after its label, and its control is disabled.
 - **Sections:**
   - **General** ("Where your notes live and how Sprawl runs."): Vault folder, its path under the label in mono `text-2xs`, with a "Change…" button (a failed switch shows its error under the path in destructive text); Keep Sprawl running in the background (Switch, "Needed for reminders and quick capture. Closing the window hides Sprawl to the tray."); Start Sprawl when Windows starts (Switch, "Starts hidden in the tray.").
-  - **Appearance** ("Make Sprawl easier on your eyes."): Text size (Small | Default | Large | Larger, "Scales the whole app. Ctrl+Shift+= and Ctrl+Shift+- work anywhere."); Sidebar (Labels | Icons only, "Ctrl+\ toggles it.", the same choice as Ctrl+\); Reduce motion (Switch, "Turns off slides and lifts. Follows Windows by default.", Coming soon until the motion work lands).
+  - **Appearance** ("Make Sprawl easier on your eyes."): Text size (Small | Default | Large | Larger, "Scales the whole app. Ctrl+Shift+= and Ctrl+Shift+- work anywhere."); Sidebar (Labels | Icons only, "Ctrl+\ toggles it.", the same choice as Ctrl+\); Reduce motion (Switch, "Turns off slides, lifts and glides. Follows Windows by default."; while Windows has animation effects off it stays on and disabled, reading "On, because Windows has animation effects turned off.").
   - **Canvas** ("How the board behaves."): Snap to grid (Switch, "Cards line up on the 8px grid as you drag them.", on by default; off, moves, resizes and new cards land where they are put, as Alt does for one drag); Show done notes (Switch, "Done notes stay on the board, faded and struck through.", the same setting as the canvas top bar's toggle).
   - **Notifications** ("Reminders arrive as Windows notifications."): Due reminders (Switch); Morning summary (a time `Select` in 30-minute steps plus a Switch); Test notification ("Send a test"). If Windows blocks Sprawl's notifications, the card starts with a row in `--due-overdue` text, "Windows is blocking Sprawl's notifications", with an "Open Windows settings" button.
   - **Quick capture** ("Jot something down from any app."): Shortcut (a `ShortcutRecorder` showing the current combo as `kbd` keys; click "Change", press the new combo, and conflicts show "Already used by another app" in destructive text); Default mode (Note | Log, "What the window opens in.").

@@ -176,7 +176,7 @@ Three fonts, all bundled locally as `.woff2` with `@font-face` in `globals.css` 
 | New | `IconPlus` |
 | Drag handle | `IconGripVertical` |
 | Duplicate | `IconCopy` |
-| Bring to front / send to back | `IconStackFront` / `IconStackBack` |
+| Bring to front / send to back | `IconArrowUp` / `IconArrowDown` |
 | Delete | `IconTrash` |
 
 ---
