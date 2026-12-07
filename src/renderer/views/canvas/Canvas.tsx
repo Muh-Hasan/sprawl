@@ -8,6 +8,7 @@ import { useCanvasStore } from '@/stores/canvasStore'
 import { useDrawingStore } from '@/stores/drawingStore'
 import { useSelectionStore } from '@/stores/selectionStore'
 import { DrawInPlace } from '../drawing/DrawInPlace'
+import { BottomControls } from './BottomControls'
 import { CanvasContextMenu } from './ContextMenu'
 import { EmptyCanvas } from './EmptyCanvas'
 import { ImageLightbox } from './ImageLightbox'
@@ -15,14 +16,11 @@ import { ItemLayer } from './ItemLayer'
 import { Marquee } from './Marquee'
 import { usePointerSpot } from './pointer'
 import { SelectionToolbar } from './SelectionToolbar'
-import { StatusPill } from './StatusPill'
-import { Toolbar } from './Toolbar'
 import { useCanvasKeys } from './useCanvasKeys'
 import { useFileDrop } from './useFileDrop'
 import { useSelectGestures } from './useSelectGestures'
 import { useViewportGestures } from './useViewportGestures'
 import { useViewportDom } from './useViewportDom'
-import { ZoomControls } from './ZoomControls'
 
 const MemoItemLayer = memo(ItemLayer)
 
@@ -172,9 +170,7 @@ export function Canvas() {
         <EmptyCanvas />
         <Marquee />
         <SelectionToolbar />
-        <Toolbar />
-        <StatusPill />
-        <ZoomControls />
+        <BottomControls />
         <ImageLightbox />
         {ready && <DrawInPlace canvasRef={rootRef} />}
       </div>

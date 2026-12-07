@@ -130,8 +130,8 @@ function ToolButton({ def }: { def: ToolDef }) {
 }
 
 /**
- * The canvas toolbar, bottom center (UI_SPEC §4.2). It centers on the part of the canvas that
- * isn't covered: `--canvas-inset-right` is the width of anything floating over the right edge.
+ * The canvas toolbar, bottom center (UI_SPEC §4.2), in the bottom row (`BottomControls`), which
+ * spans the part of the canvas that isn't covered.
  */
 export function Toolbar() {
   // Its own per mount, so coming back to the canvas doesn't fly the highlight in from before.
@@ -142,7 +142,7 @@ export function Toolbar() {
       data-canvas-chrome
       role="toolbar"
       aria-label="Canvas tools"
-      className="absolute bottom-5 left-[calc((100%_-_var(--canvas-inset-right,0px))/2)] z-10 flex -translate-x-1/2 items-center gap-1 rounded-2xl border border-border bg-popover p-1.5 shadow-(--shadow-toolbar) transition-[left,opacity] duration-340 ease-(--ease-glide) group-data-drawing/canvas:pointer-events-none group-data-drawing/canvas:opacity-0 [-webkit-app-region:no-drag]"
+      className="absolute bottom-5 left-1/2 flex -translate-x-1/2 items-center gap-1 rounded-2xl border border-border bg-popover p-1.5 shadow-(--shadow-toolbar) transition-opacity duration-340 ease-(--ease-glide) group-data-drawing/canvas:pointer-events-none group-data-drawing/canvas:opacity-0 [-webkit-app-region:no-drag]"
     >
       <LayoutGroup id={group}>
         {NAV_TOOLS.map((def) => (

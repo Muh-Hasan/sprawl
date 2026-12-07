@@ -28,7 +28,8 @@ function doneTodayLabel(count: number): string {
 
 /**
  * The canvas's bottom-left status pill (UI_SPEC §4.3): "Tue 24 Nov · 3 done today". Clicking
- * it opens today's log.
+ * it opens today's log. When the canvas's bottom row is narrow (`BottomControls`) it shows the
+ * date alone, then hides, so it never runs under the toolbar.
  */
 export function StatusPill() {
   const now = useClockStore((s) => s.now)
@@ -43,14 +44,19 @@ export function StatusPill() {
         useLogStore.getState().setDay(null)
         useUiStore.getState().setView('log')
       }}
-      className="absolute bottom-4 left-4 z-10 flex h-9 items-center gap-2 rounded-[10px] border border-border bg-card px-3.5 text-xs text-muted-foreground outline-none transition-[color,background-color,border-color,opacity] hover:border-border-strong focus-visible:ring-2 focus-visible:ring-ring/50 group-data-drawing/canvas:pointer-events-none group-data-drawing/canvas:opacity-0"
+      className="absolute bottom-4 left-4 flex h-9 items-center gap-2 rounded-[10px] border border-border bg-card px-3.5 text-xs text-muted-foreground outline-none transition-[color,background-color,border-color,opacity] hover:border-border-strong focus-visible:ring-2 focus-visible:ring-ring/50 group-data-drawing/canvas:pointer-events-none group-data-drawing/canvas:opacity-0 @max-[570px]/bottom:hidden"
     >
       <span className="font-medium text-foreground">{format(now, 'EEE d MMM')}</span>
       {count !== null && (
         <>
           {/* The spaces keep the text readable as one line; the flex gap does the layout. */}
-          <span aria-hidden>{' · '}</span>
-          <span data-testid="status-pill-done">{doneTodayLabel(count)}</span>
+          <span aria-hidden className="@max-[820px]/bottom:hidden">
+            {' · '}
+          </span>
+          {/* Narrow, only the date shows; the count still names the button. */}
+          <span data-testid="status-pill-done" className="@max-[820px]/bottom:sr-only">
+            {doneTodayLabel(count)}
+          </span>
         </>
       )}
     </button>
