@@ -1,7 +1,13 @@
 import { join } from 'node:path'
-import { BrowserWindow, screen } from 'electron'
+import { app, BrowserWindow, screen } from 'electron'
 import { parseAttachmentUrl } from '@shared/attachments'
-import { APP_BG, TITLE_BAR_HEIGHT, TITLE_BAR_SYMBOL, WINDOW_MIN } from '@shared/constants'
+import {
+  APP_BG,
+  APP_USER_MODEL_ID,
+  TITLE_BAR_HEIGHT,
+  TITLE_BAR_SYMBOL,
+  WINDOW_MIN,
+} from '@shared/constants'
 import { isAllowedExternalUrl } from '@shared/schemas'
 import { TEXT_SIZE_ZOOM, toWindowPx, type TextSize } from '@shared/textSize'
 import { env } from './env'
@@ -77,6 +83,19 @@ export function createMainWindow({
       zoomFactor: TEXT_SIZE_ZOOM[textSize],
     },
   })
+
+  // Unpackaged, the app's ID is electron.exe's path (for toasts, index.ts), and Windows shows
+  // that exe's icon, Electron's logo, on the taskbar. A window ID of its own with Sprawl's icon
+  // puts Sprawl's logo there. The installed exe carries the icon itself.
+  if (process.platform === 'win32' && !app.isPackaged) {
+    win.setAppDetails({
+      appId: `${APP_USER_MODEL_ID}.dev`,
+      appIconPath: icon,
+      appIconIndex: 0,
+      relaunchDisplayName: 'Sprawl',
+    })
+    win.setIcon(icon)
+  }
 
   // Pinch never zooms the whole page: Electron disables visual zoom by default, so don't
   // call setVisualZoomLevelLimits. The canvas handles pinch itself (ctrl+wheel, phase 2).
