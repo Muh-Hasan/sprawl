@@ -16,8 +16,11 @@ import {
   type SideMenuProps,
 } from '@blocknote/react'
 import { BlockNoteView } from '@blocknote/shadcn'
-import { useCallback, useEffect, useId, useMemo, useRef } from 'react'
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
+import { pastedUrl } from '@/lib/urls'
 import { currentBody, liveBody, useNoteStore } from '@/stores/noteStore'
+import { PasteLinkMenu } from './bookmark/PasteLinkMenu'
+import { pastedAt, type NoteEditor, type PastedLink } from './bookmark/pasteLink'
 import { NoteFilePanel } from './NoteFilePanel'
 import { editorSchema } from './refs/editorSchema'
 import { RefPicker } from './refs/RefPicker'
@@ -146,6 +149,8 @@ export default function Editor({
   onFiles,
 }: EditorProps) {
   const card = variant === 'card'
+  // A URL just pasted in the panel: the menu offering to make it a bookmark.
+  const [pasted, setPasted] = useState<PastedLink | null>(null)
   const editor = useCreateBlockNote({
     schema: editorSchema,
     // The editable area's accessible name (it has no visible label).
@@ -168,8 +173,16 @@ export default function Editor({
           }
           return defaultPasteHandler({ plainTextAsMarkdown: false })
         }
-      : undefined,
+      : ({ event, editor, defaultPasteHandler }) => {
+          const hasFiles = (event.clipboardData?.files.length ?? 0) > 0
+          const url = hasFiles ? null : pastedUrl(event.clipboardData?.getData('text/plain') ?? '')
+          const handled = defaultPasteHandler()
+          // Once the paste is in, so the menu opens below the cursor, after the link.
+          if (url) requestAnimationFrame(() => setPasted(pastedAt(editor as NoteEditor, url)))
+          return handled
+        },
   })
+  const closePasted = useCallback(() => setPasted(null), [])
   const items = useMemo(() => [...slashMenuItems(editor), bookmarkSlashItem(editor)], [editor])
 
   const focusEnd = useCallback(() => {
@@ -245,6 +258,7 @@ export default function Editor({
             onItemClick={(item) => item.onItemClick()}
           />
           <RefPicker noteId={noteId} />
+          {pasted && <PasteLinkMenu editor={editor} pasted={pasted} onClose={closePasted} />}
         </>
       )}
     </BlockNoteView>
