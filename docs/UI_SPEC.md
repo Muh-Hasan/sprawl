@@ -91,7 +91,8 @@ When the canvas has no cards at all, a start screen floats in the middle of the 
 
 ### 4.2 Toolbar
 - Bottom center, 20px from the bottom. `--popover` background with a 1px border, radius 16, 6px padding, 4px gap, `--shadow-toolbar`.
-- It centers on the part of the canvas that isn't covered: `--canvas-inset-right` is the width of whatever floats over the right edge (the floating note panel, R8), and the toolbar slides with it (`left`, 240ms `--ease-out`). The zoom control does the same.
+- It centers on the part of the canvas that isn't covered: `--canvas-inset-right` is the width of whatever floats over the right edge (the floating note panel, R8). The toolbar, the status pill (§4.3) and the zoom control (§4.4) share one bottom row that spans that part (`BottomControls`) and slides with its edge (340ms `--ease-glide`).
+- **When the row is narrow**, the side pills give way so nothing runs under the toolbar (each keeps at least 12px from it): under 820px the status pill shows the date alone, under 680px the zoom control drops − and +, and under 570px both go and the toolbar stands alone. The default 440px panel in the default 1440px window leaves 740px, so the pill shows the date alone there.
 - Six 44×44 tool buttons with 22px icons and an 11px radius: Select, Hand │ Sticky note, Drawing, Image, Link. There's a 1px × 24px divider after Hand.
 - The **active tool** is filled white: `--primary` background with a `--primary-foreground` icon. The others are `--muted-foreground` and get a `--muted` background on hover.
 - The Sticky note tool has an 8px dot (radius 3, a 2px `--popover` ring) at its bottom right in the color a new note gets (stone).
@@ -104,9 +105,10 @@ When the canvas has no cards at all, a start screen floats in the middle of the 
 ### 4.3 Bottom-left status pill
 - 16px from the edges, height 36, `--card` background with a border, radius 10, 0 14px padding, `text-xs`, muted. The border turns `--border-strong` on hover.
 - Content: the date in `--foreground` 500, a `·`, then "3 done today" or "Nothing done yet" (done entries in today's log, refetched whenever a note is marked done or undone). Clicking it opens today's log. testid `status-pill`.
+- In a narrow bottom row (§4.2) it shows the date alone, the count kept for screen readers, then hides.
 
 ### 4.4 Bottom-right zoom control
-- The same pill (16px from the edges, height 36, radius 10): `−`, the percentage in mono `text-2xs` (48px wide, clicking resets it), `+`, a 1px × 18px divider, then Zoom to fit (Shift+1). The buttons are 32×30 with 16px icons, each with a tooltip above it.
+- The same pill (16px from the edges, height 36, radius 10): `−`, the percentage in mono `text-2xs` (48px wide, clicking resets it), `+`, a 1px × 18px divider, then Zoom to fit (Shift+1). The buttons are 32×30 with 16px icons, each with a tooltip above it. In a narrow bottom row (§4.2) it keeps the percentage and Zoom to fit, then hides.
 
 ### 4.5 Note card
 ```
