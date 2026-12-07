@@ -92,6 +92,14 @@ export function labelToHint(label: string): string {
   return label.split(/\+(?=.)/).join(' ')
 }
 
+/** BlockNote's "Ctrl-Alt-c" → "Ctrl Alt C", as Sprawl shows keys. */
+export function blockNoteKeysToHint(keys: string): string {
+  return keys
+    .split(/-(?=.)/)
+    .map((k) => (k.length === 1 ? k.toUpperCase() : k))
+    .join(' ')
+}
+
 const CODE_LABELS: Record<string, string> = {
   Equal: '=',
   Minus: '-',

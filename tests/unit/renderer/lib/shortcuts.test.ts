@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  blockNoteKeysToHint,
   CANVAS_SHORTCUTS,
   matchesShortcut,
   NAV_SHORTCUTS,
@@ -157,6 +158,13 @@ describe('hints', () => {
     expect(labelToHint('Ctrl+Shift+=')).toBe('Ctrl Shift =')
     expect(labelToHint('Ctrl++')).toBe('Ctrl +')
     expect(labelToHint('Enter')).toBe('Enter')
+  })
+
+  it("turns BlockNote's slash-menu keys into Sprawl's", () => {
+    expect(blockNoteKeysToHint('Ctrl-Alt-1')).toBe('Ctrl Alt 1')
+    expect(blockNoteKeysToHint('Ctrl-Alt-c')).toBe('Ctrl Alt C')
+    expect(blockNoteKeysToHint('Ctrl-Shift-8')).toBe('Ctrl Shift 8')
+    expect(blockNoteKeysToHint('Ctrl--')).toBe('Ctrl -')
   })
 })
 
