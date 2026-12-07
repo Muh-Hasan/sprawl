@@ -1,6 +1,7 @@
 import type { ElectronApplication, Locator, Page } from '@playwright/test'
 import { expect, fetchedPages, openedUrls, setPages, test } from './fixtures'
 import { CanvasPage } from './pages/CanvasPage'
+import { NotePanel } from './pages/NotePanel'
 
 /** Drops a link dragged from a browser onto `target` at `at` (page px). */
 async function dropUrl(target: Locator, url: string, at: { x: number; y: number }): Promise<void> {
@@ -323,5 +324,33 @@ test.describe('link previews', () => {
     const refused = /Failed to load resource: net::ERR_FAILED/
     expect(consoleProblems.filter((p) => !refused.test(p))).toEqual([])
     consoleProblems.splice(0)
+  })
+
+  test("a note's link shows the page's title and icon until it's given a label", async ({
+    app,
+    window: page,
+    consoleProblems,
+  }) => {
+    await serveImages(page)
+    await setPages(app, { [POST]: POST_HTML })
+    await canvas.seed([{ key: 'a', x: 100, y: 120, title: 'Reading' }])
+    await canvas.cards.first().click()
+    await page.keyboard.press('Enter')
+    const panel = new NotePanel(page)
+    await panel.ready()
+
+    await panel.addLink('example.test/post')
+    const row = page.getByTestId('note-link')
+    await expect(row.getByTestId('note-link-open')).toHaveText('Sprawl ships')
+    await expect(row.getByTestId('note-link-icon')).toHaveAttribute('data-icon', 'site')
+
+    await row.hover()
+    await row.getByTestId('note-link-edit').click()
+    const input = page.getByTestId('note-link-label-input')
+    await expect(input).toHaveAttribute('placeholder', 'Sprawl ships')
+    await input.fill('Launch post')
+    await page.keyboard.press('Enter')
+    await expect(row.getByTestId('note-link-open')).toHaveText('Launch post')
+    expect(consoleProblems).toEqual([])
   })
 })
