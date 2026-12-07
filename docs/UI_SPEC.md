@@ -181,7 +181,7 @@ Artboard: `Main`.
 ### 4.9 Selection and marquee
 - Selection follows DESIGN_SYSTEM §8: a 1.5px white outline 3.5px outside the card. A click selects, Shift+click toggles, a click on empty space clears; resize handles show at the outline's four corners on a single selected card.
 - **Marquee:** a 1px `--muted-foreground` dashed outline with a `--marquee-fill` (`rgb(250 250 250 / .04)`) fill. It selects every card it touches (Shift+drag adds to the selection).
-- **Selection toolbar:** over selected notes, FigJam-style (DESIGN_SYSTEM §8), centered 14px above the selection. Every button has a tooltip with its name and shortcut:
+- **Selection toolbar:** over selected notes, FigJam-style (DESIGN_SYSTEM §8), centered 14px above the selection (below it when there's no room above), its center kept 250px inside the canvas left uncovered by an open side panel. Every button has a tooltip with its name and shortcut:
   - The six color swatches (20px, the card color in a ring of the bright hue); the current color has a white ring.
   - A divider, then **Open** (`IconArrowsDiagonal`, one note only; Enter) and **Mark done** (`IconCheck`, every selected note; Ctrl+Enter). When they're all done (only with "Show done") it reads **Mark not done** and shows pressed.
   - A divider, then **Duplicate** (Ctrl+D) and **Delete** (Del). Bring to front and Send to back stay in the context menu and on Ctrl+] / Ctrl+[.
