@@ -17,13 +17,13 @@ A running log of the build, one phase per session (see `PHASES.md`). Read this f
 | 9 — Linking | ✅ Merged (PRs #35 and #36) | 2026-12-01 |
 | 10 — Search and command palette | ✅ Merged (PRs #38–#41) | 2026-12-04 |
 | 11 — Export, backup and settings | ✅ Done, in review (PRs #42–#46) | 2026-12-05 |
-| 12 — Polish and release | 🟡 Built (PRs #48–#56); installed-build checks and the release still open | 2026-12-07 |
+| 12 — Polish and release | 🟡 Built and versioned 0.1.0 (PRs #48–#60); the hand checks and the tag still open | 2026-12-08 |
 
 ---
 
 ## Phase 12 — Polish and release 🟡
 
-**Branches:** `build/nsis-installer` (PR #48), `feat/about-version` (PR #49), `test/relaunch-spec` (PR #50), `feat/a11y-pass` (PR #51), `refactor/drop-ref-spec` (PR #52), the design pass in `fix/canvas-bottom-row` (PR #53), `fix/slash-menu-labels` (PR #54) and `fix/design-pass` (PR #55), then `feat/link-previews` (PR #56) and `docs/readme`.
+**Branches:** `build/nsis-installer` (PR #48), `feat/about-version` (PR #49), `test/relaunch-spec` (PR #50), `feat/a11y-pass` (PR #51), `refactor/drop-ref-spec` (PR #52), the design pass in `fix/canvas-bottom-row` (PR #53), `fix/slash-menu-labels` (PR #54) and `fix/design-pass` (PR #55), then `feat/link-previews` (PR #56), `docs/readme` (PR #57), `feat/bookmark-blocks` (PR #59) and `build/version-0.1.0` (PR #60).
 
 ### Built
 - **Installer** (`build/nsis-installer`): `electron-builder.yml` builds a per-user NSIS installer (`npm run dist` → `dist/Sprawl-Setup-<version>.exe`): no admin prompt, `%LOCALAPPDATA%\Programs\Sprawl`, a Start-menu shortcut with the AppUserModelId `dev.sprawl.app`, an optional desktop shortcut, the `sprawl://` protocol, and an uninstaller that leaves the vault and `%APPDATA%\Sprawl` alone. `npmRebuild: false` with better-sqlite3's N-API prebuild unpacked from the asar, and the fonts' OFL texts ship in `resources/licenses/`. `dependencies` now holds only main's runtime packages.
@@ -35,19 +35,22 @@ A running log of the build, one phase per session (see `PHASES.md`). Read this f
   - The slash menu is Sprawl's own (`SlashMenu.tsx`, drawn like the `[[` menu) with grouped items, Tabler icons and shortcut hints.
   - `cn` keeps Sprawl's text sizes when merging classes (tailwind-merge dropped `text-kbd` and `text-2xs` next to a text color, so every kbd was 13px); the editor keeps its 26px line height; the selection toolbar stays clear of the side panel; the sidebar search label fits; the Drawings empty state and the capture box's radius match the spec; the design docs were settled where they disagreed with the app.
 - **Link previews** (`feat/link-previews`, PR #56): main fetches what a linked page says about itself (title, description, image, icon) once and keeps it for a week in `link_previews`; link cards and a note's links show it, and the image and icon load straight from the web (CSP `img-src https:`), never stored in the vault. A page that refuses gets the compact card.
+- **Bookmarks** (`feat/bookmark-blocks`, PR #59): a `bookmark` block in the note editor shows a page as a Notion-style card from the same preview fetch, from the `/` menu or from the "Paste as" menu that opens when a URL is pasted into a note (Link stays the default). Bookmarks export to markdown as links and count as the note's links. The same PR gave the dev window its own app ID, so the taskbar shows Sprawl's icon instead of Electron's.
+- **Version 0.1.0** (`build/version-0.1.0`, PR #60): `package.json`, so About and the installer's name read 0.1.0.
 - **README** (`docs/readme`): screenshots of the canvas (notes, a sketch, an image and links), the note panel, the drawing editor, the list, the daily log, the palette and Settings (`docs/screenshots/`), install steps, running from source, building the installer and how to contribute.
 - The welcome board and every empty state were already in place from earlier phases.
 - **Tests:**
-  - E2E: `relaunch.spec.ts`; the bottom row giving way and the slash menu's labels and keyboard insert (`note-panel.spec.ts`); link previews on cards and in a note (`links.spec.ts`).
-  - Unit: `linkPreview.test.ts` (reading the page, caching).
+  - E2E: `relaunch.spec.ts`; the bottom row giving way and the slash menu's labels and keyboard insert (`note-panel.spec.ts`); link previews on cards and in a note, bookmarks from the `/` menu and from a paste (`links.spec.ts`).
+  - Unit: `linkPreview.test.ts` (reading the page, caching); bookmarks in `derive.test.ts` and `markdown.test.ts`.
 
 ### Exit check
 - ✅ `npm run check` is green on each PR (CI on GitHub: lint, typecheck and unit on Ubuntu, e2e on Windows).
 - ✅ The NSIS installer builds with `npm run dist`.
-- ⏳ **On the installed build** (`tests/MANUAL.md`, Installer): install, upgrade and uninstall; the per-app notification check under the AppUserModelId; start at login; high-DPI; sleep and wake. Windows 11 at least.
-- ⏳ Cold start under 1.5s, measured on the installed build.
-- ⏳ Every PRODUCT §6 "Definition of done" item, and each phase's "It should", once more on the installed build.
-- ⏳ Bump `package.json` to 0.1.0 and tag `v0.1.0` (ask first).
+- ✅ **On the installed 0.1.0 build** (Windows 11, driven by a script with Playwright on the packaged exe): installs per user with no admin prompt; the Start-menu shortcut carries the AppUserModelId `dev.sprawl.app`; `sprawl://` opens the installed exe; the test toast is sent under `dev.sprawl.app`; Start at login writes the Run key with `--hidden` and starts with no window; uninstalling leaves `%APPDATA%\Sprawl` and the vault; upgrading 0.0.0 → 0.1.0 leaves one entry in Apps.
+- ✅ Cold start under 1.5s on the installed build: about 0.83s to the first paint on an existing vault, 1.0s on a new vault, 1.7s only on the very first launch after installing (Windows scanning the new exe).
+- ✅ `package.json` is 0.1.0 (PR #60).
+- ⏳ **By hand on the installed build:** seeing the toast with Sprawl's icon, high-DPI (150% and 200%), sleep and wake, a real reboot with Start at login, and the PRODUCT §6 "Definition of done" walk.
+- ⏳ Tag `v0.1.0` once those pass (ask first).
 
 ### "It should"
 - ⏳ Feel like a finished, calm, fast app you'd happily use every day and put on GitHub: judged on the installed build with the checks above.
@@ -59,7 +62,7 @@ A running log of the build, one phase per session (see `PHASES.md`). Read this f
 - Left as they are after the accessibility pass: canvas cards aren't Tab stops, inline title and composer fields show a caret but no ring, and Excalidraw's and Radix's own `aria-hidden` warnings.
 
 ### Open / carried forward
-- The installed-build checks, cold start and the release above.
+- The hand checks on the installed build and the `v0.1.0` tag above.
 - Possible follow-up: make canvas cards reachable by Tab.
 
 ---
@@ -673,6 +676,7 @@ A running log of the build, one phase per session (see `PHASES.md`). Read this f
 ### "It should" (checked by hand)
 - ✅ A black window opens. A screen capture of the real window shows the native minimize, maximize and close buttons in muted gray on the dark title bar.
 - ⚠️ **Sprawl icon in the taskbar:** set via `BrowserWindow.icon` but not visually confirmed (it can't be captured from automation). **To confirm by eye with `npm run dev`.**
+  Later (PR #59): in dev the taskbar showed Electron's icon, because the unpackaged app ID is electron.exe's path; the dev window now gets an ID of its own with Sprawl's icon.
 
 ### Decisions and findings (the docs are already updated where needed)
 - **npm ≥ 11 is required.** npm 9.5 (the global version on this machine) ignores better-sqlite3's `"gypfile": false` and tries to compile it, which fails without Visual Studio. This session used `npx npm@11`. **Action for you:** `npm i -g npm@11`.
